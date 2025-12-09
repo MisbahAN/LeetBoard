@@ -3,12 +3,14 @@ import cors from "cors";
 import apicache from "apicache";
 import * as leetcode from "./leetCode";
 import { FetchUserDataRequest } from "./types";
+import requireApiKey from "./middleware/apiKey";
 
 const app = express();
 const cache = apicache.middleware;
 
-app.use(cache("5 minutes"));
 app.use(cors());
+app.use(requireApiKey);
+app.use(cache("5 minutes"));
 app.use((req: express.Request, _res: Response, next: NextFunction) => {
   console.log("Requested URL:", req.originalUrl);
   next();

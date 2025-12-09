@@ -12,10 +12,20 @@ This service has the eight endpoints used by LeetBoard. Every route proxies Leet
 
 ```bash
 npm install
-npm run dev
+LEETBOARD_API_SECRET=<your-secret> npm run dev
 ```
 
 Set `PORT` to override the default `3000`.
+
+### Test with curl
+
+With the dev server running, hit any endpoint by sending the same secret in the `x-api-key` header:
+
+```bash
+curl \
+  -H "x-api-key: <your-secret>" \
+  http://localhost:3000/<username>
+```
 
 ## Endpoints
 
