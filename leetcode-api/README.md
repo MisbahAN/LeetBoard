@@ -8,6 +8,8 @@
 
 This service has the eight endpoints used by LeetBoard. Every route proxies LeetCode's public GraphQL API, reformats the response, and exposes just the data the app needs — nothing more.
 
+Production deployments currently run at `https://leetboard-ccvm.onrender.com`, protected by the required `x-api-key` header.
+
 ## Run locally ⚙️
 
 ```bash
