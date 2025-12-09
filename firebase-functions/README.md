@@ -100,7 +100,7 @@ This folder is intentionally isolated from the rest of the repo so the backend c
 
 ## 🌐 Integration With LeetBoard Private API
 
-Firebase functions call `https://leetboard-api.onrender.com/<username>` with header `x-api-key: <LEETBOARD_API_SECRET>`. Confirmed endpoints:
+Firebase functions call `https://leetboard-ccvm.onrender.com/<username>` with header `x-api-key: <LEETBOARD_API_SECRET>`. Confirmed endpoints:
 
 | Endpoint                     | Purpose                     |
 | ---------------------------- | --------------------------- |
