@@ -1,0 +1,10 @@
+# Firebase debug output
+firebase-debug.log
+firestore-debug.log
+
+# Emulator/Config artifacts
+.runtimeconfig.json
+.firebase/
+
+# OS cruft
+.DS_Store
