@@ -4,7 +4,7 @@
   <strong>Minimal LeetCode profile API that powers the LeetBoard dashboard</strong>
 </p>
 
-## About ✨
+## About
 
 This service has the eight endpoints used by LeetBoard. Every route proxies LeetCode's public GraphQL API, reformats the response, and exposes just the data the app needs — nothing more.
 
@@ -17,7 +17,7 @@ npm run dev
 
 Set `PORT` to override the default `3000`.
 
-## Endpoints 🚀
+## Endpoints
 
 | Details               | Endpoint                     | Description                                                      |
 | :-------------------- | :--------------------------- | :--------------------------------------------------------------- |
@@ -30,7 +30,7 @@ Set `PORT` to override the default `3000`.
 | Accepted submissions  | `/:username/acSubmission`    | Latest accepted submissions (`?limit=number`, default `20`)      |
 | Calendar              | `/:username/calendar`        | Submission calendar (`?year=YYYY`, default current year)         |
 
-## Middleware 🧱
+## Middleware
 
 - 5-minute in-memory cache (apicache)
 - CORS enabled for all origins
