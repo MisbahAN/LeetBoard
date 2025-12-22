@@ -1,18 +1,71 @@
-rules_version='2'
+rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.uid != null;
+    }
+
+    function isDocOwner(docUid) {
+      return isSignedIn() && docUid == request.auth.uid;
+    }
+
+    function isResourceOwner() {
+      return isSignedIn() && resource != null && resource.data.uid != null
+        && resource.data.uid == request.auth.uid;
+    }
+
+    // Public scoreboard views are read-only snapshots populated by Cloud Functions.
+    match /leaderboards/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Rooms and their member lists are visible but can never be mutated by clients.
+    match /rooms/{roomId} {
+      allow read: if true;
+      allow write: if false;
+
+      match /roomMembers/{memberId} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    match /roomMembers/{memberId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if isDocOwner(uid);
+      allow write: if false;
+    }
+
+    // Cached LeetCode artifacts are readable only by the linked Firebase Auth uid.
+    match /userProfiles/{username} {
+      allow read: if isResourceOwner();
+      allow write: if false;
+    }
+
+    match /userCalendars/{documentId} {
+      allow read: if isResourceOwner();
+      allow write: if false;
+    }
+
+    match /userBadges/{username} {
+      allow read: if isResourceOwner();
+      allow write: if false;
+    }
+
+    // Refresh metadata is private to the account to avoid exposing cooldown windows.
+    match /refreshMeta/{username} {
+      allow read: if isResourceOwner();
+      allow write: if false;
+    }
+
     match /{document=**} {
-      // This rule allows anyone with your database reference to view, edit,
-      // and delete all data in your database. It is useful for getting
-      // started, but it is configured to expire after 30 days because it
-      // leaves your app open to attackers. At that time, all client
-      // requests to your database will be denied.
-      //
-      // Make sure to write security rules for your app before that time, or
-      // else all client requests to your database will be denied until you
-      // update your rules.
-      allow read, write: if request.time < timestamp.date(2026, 1, 8);
+      allow read, write: if false;
     }
   }
 }
