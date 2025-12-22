@@ -4,34 +4,6 @@
       "collectionGroup": "leaderboards",
       "queryScope": "COLLECTION",
       "fields": [
-        { "fieldPath": "totalSolved", "mode": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "leaderboards",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "solvedLast30", "mode": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "leaderboards",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "currentStreak", "mode": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "leaderboards",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "longestStreak", "mode": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "leaderboards",
-      "queryScope": "COLLECTION",
-      "fields": [
         { "fieldPath": "graduationYear", "mode": "ASCENDING" },
         { "fieldPath": "totalSolved", "mode": "DESCENDING" }
       ]
@@ -126,13 +98,6 @@
         { "fieldPath": "graduationYear", "mode": "ASCENDING" },
         { "fieldPath": "program", "mode": "ASCENDING" },
         { "fieldPath": "longestStreak", "mode": "DESCENDING" }
-      ]
-    },
-    {
-      "collectionGroup": "roomMembers",
-      "queryScope": "COLLECTION_GROUP",
-      "fields": [
-        { "fieldPath": "cachedStats.totalSolved", "mode": "DESCENDING" }
       ]
     }
   ],
