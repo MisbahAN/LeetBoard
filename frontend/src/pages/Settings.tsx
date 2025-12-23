@@ -1,0 +1,381 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Lock, ExternalLink, Loader2, AlertTriangle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import AppLayout from "@/components/layout/AppLayout";
+
+const DEGREE_LEVELS = [
+  { value: "bachelors", label: "Bachelor's" },
+  { value: "masters", label: "Master's" },
+  { value: "phd", label: "PhD" },
+  { value: "other", label: "Other" },
+];
+
+const currentYear = new Date().getFullYear();
+const GRADUATION_YEARS = Array.from({ length: 8 }, (_, i) => currentYear + i);
+
+// Mock user data - would come from Firestore users collection
+const mockUserData = {
+  firstName: "Alex",
+  lastName: "Chen",
+  degreeLevel: "bachelors",
+  program: "Computer Science",
+  graduationYear: "2025",
+  universityEmail: "a3chen@uwaterloo.ca",
+  isPublic: true,
+  leetcodeUsername: "alexchen",
+  leetcodeVerified: true,
+  displayName: "Alex Chen",
+  avatarUrl: null,
+};
+
+const Settings = () => {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  // Profile form state
+  const [firstName, setFirstName] = useState(mockUserData.firstName);
+  const [lastName, setLastName] = useState(mockUserData.lastName);
+  const [degreeLevel, setDegreeLevel] = useState(mockUserData.degreeLevel);
+  const [program, setProgram] = useState(mockUserData.program);
+  const [graduationYear, setGraduationYear] = useState(mockUserData.graduationYear);
+  const [isSavingProfile, setIsSavingProfile] = useState(false);
+
+  // Public profile toggle
+  const [isPublic, setIsPublic] = useState(mockUserData.isPublic);
+  const [isTogglingPublic, setIsTogglingPublic] = useState(false);
+
+  // LeetCode state
+  const [isUnlinking, setIsUnlinking] = useState(false);
+
+  // Delete account state
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const hasProfileChanges =
+    firstName !== mockUserData.firstName ||
+    lastName !== mockUserData.lastName ||
+    degreeLevel !== mockUserData.degreeLevel ||
+    program !== mockUserData.program ||
+    graduationYear !== mockUserData.graduationYear;
+
+  const handleSaveProfile = async () => {
+    setIsSavingProfile(true);
+    // Simulate API call
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    setIsSavingProfile(false);
+
+    toast({
+      title: "Profile saved",
+      description: "Your profile has been updated.",
+    });
+  };
+
+  const handleTogglePublic = async (checked: boolean) => {
+    setIsTogglingPublic(true);
+    // Simulate API call
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    setIsPublic(checked);
+    setIsTogglingPublic(false);
+
+    toast({
+      title: checked ? "Profile is now public" : "Profile is now private",
+      description: checked
+        ? "You will appear on the public leaderboard."
+        : "You will not appear on the public leaderboard.",
+    });
+  };
+
+  const handleUnlinkLeetCode = async () => {
+    setIsUnlinking(true);
+    // Simulate API call
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    setIsUnlinking(false);
+
+    toast({
+      title: "LeetCode unlinked",
+      description: "Your dashboard stats are now hidden.",
+    });
+  };
+
+  const handleDeleteAccount = async () => {
+    setIsDeleting(true);
+    // Simulate API call
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    
+    // In real implementation: delete user and redirect to landing
+    navigate("/");
+  };
+
+  return (
+    <AppLayout isLoggedIn user={mockUserData}>
+      {/* Header */}
+      <div className="max-w-2xl mx-auto px-4 py-4">
+        <h1 className="text-xl font-bold">settings</h1>
+        <p className="text-sm text-muted-foreground">
+          manage your profile and preferences
+        </p>
+      </div>
+
+      {/* Main Content */}
+      <main className="max-w-2xl mx-auto px-4 py-6 space-y-8">
+        {/* Profile Section */}
+        <section className="bg-card rounded-xl border border-border p-6">
+          <h2 className="text-lg font-semibold mb-4">Profile</h2>
+          
+          <div className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">First name</Label>
+                <Input
+                  id="firstName"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lastName">Last name</Label>
+                <Input
+                  id="lastName"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  className="bg-background"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="degreeLevel">Degree level</Label>
+              <Select value={degreeLevel} onValueChange={setDegreeLevel}>
+                <SelectTrigger id="degreeLevel" className="bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-border z-50">
+                  {DEGREE_LEVELS.map((degree) => (
+                    <SelectItem key={degree.value} value={degree.value}>
+                      {degree.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="program">Program</Label>
+              <Input
+                id="program"
+                value={program}
+                onChange={(e) => setProgram(e.target.value)}
+                className="bg-background"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="graduationYear">Graduation year</Label>
+              <Select value={graduationYear} onValueChange={setGraduationYear}>
+                <SelectTrigger id="graduationYear" className="bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-border z-50">
+                  {GRADUATION_YEARS.map((year) => (
+                    <SelectItem key={year} value={year.toString()}>
+                      {year}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <Button
+              onClick={handleSaveProfile}
+              disabled={isSavingProfile || !hasProfileChanges}
+              className="w-full sm:w-auto"
+            >
+              {isSavingProfile ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                "Save changes"
+              )}
+            </Button>
+          </div>
+        </section>
+
+        {/* University Verification Section */}
+        <section className="bg-card rounded-xl border border-border p-6">
+          <h2 className="text-lg font-semibold mb-4">University Verification</h2>
+          
+          <div className="space-y-2">
+            <Label>Verified email</Label>
+            <div className="flex items-center gap-3">
+              <div className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-muted-foreground">
+                {mockUserData.universityEmail}
+              </div>
+              <span className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1.5 rounded-full">
+                <Lock className="w-3 h-3" />
+                locked
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              University email cannot be changed after verification.
+            </p>
+          </div>
+        </section>
+
+        {/* Public Profile Section */}
+        <section className="bg-card rounded-xl border border-border p-6">
+          <h2 className="text-lg font-semibold mb-4">Public Profile</h2>
+          
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label htmlFor="publicToggle" className="text-base cursor-pointer">
+                Show me on the public landing leaderboard
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                If off, your profile will not appear on the public landing leaderboard.
+              </p>
+            </div>
+            <Switch
+              id="publicToggle"
+              checked={isPublic}
+              onCheckedChange={handleTogglePublic}
+              disabled={isTogglingPublic}
+            />
+          </div>
+        </section>
+
+        {/* LeetCode Section */}
+        <section className="bg-card rounded-xl border border-border p-6">
+          <h2 className="text-lg font-semibold mb-4">LeetCode</h2>
+          
+          {mockUserData.leetcodeVerified ? (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Linked account</Label>
+                <div className="flex items-center gap-3">
+                  <a
+                    href={`https://leetcode.com/${mockUserData.leetcodeUsername}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-primary hover:underline inline-flex items-center gap-2"
+                  >
+                    @{mockUserData.leetcodeUsername}
+                    <ExternalLink className="w-3 h-3" />
+                  </a>
+                </div>
+              </div>
+
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="outline" disabled={isUnlinking}>
+                    {isUnlinking ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Unlinking...
+                      </>
+                    ) : (
+                      "Unlink LeetCode"
+                    )}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent className="bg-background-secondary border-border">
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Unlink LeetCode?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Unlinking hides your dashboard stats until you verify again.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleUnlinkLeetCode}>
+                      Unlink
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <p className="text-muted-foreground">
+                No LeetCode account linked.
+              </p>
+              <Button onClick={() => navigate("/verify-leetcode")}>
+                Link LeetCode
+              </Button>
+            </div>
+          )}
+        </section>
+
+        {/* Danger Zone */}
+        <section className="bg-card rounded-xl border border-destructive/30 p-6">
+          <div className="flex items-center gap-2 mb-4">
+            <AlertTriangle className="w-5 h-5 text-destructive" />
+            <h2 className="text-lg font-semibold text-destructive">Danger Zone</h2>
+          </div>
+          
+          <p className="text-sm text-muted-foreground mb-4">
+            Permanently delete your account and all associated data.
+          </p>
+
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="destructive" disabled={isDeleting}>
+                {isDeleting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  "Delete account"
+                )}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent className="bg-background-secondary border-border">
+              <AlertDialogHeader>
+                <AlertDialogTitle>Delete your account?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This permanently deletes your LeetBoard profile, rooms membership, and cached stats.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDeleteAccount}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Delete permanently
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </section>
+      </main>
+    </AppLayout>
+  );
+};
+
+export default Settings;
