@@ -15,7 +15,7 @@ import Settings from "./pages/Settings";
 import HowItWorks from "./pages/HowItWorks";
 import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient() jnfkjnswjldgnljw; // testing CI
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
