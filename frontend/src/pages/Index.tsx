@@ -3,12 +3,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import AppNavbar from "@/components/layout/AppNavbar";
 import HeroSection from "@/components/landing/HeroSection";
-import FeaturesSection from "@/components/landing/FeaturesSection";
 import UniversitiesSection from "@/components/landing/UniversitiesSection";
-import HowItWorksSection from "@/components/landing/HowItWorksSection";
 import PublicLeaderboardSection from "@/components/landing/PublicLeaderboardSection";
 import PrivateRoomsSection from "@/components/landing/PrivateRoomsSection";
 import Footer from "@/components/landing/Footer";
+import FeaturesSection from "@/components/landing/FeaturesSection";
 
 const Index = () => {
   const location = useLocation();
@@ -50,9 +49,8 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <AppNavbar isLoggedIn={!!user} />
       <HeroSection />
-      <FeaturesSection />
       <UniversitiesSection />
-      <HowItWorksSection />
+      <FeaturesSection />
       <PublicLeaderboardSection />
       <PrivateRoomsSection />
       <Footer />
