@@ -599,6 +599,121 @@ export const verifyLeetCodeProfile = onCall(
       username: leetcodeUsername,
     });
 
+    // Trigger initial data sync
+    logger.info("Starting initial LeetCode data sync", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    try {
+      const currentYear = new Date().getUTCFullYear();
+
+      const [summary, stats, calendar, badges] = await Promise.all([
+        fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}`),
+        fetchFromRender<RenderProfileStats>(`${leetcodeUsername}/profile`),
+        fetchFromRender<RenderCalendarResponse>(
+          `${leetcodeUsername}/calendar?year=${currentYear}`
+        ),
+        fetchFromRender<RenderBadgesResponse>(`${leetcodeUsername}/badges`),
+      ]);
+
+      const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+      const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+      const computedCurrentStreak = typeof calendar.streak === "number"
+        ? calendar.streak
+        : computeCurrentStreak(parsedCalendar);
+      const longestStreak = computeLongestStreak(parsedCalendar);
+      const now = admin.firestore.Timestamp.now();
+
+      const leaderboardDoc = {
+        uid: authUid,
+        username: leetcodeUsername,
+        displayName: summary.name ?? summary.username ?? leetcodeUsername,
+        avatar: summary.avatar ?? null,
+        totalSolved: stats.totalSolved ?? 0,
+        solvedLast30,
+        currentStreak: computedCurrentStreak,
+        longestStreak,
+        graduationYear: userData?.graduationYear ?? null,
+        program: userData?.program ?? null,
+        lastUpdatedAt: now,
+      };
+
+      const userProfileDoc = {
+        uid: authUid,
+        username: leetcodeUsername,
+        name: summary.name ?? null,
+        avatar: summary.avatar ?? null,
+        ranking: stats.ranking ?? summary.ranking ?? null,
+        reputation: stats.reputation ?? summary.reputation ?? null,
+        country: summary.country ?? null,
+        company: summary.company ?? null,
+        school: summary.school ?? null,
+        about: summary.about ?? null,
+        links: {
+          gitHub: summary.gitHub ?? null,
+          twitter: summary.twitter ?? null,
+          linkedIN: summary.linkedIN ?? null,
+          website: summary.website ?? [],
+        },
+        totalSolved: stats.totalSolved ?? 0,
+        easySolved: stats.easySolved ?? 0,
+        mediumSolved: stats.mediumSolved ?? 0,
+        hardSolved: stats.hardSolved ?? 0,
+        totalQuestions: stats.totalQuestions ?? 0,
+        submissionStats: stats.totalSubmissions ?? [],
+        recentSubmissions: stats.recentSubmissions ?? [],
+        lastSyncedAt: now,
+        source: "render",
+      };
+
+      const userCalendarDoc = {
+        uid: authUid,
+        username: leetcodeUsername,
+        year: currentYear,
+        activeYears: calendar.activeYears ?? [],
+        streak: computedCurrentStreak,
+        totalActiveDays: calendar.totalActiveDays ?? 0,
+        dccBadges: calendar.dccBadges ?? [],
+        submissionCalendar: parsedCalendar,
+        lastSyncedAt: now,
+      };
+
+      const badgesDoc = {
+        uid: authUid,
+        username: leetcodeUsername,
+        badgesCount: badges.badgesCount ?? 0,
+        badges: badges.badges ?? [],
+        upcomingBadges: badges.upcomingBadges ?? [],
+        activeBadge: badges.activeBadge ?? null,
+        lastSyncedAt: now,
+      };
+
+      const batch = db.batch();
+      batch.set(db.collection("userProfiles").doc(leetcodeUsername), userProfileDoc);
+      batch.set(
+        db.collection("userCalendars").doc(`${leetcodeUsername}_${currentYear}`),
+        userCalendarDoc
+      );
+      batch.set(db.collection("userBadges").doc(leetcodeUsername), badgesDoc);
+      batch.set(db.collection("leaderboards").doc(leetcodeUsername), leaderboardDoc);
+
+      await batch.commit();
+
+      logger.info("Initial data sync completed", {
+        uid: authUid,
+        username: leetcodeUsername,
+      });
+    } catch (syncError) {
+      logger.error("Initial data sync failed", {
+        uid: authUid,
+        username: leetcodeUsername,
+        error: syncError,
+      });
+      // Don't throw - verification was successful even if sync fails
+      // User can manually refresh later
+    }
+
     return {
       success: true,
       message: "Your LeetCode profile has been verified successfully!",
