@@ -62,6 +62,6 @@ node_modules/
 .dataconnect
 
 .DS_Store  
-.github/
+.claude/
 .vscode/
 .idea
