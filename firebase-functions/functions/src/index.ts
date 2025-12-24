@@ -421,3 +421,80 @@ function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
   }
   return days;
 }
+
+// Test case for generateVerificationCode:
+// 1. Call with authenticated user who has no leetcodeUsername
+//    Expected: HttpsError "failed-precondition"
+// 2. Call with authenticated user who already has leetcodeVerified=true
+//    Expected: Success, return existing code
+// 3. Call with valid authenticated user, new username
+//    Expected: Success, generate code, store in Firestore
+
+interface GenerateCodeRequest {
+  leetcodeUsername?: string;
+}
+
+export const generateVerificationCode = onCall<GenerateCodeRequest>(
+  {region: "us-central1", timeoutSeconds: 30},
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    const payload = request.data ?? {};
+    const leetcodeUsername = String(payload.leetcodeUsername ?? "").trim();
+
+    if (!leetcodeUsername) {
+      throw new HttpsError("invalid-argument", "LeetCode username is required.");
+    }
+
+    if (leetcodeUsername.length > 40) {
+      throw new HttpsError("invalid-argument", "Username is too long.");
+    }
+
+    // Check if username is already taken by another user
+    const existingUserQuery = await db
+      .collection("users")
+      .where("leetcodeUsername", "==", leetcodeUsername)
+      .where("leetcodeVerified", "==", true)
+      .limit(1)
+      .get();
+
+    if (!existingUserQuery.empty) {
+      const existingDoc = existingUserQuery.docs[0];
+      if (existingDoc.id !== authUid) {
+        throw new HttpsError(
+          "already-exists",
+          "This LeetCode username is already verified by another user."
+        );
+      }
+    }
+
+    // Generate unique verification code using uid prefix
+    const code = `LEETBOARD-${authUid.substring(0, 8).toUpperCase()}`;
+
+    // Update user document
+    const userDocRef = db.collection("users").doc(authUid);
+    await userDocRef.set(
+      {
+        leetcodeUsername,
+        leetcodeVerificationCode: code,
+        leetcodeVerified: false,
+        updatedAt: admin.firestore.Timestamp.now(),
+      },
+      {merge: true}
+    );
+
+    logger.info("Verification code generated", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    return {
+      code,
+      username: leetcodeUsername,
+      instructions: "Add this code to your LeetCode profile's 'About Me' section.",
+    };
+  }
+);
