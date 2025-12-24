@@ -35,6 +35,11 @@ interface SendVerificationRequest {
   email: string;
 }
 
+interface VerifyTokenRequest {
+  token: string;
+  email: string;
+}
+
 interface RenderProfileSummary {
   username: string;
   name?: string;
@@ -563,6 +568,90 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
       success: true,
       email,
       expiresIn: 15,
+    };
+  }
+);
+
+export const verifyEmailToken = onCall<VerifyTokenRequest>(
+  { region: "us-central1", timeoutSeconds: 30 },
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    const token = String(request.data?.token ?? "").trim();
+    const email = String(request.data?.email ?? "").trim().toLowerCase();
+
+    if (!token || !email) {
+      throw new HttpsError("invalid-argument", "Token and email are required.");
+    }
+
+    // Find verification document by token
+    const verificationQuery = await db
+      .collection("emailVerifications")
+      .where("token", "==", token)
+      .where("email", "==", email)
+      .limit(1)
+      .get();
+
+    if (verificationQuery.empty) {
+      throw new HttpsError("not-found", "Invalid verification link.");
+    }
+
+    const verificationDoc = verificationQuery.docs[0];
+    const verificationData = verificationDoc.data();
+
+    // Check if already verified
+    if (verificationData.verified) {
+      // Check if user already has verified email
+      const userDoc = await db.collection("users").doc(authUid).get();
+      const userData = userDoc.data();
+
+      if (userData?.emailVerified) {
+        return {
+          success: true,
+          alreadyVerified: true,
+          email,
+        };
+      }
+    }
+
+    // Check expiry
+    const now = admin.firestore.Timestamp.now();
+    if (verificationData.expiresAt.toMillis() < now.toMillis()) {
+      throw new HttpsError("deadline-exceeded", "Verification link has expired.");
+    }
+
+    // Check UID matches
+    if (verificationData.uid !== authUid) {
+      throw new HttpsError(
+        "permission-denied",
+        "This verification link belongs to a different user."
+      );
+    }
+
+    // Update verification document and user document atomically
+    const batch = db.batch();
+
+    batch.update(verificationDoc.ref, {
+      verified: true,
+      verifiedAt: now,
+    });
+
+    batch.update(db.collection("users").doc(authUid), {
+      universityEmail: email,
+      emailVerified: true,
+      updatedAt: now,
+    });
+
+    await batch.commit();
+
+    logger.info("Email verified", { uid: authUid, email });
+
+    return {
+      success: true,
+      email,
     };
   }
 );
