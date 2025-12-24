@@ -1,13 +1,31 @@
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { signInWithGoogle } from "@/lib/auth";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 const HeroSection = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
 
-  const handleContinueWithGoogle = () => {
-    // In real implementation: trigger Supabase Google OAuth
-    // For now, navigate to auth callback to show the loading states
-    navigate("/auth/callback");
+  const handleContinueWithGoogle = async () => {
+    setLoading(true);
+    try {
+      await signInWithGoogle();
+      // After successful sign-in, navigate to callback page
+      // Callback page will handle routing logic
+      navigate("/auth/callback");
+    } catch (error: any) {
+      console.error("Google sign-in error:", error);
+      toast({
+        variant: "destructive",
+        title: "Sign-in failed",
+        description: error.message || "Could not sign in with Google. Please try again.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -18,18 +36,19 @@ const HeroSection = () => {
           <br />
           <span className="text-primary">for students</span>
         </h1>
-        
+
         <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto animate-fade-in" style={{ animationDelay: "0.1s" }}>
-          LeetBoard tracks LeetCode progress for verified university students, 
+          LeetBoard tracks LeetCode progress for verified university students,
           with a global leaderboard, streaks, heatmaps, and private rooms.
         </p>
-        
+
         <div className="flex flex-col items-center gap-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-          <Button 
-            variant="cta" 
-            size="lg" 
+          <Button
+            variant="cta"
+            size="lg"
             className="rounded-full gap-3"
             onClick={handleContinueWithGoogle}
+            disabled={loading}
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path
@@ -49,9 +68,9 @@ const HeroSection = () => {
                 d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
               />
             </svg>
-            Continue with Google
+            {loading ? "Signing in..." : "Continue with Google"}
           </Button>
-          
+
           <p className="text-sm text-muted-foreground max-w-md">
             Use a personal Google account. You will verify your university email after signing in.
           </p>
