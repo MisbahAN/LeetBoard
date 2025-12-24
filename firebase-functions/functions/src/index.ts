@@ -423,12 +423,16 @@ function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
 }
 
 // Test case for generateVerificationCode:
-// 1. Call with authenticated user who has no leetcodeUsername
-//    Expected: HttpsError "failed-precondition"
-// 2. Call with authenticated user who already has leetcodeVerified=true
-//    Expected: Success, return existing code
-// 3. Call with valid authenticated user, new username
-//    Expected: Success, generate code, store in Firestore
+// 1. Call without authentication
+//    Expected: HttpsError "unauthenticated"
+// 2. Call with empty or missing leetcodeUsername
+//    Expected: HttpsError "invalid-argument"
+// 3. Call with leetcodeUsername already verified by another user
+//    Expected: HttpsError "already-exists"
+// 4. Call with valid authentication and new leetcodeUsername
+//    Expected: Success, generate code, store in Firestore, return code
+// 5. Call with valid authentication and leetcodeUsername user already has
+//    Expected: Success, regenerate code, update Firestore, return new code
 
 interface GenerateCodeRequest {
   leetcodeUsername?: string;
