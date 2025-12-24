@@ -61,7 +61,7 @@ const FLOW_SECTIONS: FlowSection[] = [
     icon: LogIn,
     title: "Step 1: Continue with Google",
     description: (
-      <>Start with Google OAuth using a personal account—no university credentials required.</>
+      <>Start with Google OAuth using a personal account-no university credentials required.</>
     ),
     details: [
       { text: "Sign in using Google OAuth with a personal account." },
@@ -154,7 +154,7 @@ const FLOW_SECTIONS: FlowSection[] = [
     title: "Step 7: Private rooms",
     details: [
       {
-        text: "Rooms are invite-only—create one and share an invite code to get friends in.",
+        text: "Rooms are invite-only-create one and share an invite code to get friends in.",
       },
       {
         text: "Room owners can regenerate invite codes and remove members whenever needed.",
@@ -225,7 +225,7 @@ const HowItWorks = () => {
           <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">inside look</p>
           <h1 className="text-3xl md:text-4xl font-bold">how it works</h1>
           <p className="text-muted-foreground">
-            Follow the same flow students take—from sign in, to verification, to competing in rooms.
+            Follow the same flow students take-from sign in, to verification, to competing in rooms.
           </p>
         </div>
 

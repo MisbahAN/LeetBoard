@@ -129,4 +129,4 @@ Firebase functions call `https://leetboard-ccvm.onrender.com/<username>` with he
 
 ## 🎯 Why This Matters
 
-This README keeps backend knowledge centralized: structure, emulator usage, build steps, API integration, and upcoming functions—saving time when revisiting the project later.
+This README keeps backend knowledge centralized: structure, emulator usage, build steps, API integration, and upcoming functions-saving time when revisiting the project later.
