@@ -22,7 +22,7 @@ const GlassyNavbar = () => {
         <Button
           variant="nav"
           size="sm"
-          onClick={() => scrollToSection("how-it-works")}
+          onClick={() => navigate("/how-it-works")}
           className="rounded-full px-4"
         >
           How it works
