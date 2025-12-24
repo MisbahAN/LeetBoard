@@ -15,7 +15,7 @@ curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan
 
 ---
 
-## `/:username` — Profile Summary
+## `/:username` - Profile Summary
 
 ```bash
 curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan
@@ -43,7 +43,7 @@ curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan
 
 ---
 
-## `/:username/profile` — Full Profile Snapshot
+## `/:username/profile` - Full Profile Snapshot
 
 ```bash
 curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan/profile
@@ -105,7 +105,7 @@ _Only the first few `submissionCalendar` keys and `recentSubmissions` entries ar
 
 ---
 
-## `/:username/badges` — Earned & Upcoming Badges
+## `/:username/badges` - Earned & Upcoming Badges
 
 ```bash
 curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan/badges
@@ -153,7 +153,7 @@ curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan
 
 ---
 
-## `/:username/solved` — Solved & Submission Counts
+## `/:username/solved` - Solved & Submission Counts
 
 ```bash
 curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan/solved
@@ -182,7 +182,7 @@ curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan
 
 ---
 
-## `/:username/acSubmission` — Recent Accepted Submissions
+## `/:username/acSubmission` - Recent Accepted Submissions
 
 Add the optional `?limit=` query to cap the list (defaults to 20).
 
@@ -235,7 +235,7 @@ curl -H "x-api-key: <your-api-key>" "https://leetboard-ccvm.onrender.com/misbaha
 
 ---
 
-## `/:username/contest` — Contest Overview
+## `/:username/contest` - Contest Overview
 
 ```bash
 curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan/contest
@@ -251,7 +251,7 @@ Misbah hasn’t entered any contests yet, so ranking and rating fields are absen
 
 ---
 
-## `/:username/contest/history` — All Contest History
+## `/:username/contest/history` - All Contest History
 
 ```bash
 curl -H "x-api-key: <your-api-key>" https://leetboard-ccvm.onrender.com/misbahan/contest/history
@@ -295,7 +295,7 @@ The actual response includes the full chronological list of 636 contests.
 
 ---
 
-## `/:username/calendar` — Submission Calendar
+## `/:username/calendar` - Submission Calendar
 
 Specify `?year=` to inspect another time period (defaults to the current year).
 

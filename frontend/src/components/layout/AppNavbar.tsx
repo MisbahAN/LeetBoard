@@ -7,7 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Settings, LogOut } from "lucide-react";
-import { signOut } from "@/lib/auth";
+import { signOut, signInWithGoogle } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 
 interface AppNavbarProps {
@@ -41,8 +41,19 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
     navigate("/");
   };
 
-  const handleContinue = () => {
-    navigate("/auth/callback");
+  const handleSignIn = async () => {
+    try {
+      await signInWithGoogle();
+      navigate("/auth/callback");
+    } catch (error) {
+      console.error("Google sign-in error:", error);
+      const errorMessage = error instanceof Error ? error.message : null;
+      toast({
+        variant: "destructive",
+        title: "Sign-in failed",
+        description: errorMessage || "Could not sign in with Google. Please try again.",
+      });
+    }
   };
 
   const handleLogout = async () => {
@@ -89,18 +100,10 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
           <Button
             variant="nav"
             size="sm"
-            onClick={() => navigate("/how-it-works")}
-            className="rounded-full px-4"
-          >
-            How it works
-          </Button>
-          <Button
-            variant="nav"
-            size="sm"
             onClick={() => scrollToSection("public-leaderboard")}
             className="rounded-full px-4"
           >
-            Public leaderboard
+            Leaderboard
           </Button>
           <Button
             variant="nav"
@@ -108,15 +111,23 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             onClick={() => scrollToSection("private-rooms")}
             className="rounded-full px-4"
           >
-            Private rooms
+            Rooms
+          </Button>
+          <Button
+            variant="nav"
+            size="sm"
+            onClick={() => navigate("/how-it-works")}
+            className="rounded-full px-4"
+          >
+            How it works
           </Button>
           <Button
             variant="cta"
             size="sm"
             className="rounded-full px-6"
-            onClick={handleContinue}
+            onClick={handleSignIn}
           >
-            LeetBoard
+            Sign in
           </Button>
         </div>
       </nav>

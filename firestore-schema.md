@@ -1,4 +1,4 @@
-# Firestore Schema Design — Purpose First, No Guessing
+# Firestore Schema Design - Purpose First, No Guessing
 
 This document defines **exactly what Firestore is used for in LeetBoard**, mapped one-to-one to the **real deployed API payloads**.  
 It is intentionally descriptive, not prescriptive; no schema exists without a clear product purpose.
