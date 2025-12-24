@@ -1,67 +1,88 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2 } from "lucide-react";
-
-type AuthState = "signing-in" | "redirecting";
+import { useAuth } from "@/contexts/AuthContext";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 const AuthCallback = () => {
   const navigate = useNavigate();
-  const [authState, setAuthState] = useState<AuthState>("signing-in");
+  const { user, loading: authLoading } = useAuth();
+  const [status, setStatus] = useState<"checking" | "creating" | "redirecting">("checking");
 
   useEffect(() => {
-    // Simulate OAuth callback processing
-    // In real implementation:
-    // 1. Supabase handles the OAuth callback
-    // 2. We check if user exists and onboarding status
-    
-    const simulateAuthFlow = async () => {
-      // Simulate signing in delay
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-      
-      setAuthState("redirecting");
-      
-      // Simulate checking onboarding status
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      
-      // Logic placeholder:
-      // if user.onboardingComplete -> navigate("/dashboard")
-      // else -> navigate("/onboarding")
-      
-      // For now, always go to onboarding (new user flow)
-      const isOnboardingComplete = false; // Placeholder: check from Firestore users collection
-      
-      if (isOnboardingComplete) {
-        navigate("/dashboard", { replace: true });
-      } else {
-        navigate("/onboarding", { replace: true });
+    const handleAuthCallback = async () => {
+      // Wait for auth to finish loading
+      if (authLoading) {
+        return;
+      }
+
+      // If no user, redirect to home
+      if (!user) {
+        navigate("/");
+        return;
+      }
+
+      setStatus("checking");
+
+      try {
+        // Check if user exists in Firestore
+        const userDocRef = doc(db, "users", user.uid);
+        const userSnapshot = await getDoc(userDocRef);
+
+        if (!userSnapshot.exists()) {
+          // New user: create profile document
+          setStatus("creating");
+
+          await setDoc(userDocRef, {
+            uid: user.uid,
+            email: user.email,
+            displayName: user.displayName || "",
+            photoURL: user.photoURL || "",
+            emailVerified: false,
+            leetcodeVerified: false,
+            onboardingComplete: false,
+            publicProfile: false,
+            createdAt: serverTimestamp(),
+          });
+
+          // Redirect to onboarding
+          setStatus("redirecting");
+          navigate("/onboarding");
+        } else {
+          // Existing user: check onboarding status
+          const userData = userSnapshot.data();
+
+          setStatus("redirecting");
+          if (userData.onboardingComplete) {
+            // Onboarding complete: go to dashboard
+            navigate("/dashboard");
+          } else {
+            // Onboarding incomplete: go to onboarding
+            navigate("/onboarding");
+          }
+        }
+      } catch (error) {
+        console.error("Error in auth callback:", error);
+        // On error, redirect to home
+        navigate("/");
       }
     };
 
-    simulateAuthFlow();
-  }, [navigate]);
+    handleAuthCallback();
+  }, [user, authLoading, navigate]);
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-4">
-      <div className="text-center max-w-md">
-        <Loader2 className="w-10 h-10 text-primary animate-spin mx-auto mb-6" />
-        
-        {authState === "signing-in" && (
-          <>
-            <h1 className="text-2xl font-semibold mb-3">signing in with Google</h1>
-            <p className="text-muted-foreground">
-              Use a personal Google account. University verification happens next.
-            </p>
-          </>
-        )}
-        
-        {authState === "redirecting" && (
-          <>
-            <h1 className="text-2xl font-semibold mb-3">redirecting</h1>
-            <p className="text-muted-foreground">
-              Taking you to the right place...
-            </p>
-          </>
-        )}
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="text-center">
+        <div className="mb-4">
+          <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto"></div>
+        </div>
+        <h2 className="text-2xl font-semibold mb-2">
+          {status === "checking" && "Checking your account..."}
+          {status === "creating" && "Setting up your profile..."}
+          {status === "redirecting" && "Redirecting..."}
+        </h2>
+        <p className="text-muted-foreground">Please wait a moment</p>
       </div>
     </div>
   );
