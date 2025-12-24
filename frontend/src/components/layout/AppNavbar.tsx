@@ -7,6 +7,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Settings, LogOut } from "lucide-react";
+import { signOut } from "@/lib/auth";
+import { useToast } from "@/hooks/use-toast";
 
 interface AppNavbarProps {
   isLoggedIn?: boolean;
@@ -21,6 +23,7 @@ interface AppNavbarProps {
 const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { toast } = useToast();
 
   const scrollToSection = (id: string) => {
     // If not on landing page, navigate there first
@@ -38,9 +41,23 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
     navigate("/auth/callback");
   };
 
-  const handleLogout = () => {
-    // In real implementation: call Supabase signOut
-    navigate("/");
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      toast({
+        title: "Signed out successfully",
+        description: "You have been logged out.",
+      });
+      navigate("/");
+    } catch (error) {
+      console.error("Sign-out error:", error);
+      const errorMessage = error instanceof Error ? error.message : "Could not sign out. Please try again.";
+      toast({
+        variant: "destructive",
+        title: "Sign-out failed",
+        description: errorMessage,
+      });
+    }
   };
 
   const isActive = (path: string) => location.pathname === path;
