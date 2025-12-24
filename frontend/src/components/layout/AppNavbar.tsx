@@ -37,6 +37,10 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
     }
   };
 
+  const handleHomeNavigation = () => {
+    navigate("/");
+  };
+
   const handleContinue = () => {
     navigate("/auth/callback");
   };
@@ -66,11 +70,22 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
     ? `${user.firstName[0]}${user.lastName[0]}`
     : "";
 
+  const LogoButton = () => (
+    <button
+      onClick={handleHomeNavigation}
+      className="mr-2 flex items-center rounded-full p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
+      aria-label="Go to home"
+    >
+      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-8 w-auto" />
+    </button>
+  );
+
   if (!isLoggedIn) {
     // Logged out navbar
     return (
       <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
         <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1 relative overflow-hidden navbar-glow">
+          <LogoButton />
           <Button
             variant="nav"
             size="sm"
@@ -112,6 +127,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   return (
     <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
       <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1">
+        <LogoButton />
         <Button
           variant="nav"
           size="sm"
