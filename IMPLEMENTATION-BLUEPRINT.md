@@ -188,7 +188,7 @@ Terminal 2 - Start Frontend:
 ```bash
 cd frontend
 npm run dev
-# Opens http://localhost:5173
+# Vite dev server: http://localhost:5173
 ```
 
 **3. Testing Your Changes**
@@ -245,8 +245,9 @@ firebase emulators:start
 |---------|-----------|---------|
 | Emulator UI | http://localhost:4000 | Visual dashboard |
 | Auth | http://localhost:9099 | Fake user logins |
-| Firestore | http://localhost:8080 | Fake database |
+| Firestore | http://localhost:8080 | Fake database (emulator) |
 | Functions | http://localhost:5001 | Your Cloud Functions |
+| Frontend (Vite) | http://localhost:5173 | React dev server |
 
 **Frontend Configuration:**
 
