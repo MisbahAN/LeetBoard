@@ -40,6 +40,14 @@ interface VerifyTokenRequest {
   email: string;
 }
 
+interface SaveProfileInfoRequest {
+  firstName: string;
+  lastName: string;
+  degreeLevel: string;
+  program: string;
+  graduationYear: number;
+}
+
 interface RenderProfileSummary {
   username: string;
   name?: string;
@@ -652,6 +660,85 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
     return {
       success: true,
       email,
+    };
+  }
+);
+
+/**
+ * Save user profile information and mark onboarding as complete
+ */
+export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
+  { region: "us-central1", timeoutSeconds: 30 },
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    // Validate required fields
+    const { firstName, lastName, degreeLevel, program, graduationYear } = request.data;
+
+    if (!firstName || !lastName || !degreeLevel || !program || !graduationYear) {
+      throw new HttpsError(
+        "invalid-argument",
+        "All profile fields are required: firstName, lastName, degreeLevel, program, graduationYear"
+      );
+    }
+
+    // Validate field types and values
+    if (typeof firstName !== "string" || firstName.trim().length === 0) {
+      throw new HttpsError("invalid-argument", "First name must be a non-empty string.");
+    }
+
+    if (typeof lastName !== "string" || lastName.trim().length === 0) {
+      throw new HttpsError("invalid-argument", "Last name must be a non-empty string.");
+    }
+
+    if (typeof degreeLevel !== "string" || !["bachelors", "masters", "phd", "other"].includes(degreeLevel)) {
+      throw new HttpsError("invalid-argument", "Invalid degree level.");
+    }
+
+    if (typeof program !== "string" || program.trim().length === 0) {
+      throw new HttpsError("invalid-argument", "Program must be a non-empty string.");
+    }
+
+    if (typeof graduationYear !== "number" || graduationYear < 2000 || graduationYear > 2100) {
+      throw new HttpsError("invalid-argument", "Graduation year must be a valid year.");
+    }
+
+    // Verify user has completed email verification
+    const userDoc = await db.collection("users").doc(authUid).get();
+    if (!userDoc.exists) {
+      throw new HttpsError("not-found", "User not found.");
+    }
+
+    const userData = userDoc.data();
+    if (!userData?.emailVerified || !userData?.universityEmail) {
+      throw new HttpsError(
+        "failed-precondition",
+        "You must verify your university email before completing your profile."
+      );
+    }
+
+    // Save profile info and mark onboarding as complete
+    const now = admin.firestore.Timestamp.now();
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
+
+    await db.collection("users").doc(authUid).update({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      fullName,
+      degreeLevel,
+      program: program.trim(),
+      graduationYear,
+      onboardingComplete: true,
+      updatedAt: now,
+    });
+
+    logger.info("Profile info saved", { uid: authUid, fullName });
+
+    return {
+      success: true,
     };
   }
 );
