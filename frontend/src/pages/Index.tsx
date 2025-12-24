@@ -16,13 +16,21 @@ const Index = () => {
 
   useEffect(() => {
     // Handle scroll to section from navigation
-    if (location.state?.scrollTo) {
-      const element = document.getElementById(location.state.scrollTo);
-      if (element) {
-        setTimeout(() => {
-          element.scrollIntoView({ behavior: "smooth" });
-        }, 100);
-      }
+    const target = location.state?.scrollTo;
+    if (!target) {
+      return;
+    }
+
+    if (target === "top") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const element = document.getElementById(target);
+    if (element) {
+      setTimeout(() => {
+        element.scrollIntoView({ behavior: "smooth" });
+      }, 100);
     }
   }, [location.state]);
 
