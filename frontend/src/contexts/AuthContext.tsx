@@ -70,8 +70,14 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           setLoading(false);
         },
         (error) => {
-          console.error('Error fetching user profile:', error);
-          setUserProfile(null);
+          // Handle permission denied gracefully (document may not exist yet)
+          if (error.code === 'permission-denied') {
+            console.log('User profile not found or permission denied - user may be new');
+            setUserProfile(null);
+          } else {
+            console.error('Error fetching user profile:', error);
+            setUserProfile(null);
+          }
           setLoading(false);
         }
       );
