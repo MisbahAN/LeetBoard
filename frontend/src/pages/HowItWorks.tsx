@@ -33,9 +33,6 @@ const SUPPORTED_UNIVERSITIES = [
   "University of Waterloo",
   "University of Toronto",
   "University of British Columbia",
-  "York University",
-  "Simon Fraser University",
-  "University of Ottawa",
 ];
 
 const HowItWorks = () => {
