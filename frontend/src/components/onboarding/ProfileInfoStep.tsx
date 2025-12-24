@@ -10,6 +10,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
+import { functions } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 const DEGREE_LEVELS = [
   { value: "bachelors", label: "Bachelor's" },
@@ -50,11 +54,30 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
     setError(null);
     setIsSubmitting(true);
 
-    // Simulate saving profile
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    try {
+      const saveProfile = httpsCallable(functions, "saveProfileInfo");
+      await saveProfile({
+        firstName,
+        lastName,
+        degreeLevel,
+        program,
+        graduationYear: parseInt(graduationYear, 10),
+      });
 
-    // In real implementation: call Cloud Function to save profile
-    onComplete();
+      onComplete();
+    } catch (err: any) {
+      console.error("Error saving profile:", err);
+
+      if (err.code === "functions/failed-precondition") {
+        setError("You must verify your university email first.");
+      } else if (err.code === "functions/invalid-argument") {
+        setError(err.message || "Invalid profile information. Please check your inputs.");
+      } else {
+        setError(err.message || "Failed to save profile. Please try again.");
+      }
+
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -141,7 +164,10 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
       </div>
 
       {error && (
-        <p className="text-sm text-destructive">{error}</p>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       <Button
