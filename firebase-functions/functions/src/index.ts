@@ -18,6 +18,23 @@ const API_KEY = process.env.LEETBOARD_API_KEY;
 
 type SubmissionCalendarMap = Record<string, number>;
 
+const SUPPORTED_UNIVERSITIES = [
+  { domain: "ualberta.ca", name: "University of Alberta" },
+  { domain: "ucalgary.ca", name: "University of Calgary" },
+  { domain: "uwaterloo.ca", name: "University of Waterloo" },
+  { domain: "utoronto.ca", name: "University of Toronto" },
+  { domain: "ubc.ca", name: "University of British Columbia" },
+  { domain: "yorku.ca", name: "York University" },
+  { domain: "sfu.ca", name: "Simon Fraser University" },
+  { domain: "uottawa.ca", name: "University of Ottawa" },
+];
+
+const SUPPORTED_DOMAINS = SUPPORTED_UNIVERSITIES.map((u) => u.domain);
+
+interface SendVerificationRequest {
+  email: string;
+}
+
 interface RenderProfileSummary {
   username: string;
   name?: string;
@@ -421,3 +438,131 @@ function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
   }
   return days;
 }
+
+export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
+  { region: "us-central1", timeoutSeconds: 30 },
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    const email = String(request.data?.email ?? "").trim().toLowerCase();
+    if (!email) {
+      throw new HttpsError("invalid-argument", "Email is required.");
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      throw new HttpsError("invalid-argument", "Invalid email format.");
+    }
+
+    // Extract and validate domain
+    const domain = email.split("@")[1];
+    if (!SUPPORTED_DOMAINS.includes(domain)) {
+      throw new HttpsError(
+        "permission-denied",
+        "Email domain is not from a supported university."
+      );
+    }
+
+    // Rate limiting: Check last hour's requests
+    const now = admin.firestore.Timestamp.now();
+    const oneHourAgo = admin.firestore.Timestamp.fromMillis(
+      now.toMillis() - 60 * 60 * 1000
+    );
+
+    // Check rate limit: 5 requests per hour
+    const recentVerifications = await db
+      .collection("emailVerifications")
+      .where("uid", "==", authUid)
+      .where("createdAt", ">", oneHourAgo)
+      .get();
+
+    if (recentVerifications.size >= 5) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "Too many verification requests. Please try again in an hour."
+      );
+    }
+
+    // Generate secure token
+    const crypto = await import("crypto");
+    const token = crypto.randomBytes(32).toString("hex");
+
+    // Create verification document
+    const expiresAt = admin.firestore.Timestamp.fromMillis(
+      now.toMillis() + 15 * 60 * 1000 // 15 minutes
+    );
+
+    const verificationDoc = {
+      uid: authUid,
+      email,
+      token,
+      createdAt: now,
+      expiresAt,
+      verified: false,
+    };
+
+    await db.collection("emailVerifications").add(verificationDoc);
+
+    // Create verification link
+    const verificationLink = `https://leetboard-self.vercel.app/verify-email?token=${token}&email=${encodeURIComponent(email)}`;
+
+    // Send email via Trigger Email extension
+    const mailDoc = {
+      to: email,
+      message: {
+        subject: "Verify your university email for LeetBoard",
+        html: `
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a1a; color: #ffffff; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 40px auto; background: #282828; border-radius: 12px; padding: 40px; }
+    .logo { text-align: center; margin-bottom: 32px; }
+    .logo h1 { color: #e19119; font-size: 28px; margin: 0; }
+    .content { text-align: center; }
+    .content h2 { font-size: 24px; margin-bottom: 16px; }
+    .content p { font-size: 16px; color: #a0a0a0; line-height: 1.6; margin-bottom: 32px; }
+    .button { display: inline-block; background: #e19119; color: #1a1a1a; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; }
+    .footer { text-align: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid #424242; color: #666; font-size: 14px; }
+    .expiry { color: #999; font-size: 14px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">
+      <h1>LeetBoard</h1>
+    </div>
+    <div class="content">
+      <h2>Verify your university email</h2>
+      <p>Click the button below to verify your university email address and complete your LeetBoard onboarding.</p>
+      <a href="${verificationLink}" class="button">Verify Email</a>
+      <p class="expiry">This link expires in 15 minutes.</p>
+    </div>
+    <div class="footer">
+      <p>If you didn't request this email, you can safely ignore it.</p>
+      <p>LeetBoard - University-only LeetCode leaderboard</p>
+    </div>
+  </div>
+</body>
+</html>
+        `,
+        text: `Verify your university email for LeetBoard\n\nClick this link to verify: ${verificationLink}\n\nThis link expires in 15 minutes.\n\nIf you didn't request this email, you can safely ignore it.\n\nLeetBoard - University-only LeetCode leaderboard`,
+      },
+    };
+
+    await db.collection("mail").add(mailDoc);
+
+    logger.info("Verification email sent", { uid: authUid, email });
+
+    return {
+      success: true,
+      email,
+      expiresIn: 15,
+    };
+  }
+);
