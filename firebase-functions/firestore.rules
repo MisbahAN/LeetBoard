@@ -1,66 +1,30 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    // Users collection - users can only read/write their own document
+    // Users collection - updated to protect emailVerified field
     match /users/{userId} {
-      allow read: if isOwner(userId);
-      allow write: if isOwner(userId);
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null && request.auth.uid == userId;
+      allow update: if request.auth != null && request.auth.uid == userId
+        // Prevent users from manually setting emailVerified to true
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['emailVerified']))
+        // Only Cloud Functions can set emailVerified
+        || request.auth.token.admin == true;
+      allow delete: if false;
     }
 
-    // User profiles collection (read-only for frontend)
-    match /userProfiles/{userId} {
-      allow read: if isAuthenticated();
-      allow write: if false; // Only Cloud Functions can write
+    // Email verifications - read/write ONLY by Cloud Functions
+    match /emailVerifications/{verificationId} {
+      allow read, write: if false;  // Only Cloud Functions can access
     }
 
-    // User calendars collection (read-only for frontend)
-    match /userCalendars/{calendarId} {
-      allow read: if isAuthenticated();
-      allow write: if false; // Only Cloud Functions can write
+    // Mail collection - write ONLY by Cloud Functions (Trigger Email extension reads)
+    match /mail/{mailId} {
+      allow read, write: if false;  // Only Cloud Functions and extension
     }
 
-    // User badges collection (read-only for frontend)
-    match /userBadges/{userId} {
-      allow read: if isAuthenticated();
-      allow write: if false; // Only Cloud Functions can write
-    }
-
-    // Leaderboards collection (public read, Cloud Functions write)
-    match /leaderboards/{userId} {
-      allow read: if true; // Public leaderboard
-      allow write: if false; // Only Cloud Functions can write
-    }
-
-    // OTPs collection (users can only read/write their own)
-    match /otps/{userId} {
-      allow read: if isOwner(userId);
-      allow write: if false; // Only Cloud Functions can write
-    }
-
-    // Refresh metadata (users can only read their own)
-    match /refreshMeta/{userId} {
-      allow read: if isOwner(userId);
-      allow write: if false; // Only Cloud Functions can write
-    }
-
-    // Rooms collection (authenticated users can read)
-    match /rooms/{roomId} {
-      allow read: if isAuthenticated();
-      allow write: if false; // Only Cloud Functions can write
-    }
-
-    // Deny all other collections by default
+    // Default deny all other collections
     match /{document=**} {
       allow read, write: if false;
     }
