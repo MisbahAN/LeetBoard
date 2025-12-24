@@ -38,7 +38,11 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   };
 
   const handleHomeNavigation = () => {
-    navigate("/");
+    if (location.pathname === "/") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      navigate("/", { state: { scrollTo: "top" } });
+    }
   };
 
   const handleSignIn = async () => {
