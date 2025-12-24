@@ -536,9 +536,6 @@ export const sendOTP = functions.https.onCall(async (data, context) => {
     "uwaterloo.ca",
     "utoronto.ca",
     "ubc.ca",
-    "yorku.ca",
-    "sfu.ca",
-    "uottawa.ca",
   ];
 
   const domain = universityEmail.split("@")[1];

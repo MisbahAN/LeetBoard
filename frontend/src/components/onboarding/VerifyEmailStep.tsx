@@ -23,9 +23,6 @@ const SUPPORTED_UNIVERSITIES = [
   { domain: "uwaterloo.ca", name: "University of Waterloo" },
   { domain: "utoronto.ca", name: "University of Toronto" },
   { domain: "ubc.ca", name: "University of British Columbia" },
-  { domain: "yorku.ca", name: "York University" },
-  { domain: "sfu.ca", name: "Simon Fraser University" },
-  { domain: "uottawa.ca", name: "University of Ottawa" },
 ];
 const SUPPORTED_UNIVERSITY_DOMAINS = SUPPORTED_UNIVERSITIES.map((uni) => uni.domain);
 

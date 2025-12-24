@@ -1,14 +1,26 @@
-import { GraduationCap } from "lucide-react";
+import "./UniversitiesSection.css";
 
 const universities = [
-  "University of Alberta",
-  "University of Calgary",
-  "University of Waterloo",
-  "University of Toronto",
-  "University of British Columbia",
-  "York University",
-  "Simon Fraser University",
-  "University of Ottawa",
+  {
+    name: "University of Alberta",
+    logo: "/university-logos/ualberta.png",
+  },
+  {
+    name: "University of Calgary",
+    logo: "/university-logos/ucalgary.jpeg",
+  },
+  {
+    name: "University of Waterloo",
+    logo: "/university-logos/uwaterloo.webp",
+  },
+  {
+    name: "University of Toronto",
+    logo: "/university-logos/utoronto.png",
+  },
+  {
+    name: "University of British Columbia",
+    logo: "/university-logos/ubc.png",
+  },
 ];
 
 const UniversitiesSection = () => {
@@ -19,14 +31,16 @@ const UniversitiesSection = () => {
           supported universities
         </h2>
         
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-10">
+        <div className="universities-grid mt-10">
           {universities.map((uni) => (
-            <div
-              key={uni}
-              className="bg-card rounded-lg p-4 border border-border flex flex-col items-center justify-center text-center gap-2 hover-card-effect"
-            >
-              <GraduationCap className="w-5 h-5 text-primary" />
-              <span className="text-sm">{uni}</span>
+            <div key={uni.name} className="university-card">
+              <img
+                src={uni.logo}
+                alt={uni.name}
+                className="university-logo"
+                loading="lazy"
+              />
+              <span className="university-name">{uni.name}</span>
             </div>
           ))}
         </div>

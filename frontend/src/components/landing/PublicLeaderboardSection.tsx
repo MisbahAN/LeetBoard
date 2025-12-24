@@ -42,7 +42,7 @@ const mockLeaderboard = [
     rank: 5,
     displayName: "David Liu",
     avatar: null,
-    university: "Simon Fraser University",
+    university: "University of Calgary",
     totalSolved: 589,
     currentStreak: 54,
     leetcodeUrl: "https://leetcode.com/",
