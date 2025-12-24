@@ -11,6 +11,11 @@ import {
 } from "@/components/ui/select";
 import { Lock, Mail, Loader2, CheckCircle2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import {
+  isSupportedUniversityDomain,
+  sanitizeEmailPrefix,
+  validateEmailPrefix,
+} from "./emailValidation";
 
 const SUPPORTED_UNIVERSITIES = [
   { domain: "ualberta.ca", name: "University of Alberta" },
@@ -22,6 +27,7 @@ const SUPPORTED_UNIVERSITIES = [
   { domain: "sfu.ca", name: "Simon Fraser University" },
   { domain: "uottawa.ca", name: "University of Ottawa" },
 ];
+const SUPPORTED_UNIVERSITY_DOMAINS = SUPPORTED_UNIVERSITIES.map((uni) => uni.domain);
 
 type EmailState = "input" | "sending" | "otp" | "verifying" | "verified";
 
@@ -35,21 +41,48 @@ const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
   const [emailPrefix, setEmailPrefix] = useState("");
   const [otp, setOtp] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
 
-  const fullEmail = emailPrefix && selectedDomain ? `${emailPrefix}@${selectedDomain}` : "";
-  const selectedUniversity = SUPPORTED_UNIVERSITIES.find(u => u.domain === selectedDomain);
+  const domainIsSupported = isSupportedUniversityDomain(
+    selectedDomain,
+    SUPPORTED_UNIVERSITY_DOMAINS,
+  );
 
-  const handleSendCode = async () => {
-    if (!emailPrefix.trim()) {
-      setError("Please enter your email username");
+  const fullEmail = emailPrefix && domainIsSupported ? `${emailPrefix}@${selectedDomain}` : "";
+  const canSendCode = Boolean(emailPrefix) && domainIsSupported && !emailError;
+
+  const handleDomainChange = (value: string) => {
+    setSelectedDomain(value.toLowerCase());
+    setError(null);
+  };
+
+  const handleEmailChange = (value: string) => {
+    const sanitized = sanitizeEmailPrefix(value);
+    setEmailPrefix(sanitized);
+    setError(null);
+
+    if (!sanitized) {
+      setEmailError(null);
       return;
     }
-    if (!selectedDomain) {
+
+    setEmailError(validateEmailPrefix(sanitized));
+  };
+
+  const handleSendCode = async () => {
+    const prefixValidationMessage = validateEmailPrefix(emailPrefix);
+    if (prefixValidationMessage) {
+      setEmailError(prefixValidationMessage);
+      return;
+    }
+
+    if (!domainIsSupported) {
       setError("Please select your university");
       return;
     }
 
     setError(null);
+    setEmailError(null);
     setEmailState("sending");
 
     // Simulate sending OTP
@@ -129,7 +162,7 @@ const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
         <div className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="university">University</Label>
-            <Select value={selectedDomain} onValueChange={setSelectedDomain}>
+            <Select value={selectedDomain} onValueChange={handleDomainChange}>
               <SelectTrigger id="university" className="bg-card">
                 <SelectValue placeholder="Select your university" />
               </SelectTrigger>
@@ -153,7 +186,7 @@ const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
                   type="text"
                   placeholder="username"
                   value={emailPrefix}
-                  onChange={(e) => setEmailPrefix(e.target.value)}
+                  onChange={(e) => handleEmailChange(e.target.value)}
                   className="pl-10 bg-card"
                   disabled={emailState === "sending"}
                 />
@@ -164,6 +197,8 @@ const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
             </div>
           </div>
 
+          {emailError && <p className="text-sm text-destructive">{emailError}</p>}
+
           {error && (
             <p className="text-sm text-destructive">{error}</p>
           )}
@@ -172,7 +207,7 @@ const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
             onClick={handleSendCode}
             className="w-full"
             size="lg"
-            disabled={emailState === "sending" || !emailPrefix || !selectedDomain}
+            disabled={emailState === "sending" || !canSendCode}
           >
             {emailState === "sending" ? (
               <>
@@ -240,6 +275,7 @@ const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
               setEmailState("input");
               setOtp("");
               setError(null);
+              setEmailError(null);
             }}
           >
             Use different email
