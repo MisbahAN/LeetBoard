@@ -14,6 +14,11 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["'Barlow Semi Condensed'", "system-ui", "sans-serif"],
+        header: ["'Montserrat'", "system-ui", "sans-serif"],
+        subheader: ["'Outfit'", "system-ui", "sans-serif"],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
