@@ -22,18 +22,18 @@ const GlassyNavbar = () => {
         <Button
           variant="nav"
           size="sm"
-          onClick={() => navigate("/how-it-works")}
-          className="rounded-full px-4"
-        >
-          How it works
-        </Button>
-        <Button
-          variant="nav"
-          size="sm"
           onClick={() => scrollToSection("public-leaderboard")}
           className="rounded-full px-4"
         >
           Public leaderboard
+        </Button>
+        <Button
+          variant="nav"
+          size="sm"
+          onClick={() => navigate("/how-it-works")}
+          className="rounded-full px-4"
+        >
+          How it works
         </Button>
         <Button
           variant="cta"
