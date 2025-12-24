@@ -2,6 +2,7 @@ import {setGlobalOptions} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import {Timestamp} from "firebase-admin/firestore";
 
 setGlobalOptions({maxInstances: 10});
 
@@ -12,9 +13,12 @@ if (admin.apps.length === 0) {
 const db = admin.firestore();
 
 const DEFAULT_API_BASE_URL = "https://leetboard-ccvm.onrender.com";
-const API_BASE_URL = (process.env.LEETBOARD_API_BASE_URL ?? DEFAULT_API_BASE_URL)
-  .replace(/\/+$/, "");
-const API_KEY = process.env.LEETBOARD_API_KEY;
+const API_BASE_URL = (
+  process.env.LEETBOARD_API_BASE_URL ??
+  process.env.LEETBOARD_API_URL ??
+  DEFAULT_API_BASE_URL
+).replace(/\/+$/, "");
+const API_KEY = process.env.LEETBOARD_API_KEY ?? process.env.LEETBOARD_API_SECRET;
 
 type SubmissionCalendarMap = Record<string, number>;
 
@@ -141,7 +145,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
     const longestStreak = computeLongestStreak(parsedCalendar);
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
 
     const leaderboardDoc = {
       uid: authUid,
@@ -507,7 +511,7 @@ export const generateVerificationCode = onCall<GenerateCodeRequest>(
         leetcodeUsername,
         leetcodeVerificationCode: code,
         leetcodeVerified: false,
-        updatedAt: admin.firestore.Timestamp.now(),
+        updatedAt: Timestamp.now(),
       },
       {merge: true}
     );
@@ -612,8 +616,8 @@ export const verifyLeetCodeProfile = onCall(
     // Verification successful - update user document
     await userDocRef.update({
       leetcodeVerified: true,
-      verifiedAt: admin.firestore.Timestamp.now(),
-      updatedAt: admin.firestore.Timestamp.now(),
+      verifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
     });
 
     logger.info("LeetCode profile verified successfully", {
@@ -645,7 +649,7 @@ export const verifyLeetCodeProfile = onCall(
         ? calendar.streak
         : computeCurrentStreak(parsedCalendar);
       const longestStreak = computeLongestStreak(parsedCalendar);
-      const now = admin.firestore.Timestamp.now();
+      const now = Timestamp.now();
 
       const leaderboardDoc = {
         uid: authUid,

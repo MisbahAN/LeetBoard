@@ -3,17 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ExternalLink, Code2 } from "lucide-react";
-
-// Generate a mock verification code
-const generateVerificationCode = () => {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "LB-";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return code;
-};
+import { ExternalLink, Code2, Loader2 } from "lucide-react";
+import { generateLeetCodeVerificationCode } from "@/lib/leetcodeVerification";
 
 interface LinkLeetCodeStepProps {
   onComplete: () => void;
@@ -23,21 +14,34 @@ interface LinkLeetCodeStepProps {
 const LinkLeetCodeStep = ({ onComplete, onSkip }: LinkLeetCodeStepProps) => {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const isValid = username.trim().length >= 3;
 
-  const handleContinue = () => {
-    if (!isValid) return;
-    
-    // Generate verification code and navigate to verification page
-    const code = generateVerificationCode();
-    navigate("/verify-leetcode", {
-      state: {
-        username: username.trim(),
-        code,
-        fromOnboarding: true,
-      },
-    });
+  const handleContinue = async () => {
+    if (!isValid || isGenerating) return;
+    setIsGenerating(true);
+    setErrorMessage(null);
+
+    try {
+      const trimmedUsername = username.trim();
+      const response = await generateLeetCodeVerificationCode(trimmedUsername);
+      navigate("/verify-leetcode", {
+        state: {
+          username: response.username,
+          code: response.code,
+          fromOnboarding: true,
+        },
+      });
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : "Unable to generate a verification code. Please try again.";
+      setErrorMessage(message);
+    } finally {
+      setIsGenerating(false);
+    }
   };
 
   return (
@@ -103,10 +107,20 @@ const LinkLeetCodeStep = ({ onComplete, onSkip }: LinkLeetCodeStepProps) => {
           onClick={handleContinue}
           className="w-full"
           size="lg"
-          disabled={!isValid}
+          disabled={!isValid || isGenerating}
         >
-          Continue to verification
+          {isGenerating ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Generating...
+            </>
+          ) : (
+            "Continue to verification"
+          )}
         </Button>
+        {errorMessage && (
+          <p className="text-sm text-destructive text-center">{errorMessage}</p>
+        )}
         <Button
           variant="ghost"
           onClick={onSkip}

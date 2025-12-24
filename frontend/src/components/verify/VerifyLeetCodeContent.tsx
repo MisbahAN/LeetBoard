@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Copy, ExternalLink, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { verifyLeetCodeProfile } from "@/lib/leetcodeVerification";
 
 type VerificationState = "idle" | "verifying" | "verified" | "error";
 
@@ -20,6 +21,7 @@ const VerifyLeetCodeContent = ({
 }: VerifyLeetCodeContentProps) => {
   const { toast } = useToast();
   const [state, setState] = useState<VerificationState>("idle");
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleCopyCode = async () => {
     try {
@@ -39,23 +41,31 @@ const VerifyLeetCodeContent = ({
 
   const handleVerify = async () => {
     setState("verifying");
+    setErrorMessage(null);
 
-    // Simulate verification delay
-    await new Promise((resolve) => setTimeout(resolve, 2500));
+    try {
+      const result = await verifyLeetCodeProfile();
+      if (result.success) {
+        setState("verified");
+        return;
+      }
 
-    // In real implementation: call Cloud Function to verify
-    // For demo, randomly succeed or fail
-    const success = Math.random() > 0.3;
-
-    if (success) {
-      setState("verified");
-    } else {
+      setErrorMessage(
+        result.error ?? "Verification code not found on your LeetCode profile."
+      );
+      setState("error");
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : "Unable to verify your LeetCode profile. Please try again.";
+      setErrorMessage(message);
       setState("error");
     }
   };
 
   const handleRetry = () => {
     setState("idle");
+    setErrorMessage(null);
   };
 
   // Verified state
@@ -114,9 +124,9 @@ const VerifyLeetCodeContent = ({
           <div className="w-16 h-16 rounded-full bg-destructive/20 flex items-center justify-center mx-auto mb-4">
             <AlertCircle className="w-8 h-8 text-destructive" />
           </div>
-          <h2 className="text-2xl font-bold mb-2">code not found on profile</h2>
+          <h2 className="text-2xl font-bold mb-2">verification failed</h2>
           <p className="text-muted-foreground">
-            We couldn't find the verification code on your LeetCode profile.
+            {errorMessage ?? "We couldn't find the verification code on your LeetCode profile."}
           </p>
         </div>
 
