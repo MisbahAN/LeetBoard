@@ -502,3 +502,106 @@ export const generateVerificationCode = onCall<GenerateCodeRequest>(
     };
   }
 );
+
+// Test case for verifyLeetCodeProfile:
+// 1. Call without authentication
+//    Expected: HttpsError "unauthenticated"
+// 2. Call with user who hasn't generated code yet
+//    Expected: HttpsError "failed-precondition"
+// 3. Call with valid code but code NOT in LeetCode profile
+//    Expected: Success=false with error message
+// 4. Call with valid code AND code in LeetCode profile
+//    Expected: Success=true, leetcodeVerified set to true
+
+export const verifyLeetCodeProfile = onCall(
+  {region: "us-central1", timeoutSeconds: 60},
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    // Get user document
+    const userDocRef = db.collection("users").doc(authUid);
+    const userSnap = await userDocRef.get();
+
+    if (!userSnap.exists) {
+      throw new HttpsError(
+        "failed-precondition",
+        "User profile is missing in Firestore."
+      );
+    }
+
+    const userData = userSnap.data();
+    const leetcodeUsername = userData?.leetcodeUsername;
+    const verificationCode = userData?.leetcodeVerificationCode;
+
+    if (!leetcodeUsername || !verificationCode) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Generate a verification code first."
+      );
+    }
+
+    // Check if already verified
+    if (userData?.leetcodeVerified === true) {
+      logger.info("User already verified", {uid: authUid, username: leetcodeUsername});
+      return {
+        success: true,
+        message: "Your LeetCode profile is already verified.",
+        alreadyVerified: true,
+      };
+    }
+
+    assertApiConfig();
+
+    // Fetch LeetCode profile summary to check "about" field
+    logger.info("Fetching LeetCode profile for verification", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    let profileSummary: RenderProfileSummary;
+    try {
+      profileSummary = await fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}`);
+    } catch (error) {
+      logger.error("Failed to fetch LeetCode profile", {uid: authUid, error});
+      throw new HttpsError(
+        "unavailable",
+        "Unable to fetch your LeetCode profile. Please try again."
+      );
+    }
+
+    // Check if verification code exists in "about" field
+    const aboutText = profileSummary.about ?? "";
+    const codeExists = aboutText.includes(verificationCode);
+
+    if (!codeExists) {
+      logger.warn("Verification code not found in profile", {
+        uid: authUid,
+        username: leetcodeUsername,
+      });
+      return {
+        success: false,
+        error: `Verification code not found in your LeetCode profile. Make sure "${verificationCode}" is in your About Me section.`,
+      };
+    }
+
+    // Verification successful - update user document
+    await userDocRef.update({
+      leetcodeVerified: true,
+      verifiedAt: admin.firestore.Timestamp.now(),
+      updatedAt: admin.firestore.Timestamp.now(),
+    });
+
+    logger.info("LeetCode profile verified successfully", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    return {
+      success: true,
+      message: "Your LeetCode profile has been verified successfully!",
+    };
+  }
+);
