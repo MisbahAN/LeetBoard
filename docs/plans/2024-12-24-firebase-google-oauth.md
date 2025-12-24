@@ -13,11 +13,13 @@
 ## Prerequisites
 
 **Verify Firebase is configured:**
+
 - `frontend/src/lib/firebase.ts` exists with Firebase app initialized
 - `frontend/src/lib/auth.ts` exists with auth helper functions
 - `frontend/.env` has all Firebase config vars (VITE_FIREBASE_API_KEY, etc.)
 
 **Firebase Console Setup (Manual):**
+
 1. Go to Firebase Console > Authentication > Sign-in method
 2. Enable Google provider
 3. Authorized domains should include `localhost` and `leetboard-self.vercel.app`
@@ -27,6 +29,7 @@
 ## Task 1: Create Auth Context Provider
 
 **Files:**
+
 - Create: `frontend/src/contexts/AuthContext.tsx`
 - Modify: `frontend/src/App.tsx:20-43`
 
@@ -35,7 +38,13 @@
 Create `frontend/src/contexts/AuthContext.tsx`:
 
 ```typescript
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+} from "react";
 import { User, onAuthStateChanged } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
@@ -92,7 +101,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, userProfile, loading, signOut: handleSignOut }}>
+    <AuthContext.Provider
+      value={{ user, userProfile, loading, signOut: handleSignOut }}
+    >
       {children}
     </AuthContext.Provider>
   );
@@ -179,6 +190,7 @@ git commit -m "feat: add Firebase auth context provider"
 ## Task 2: Update Google Sign-In in HeroSection
 
 **Files:**
+
 - Modify: `frontend/src/components/landing/HeroSection.tsx:1-64`
 
 **Step 1: Update HeroSection to use Firebase signInWithGoogle**
@@ -208,7 +220,8 @@ const HeroSection = () => {
       toast({
         variant: "destructive",
         title: "Sign-in failed",
-        description: error.message || "Failed to sign in with Google. Please try again.",
+        description:
+          error.message || "Failed to sign in with Google. Please try again.",
       });
     } finally {
       setIsSigningIn(false);
@@ -224,12 +237,18 @@ const HeroSection = () => {
           <span className="text-primary">for students</span>
         </h1>
 
-        <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto animate-fade-in" style={{ animationDelay: "0.1s" }}>
+        <p
+          className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto animate-fade-in"
+          style={{ animationDelay: "0.1s" }}
+        >
           LeetBoard tracks LeetCode progress for verified university students,
           with a global leaderboard, streaks, heatmaps, and private rooms.
         </p>
 
-        <div className="flex flex-col items-center gap-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
+        <div
+          className="flex flex-col items-center gap-4 animate-fade-in"
+          style={{ animationDelay: "0.2s" }}
+        >
           <Button
             variant="cta"
             size="lg"
@@ -259,7 +278,8 @@ const HeroSection = () => {
           </Button>
 
           <p className="text-sm text-muted-foreground max-w-md">
-            Use a personal Google account. You will verify your university email after signing in.
+            Use a personal Google account. You will verify your university email
+            after signing in.
           </p>
         </div>
       </div>
@@ -274,6 +294,7 @@ export default HeroSection;
 
 Run: `cd frontend && npm run dev`
 Actions:
+
 1. Open browser to `http://localhost:5173` (Vite dev server)
 2. Click "Continue with Google" button
 3. Expected: Google OAuth popup appears (if in production mode) or redirects to /auth/callback
@@ -290,6 +311,7 @@ git commit -m "feat: connect Google sign-in button to Firebase auth"
 ## Task 3: Implement Auth Callback Logic
 
 **Files:**
+
 - Modify: `frontend/src/pages/AuthCallback.tsx:1-end`
 
 **Step 1: Create AuthCallback with redirect logic**
@@ -380,6 +402,7 @@ export default AuthCallback;
 
 Run: `cd frontend && npm run dev`
 Actions:
+
 1. Sign in with Google from homepage
 2. After auth, observe redirect flow
 3. New user: Should see "Creating your profile..." → redirect to /onboarding
@@ -401,6 +424,7 @@ git commit -m "feat: implement auth callback with profile check and routing"
 ## Task 4: Update Index Page to Show Auth Status
 
 **Files:**
+
 - Modify: `frontend/src/pages/Index.tsx:1-42`
 
 **Step 1: Add auth-aware navbar to Index page**
@@ -474,6 +498,7 @@ export default Index;
 
 Run: `cd frontend && npm run dev`
 Actions:
+
 1. Sign in with Google
 2. Complete onboarding (set `onboardingComplete: true` in Firestore manually if needed)
 3. Navigate to `/`
@@ -491,6 +516,7 @@ git commit -m "feat: auto-redirect logged-in users from landing page"
 ## Task 5: Create Protected Route Component
 
 **Files:**
+
 - Create: `frontend/src/components/auth/ProtectedRoute.tsx`
 - Modify: `frontend/src/App.tsx:20-43`
 
@@ -508,7 +534,10 @@ interface ProtectedRouteProps {
   requireOnboarding?: boolean;
 }
 
-export function ProtectedRoute({ children, requireOnboarding = true }: ProtectedRouteProps) {
+export function ProtectedRoute({
+  children,
+  requireOnboarding = true,
+}: ProtectedRouteProps) {
   const { user, userProfile, loading } = useAuth();
 
   // Show loading spinner while checking auth
@@ -642,6 +671,7 @@ export default App;
 
 Run: `cd frontend && npm run dev`
 Actions:
+
 1. Sign out (clear browser localStorage/cookies if needed)
 2. Try navigating to `/dashboard` directly
 3. Expected: Redirect to `/`
@@ -661,6 +691,7 @@ git commit -m "feat: add protected route wrapper for auth gates"
 ## Task 6: Add Sign Out Functionality
 
 **Files:**
+
 - Modify: `frontend/src/components/layout/AppNavbar.tsx` (check existing implementation)
 
 **Step 1: Verify AppNavbar has sign-out button**
@@ -685,6 +716,7 @@ const handleSignOut = async () => {
 
 Run: `cd frontend && npm run dev`
 Actions:
+
 1. Sign in with Google
 2. Click sign-out button in navbar
 3. Expected: Redirected to `/`, auth state cleared
@@ -701,6 +733,7 @@ git commit -m "feat: add sign-out functionality to navbar"
 ## Task 7: Update Firestore Security Rules
 
 **Files:**
+
 - Modify: `firebase-functions/firestore.rules` (add auth rules)
 
 **Step 1: Add security rules for users collection**
@@ -746,6 +779,7 @@ git commit -m "feat: add Firestore security rules for users collection"
 **Step 1: Test new user flow**
 
 Actions:
+
 1. Clear browser data (localStorage, cookies)
 2. Go to `/`
 3. Click "Continue with Google"
@@ -760,6 +794,7 @@ Actions:
 **Step 2: Test existing user flow (incomplete onboarding)**
 
 Actions:
+
 1. Sign out
 2. Sign in again with same account
 3. Expected flow:
@@ -770,6 +805,7 @@ Actions:
 **Step 3: Test existing user flow (complete onboarding)**
 
 Actions:
+
 1. In Firebase Console, set `users/{uid}/onboardingComplete = true`
 2. Sign out and sign in again
 3. Expected flow:
@@ -780,6 +816,7 @@ Actions:
 **Step 4: Test protected route access**
 
 Actions:
+
 1. Sign out
 2. Try accessing `/dashboard` directly
 3. Expected: Redirect to `/`
@@ -814,17 +851,21 @@ After push, Vercel should auto-deploy. Check deployment at `leetboard-self.verce
 ## Troubleshooting
 
 **Issue: "Firebase: Error (auth/popup-blocked)"**
+
 - Solution: Allow popups for localhost in browser settings
 - Alternative: Use `signInWithRedirect` instead of `signInWithPopup` in auth.ts
 
 **Issue: "Firebase: Error (auth/unauthorized-domain)"**
+
 - Solution: Add domain to Firebase Console > Authentication > Settings > Authorized domains
 
 **Issue: Infinite redirect loops**
+
 - Solution: Check AuthContext loading state is handled properly
 - Verify AuthCallback doesn't trigger auth state listener recursively
 
 **Issue: User document not created**
+
 - Solution: Check Firestore security rules allow `create` operation
 - Verify Firebase project ID matches in .env
 
