@@ -9,6 +9,7 @@ import Index from "./pages/Index";
 import AuthCallback from "./pages/AuthCallback";
 import Dashboard from "./pages/Dashboard";
 import Onboarding from "./pages/Onboarding";
+import VerifyEmail from "./pages/VerifyEmail";
 import VerifyLeetCode from "./pages/VerifyLeetCode";
 import Leaderboard from "./pages/Leaderboard";
 import Rooms from "./pages/Rooms";
@@ -38,6 +39,14 @@ const App = () => (
               element={
                 <ProtectedRoute requireOnboarding={false}>
                   <Onboarding />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/verify-email"
+              element={
+                <ProtectedRoute requireOnboarding={false}>
+                  <VerifyEmail />
                 </ProtectedRoute>
               }
             />
