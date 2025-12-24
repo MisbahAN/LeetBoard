@@ -23,7 +23,7 @@ const features = [
 
 const FeaturesSection = () => {
   return (
-    <section className="py-20 px-4">
+    <section id="how-it-works" className="py-20 px-4">
       <div className="max-w-5xl mx-auto">
         <div className="grid md:grid-cols-3 gap-6">
           {features.map((feature, index) => (
