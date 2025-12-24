@@ -16,12 +16,13 @@ const HeroSection = () => {
       // After successful sign-in, navigate to callback page
       // Callback page will handle routing logic
       navigate("/auth/callback");
-    } catch (error: any) {
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : null;
       console.error("Google sign-in error:", error);
       toast({
         variant: "destructive",
         title: "Sign-in failed",
-        description: error.message || "Could not sign in with Google. Please try again.",
+        description: errorMessage || "Could not sign in with Google. Please try again.",
       });
     } finally {
       setLoading(false);

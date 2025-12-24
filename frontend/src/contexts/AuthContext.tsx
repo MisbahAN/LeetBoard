@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, onAuthStateChanged } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, Timestamp } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
 
 interface UserProfile {
@@ -15,7 +15,7 @@ interface UserProfile {
   leetcodeVerified: boolean;
   onboardingComplete: boolean;
   publicProfile: boolean;
-  createdAt: any;
+  createdAt: Timestamp | null;
 }
 
 interface AuthContextType {
