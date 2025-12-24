@@ -457,6 +457,28 @@ export const generateVerificationCode = onCall<GenerateCodeRequest>(
       throw new HttpsError("invalid-argument", "Username is too long.");
     }
 
+    // Validate username format (alphanumeric, underscore, hyphen only)
+    const usernameRegex = /^[a-zA-Z0-9_-]+$/;
+    if (!usernameRegex.test(leetcodeUsername)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Username can only contain letters, numbers, underscores, and hyphens."
+      );
+    }
+
+    // Verify username exists on LeetCode before generating code
+    assertApiConfig();
+
+    try {
+      await fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}`);
+    } catch (error) {
+      logger.warn("LeetCode username not found", {username: leetcodeUsername});
+      throw new HttpsError(
+        "not-found",
+        `LeetCode username "${leetcodeUsername}" does not exist.`
+      );
+    }
+
     // Check if username is already taken by another user
     const existingUserQuery = await db
       .collection("users")
