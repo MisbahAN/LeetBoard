@@ -188,7 +188,7 @@ Terminal 2 - Start Frontend:
 ```bash
 cd frontend
 npm run dev
-# Opens http://localhost:5173
+# Vite dev server: http://localhost:5173
 ```
 
 **3. Testing Your Changes**
@@ -245,8 +245,9 @@ firebase emulators:start
 |---------|-----------|---------|
 | Emulator UI | http://localhost:4000 | Visual dashboard |
 | Auth | http://localhost:9099 | Fake user logins |
-| Firestore | http://localhost:8080 | Fake database |
+| Firestore | http://localhost:8080 | Fake database (emulator) |
 | Functions | http://localhost:5001 | Your Cloud Functions |
+| Frontend (Vite) | http://localhost:5173 | React dev server |
 
 **Frontend Configuration:**
 
@@ -1369,6 +1370,7 @@ const firebaseConfig = {
 ## Implementation Order Recommendation
 
 **Phase 1: Foundation (Do these first)**
+
 1. #13 - Firebase Google OAuth authentication
 2. #15 - Onboarding redirect logic
 3. #18 - University email verification via OTP
@@ -1376,6 +1378,7 @@ const firebaseConfig = {
 5. #21 - Store onboarding completion state
 
 **Phase 2: LeetCode Integration**
+
 6. #23 - Backend LeetCode profile verification
 7. #25 - Unique LeetCode verification codes
 8. #28 - Display verification status
@@ -1383,6 +1386,7 @@ const firebaseConfig = {
 10. #31 - Fetch and display heatmap data
 
 **Phase 3: UI Polish & Features**
+
 11. #6 - Replace navbar CTA
 12. #11 - Add Home page
 13. #14 - "How it works" standalone page
@@ -1395,6 +1399,7 @@ const firebaseConfig = {
 20. #27 - Ensure avatar displays correctly
 
 **Phase 4: Leaderboards**
+
 21. #22 - Home page leaderboard preview
 22. #30 - Public Leaderboard page
 23. #33 - Leaderboard filters
@@ -1404,6 +1409,7 @@ const firebaseConfig = {
 27. #10 - Remove profile clickability
 
 **Phase 5: Settings & Misc**
+
 28. #32 - Public profile visibility toggle
 29. #35 - Update settings page UI
 30. #26 - Private Rooms placeholder on Home
@@ -1412,6 +1418,7 @@ const firebaseConfig = {
 33. #39 - Update "How it works" copy
 
 **Phase 6: Final Polish**
+
 34. #40 - Fix security issues
 35. #41 - Change font to Inter
 
