@@ -8,3 +8,6 @@ firestore-debug.log
 
 # OS cruft
 .DS_Store
+
+# Extension configuration (contains secrets)
+extensions/*.env
