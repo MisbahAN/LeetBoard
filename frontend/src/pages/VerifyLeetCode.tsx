@@ -305,6 +305,11 @@ const VerifyLeetCode = () => {
                     "Verify Profile"
                   )}
                 </Button>
+                {verifying && (
+                  <p className="text-sm text-muted-foreground text-center">
+                    This may take up to 30 seconds on first verification...
+                  </p>
+                )}
               </div>
             </>
           )}
