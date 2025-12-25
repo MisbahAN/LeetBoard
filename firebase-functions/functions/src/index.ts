@@ -2,7 +2,7 @@ import {setGlobalOptions} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
-import {Timestamp} from "firebase-admin/firestore";
+import {FieldValue, Timestamp, getFirestore} from "firebase-admin/firestore";
 
 setGlobalOptions({maxInstances: 10});
 
@@ -10,7 +10,15 @@ if (admin.apps.length === 0) {
   admin.initializeApp();
 }
 
-const db = admin.firestore();
+const db = getFirestore();
+
+// Configure Firestore for emulator if running locally
+if (process.env.FUNCTIONS_EMULATOR === "true") {
+  db.settings({
+    host: "127.0.0.1:8080",
+    ssl: false,
+  });
+}
 
 const DEFAULT_API_BASE_URL = "https://leetboard-ccvm.onrender.com";
 const API_BASE_URL = (
@@ -21,6 +29,36 @@ const API_BASE_URL = (
 const API_KEY = process.env.LEETBOARD_API_KEY ?? process.env.LEETBOARD_API_SECRET;
 
 type SubmissionCalendarMap = Record<string, number>;
+
+const SUPPORTED_UNIVERSITIES = [
+  {domain: "ualberta.ca", name: "University of Alberta"},
+  {domain: "ucalgary.ca", name: "University of Calgary"},
+  {domain: "uwaterloo.ca", name: "University of Waterloo"},
+  {domain: "utoronto.ca", name: "University of Toronto"},
+  {domain: "ubc.ca", name: "University of British Columbia"},
+  {domain: "yorku.ca", name: "York University"},
+  {domain: "sfu.ca", name: "Simon Fraser University"},
+  {domain: "uottawa.ca", name: "University of Ottawa"},
+];
+
+const SUPPORTED_DOMAINS = SUPPORTED_UNIVERSITIES.map((u) => u.domain);
+
+interface SendVerificationRequest {
+  email: string;
+}
+
+interface VerifyTokenRequest {
+  token: string;
+  email: string;
+}
+
+interface SaveProfileInfoRequest {
+  firstName: string;
+  lastName: string;
+  degreeLevel: string;
+  program: string;
+  graduationYear: number;
+}
 
 interface RenderProfileSummary {
   username: string;
@@ -425,6 +463,285 @@ function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
   }
   return days;
 }
+
+export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
+  {region: "us-central1", timeoutSeconds: 30},
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    const email = String(request.data?.email ?? "").trim().toLowerCase();
+    if (!email) {
+      throw new HttpsError("invalid-argument", "Email is required.");
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      throw new HttpsError("invalid-argument", "Invalid email format.");
+    }
+
+    // Extract and validate domain
+    const domain = email.split("@")[1];
+    if (!SUPPORTED_DOMAINS.includes(domain)) {
+      throw new HttpsError(
+        "permission-denied",
+        "Email domain is not from a supported university."
+      );
+    }
+
+    // Rate limiting: Check last hour's requests
+    const now = new Date();
+    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+
+    // Check rate limit: 5 requests per hour
+    const recentVerifications = await db
+      .collection("emailVerifications")
+      .where("uid", "==", authUid)
+      .where("createdAt", ">", oneHourAgo)
+      .get();
+
+    if (recentVerifications.size >= 5) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "Too many verification requests. Please try again in an hour."
+      );
+    }
+
+    // Generate secure token
+    const crypto = await import("crypto");
+    const token = crypto.randomBytes(32).toString("hex");
+
+    // Create verification document
+    const expiresAt = new Date(now.getTime() + 15 * 60 * 1000); // 15 minutes
+
+    const verificationDoc = {
+      uid: authUid,
+      email,
+      token,
+      createdAt: FieldValue.serverTimestamp(),
+      expiresAt,
+      verified: false,
+    };
+
+    await db.collection("emailVerifications").add(verificationDoc);
+
+    // Create verification link (use localhost in emulator, production URL otherwise)
+    const baseUrl = process.env.FUNCTIONS_EMULATOR === "true"
+      ? "http://localhost:5173"
+      : "https://leetboard-self.vercel.app";
+    const verificationLink = `${baseUrl}/verify-email?token=${token}&email=${encodeURIComponent(email)}`;
+
+    // Send email via Trigger Email extension
+    const mailDoc = {
+      to: email,
+      message: {
+        subject: "Verify your university email for LeetBoard",
+        html: `
+<!DOCTYPE html>
+<html>
+<head>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a1a; color: #ffffff; margin: 0; padding: 0; }
+    .container { max-width: 600px; margin: 40px auto; background: #282828; border-radius: 12px; padding: 40px; }
+    .logo { text-align: center; margin-bottom: 32px; }
+    .logo h1 { color: #e19119; font-size: 28px; margin: 0; }
+    .content { text-align: center; }
+    .content h2 { font-size: 24px; margin-bottom: 16px; color: #ffffff; }
+    .content p { font-size: 16px; color: #ffffff; line-height: 1.6; margin-bottom: 32px; }
+    .button { display: inline-block; background: #e19119; color: #ffffff; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; }
+    .footer { text-align: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid #424242; color: #666; font-size: 14px; }
+    .expiry { color: #999; font-size: 14px; margin-top: 16px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="logo">
+      <h1>LeetBoard</h1>
+    </div>
+    <div class="content">
+      <h2>Verify your university email</h2>
+      <p>Click the button below to verify your university email address and complete your LeetBoard onboarding.</p>
+      <a href="${verificationLink}" class="button">Verify Email</a>
+      <p class="expiry">This link expires in 15 minutes.</p>
+    </div>
+    <div class="footer">
+      <p>If you didn't request this email, you can safely ignore it.</p>
+      <p>LeetBoard - University-only LeetCode leaderboard</p>
+    </div>
+  </div>
+</body>
+</html>
+        `,
+        text: `Verify your university email for LeetBoard\n\nClick this link to verify: ${verificationLink}\n\nThis link expires in 15 minutes.\n\nIf you didn't request this email, you can safely ignore it.\n\nLeetBoard - University-only LeetCode leaderboard`,
+      },
+    };
+
+    await db.collection("mail").add(mailDoc);
+
+    logger.info("Verification email sent", {uid: authUid, email});
+
+    return {
+      success: true,
+      email,
+      expiresIn: 15,
+    };
+  }
+);
+
+export const verifyEmailToken = onCall<VerifyTokenRequest>(
+  {region: "us-central1", timeoutSeconds: 30},
+  async (request) => {
+    const token = String(request.data?.token ?? "").trim();
+    const email = String(request.data?.email ?? "").trim().toLowerCase();
+
+    if (!token || !email) {
+      throw new HttpsError("invalid-argument", "Token and email are required.");
+    }
+
+    // Find verification document by token
+    const verificationQuery = await db
+      .collection("emailVerifications")
+      .where("token", "==", token)
+      .where("email", "==", email)
+      .limit(1)
+      .get();
+
+    if (verificationQuery.empty) {
+      throw new HttpsError("not-found", "Invalid verification link.");
+    }
+
+    const verificationDoc = verificationQuery.docs[0];
+    const verificationData = verificationDoc.data();
+
+    const uid = verificationData.uid;
+
+    // Check if already verified
+    if (verificationData.verified) {
+      const userDoc = await db.collection("users").doc(uid).get();
+      const userData = userDoc.data();
+
+      if (userData?.emailVerified) {
+        return {
+          success: true,
+          alreadyVerified: true,
+          email,
+        };
+      }
+    }
+
+    // Check expiry
+    const now = new Date();
+    const expiresAtDate = verificationData.expiresAt.toDate
+      ? verificationData.expiresAt.toDate()
+      : new Date(verificationData.expiresAt);
+    if (expiresAtDate.getTime() < now.getTime()) {
+      throw new HttpsError("deadline-exceeded", "Verification link has expired.");
+    }
+
+    // Update verification document and user document atomically
+    const batch = db.batch();
+
+    batch.update(verificationDoc.ref, {
+      verified: true,
+      verifiedAt: FieldValue.serverTimestamp(),
+    });
+
+    batch.update(db.collection("users").doc(uid), {
+      universityEmail: email,
+      emailVerified: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    await batch.commit();
+
+    logger.info("Email verified", {uid, email});
+
+    return {
+      success: true,
+      email,
+    };
+  }
+);
+
+export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
+  {region: "us-central1", timeoutSeconds: 30},
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    const payload = request.data ?? ({} as SaveProfileInfoRequest);
+    const {firstName, lastName, degreeLevel, program, graduationYear} = payload;
+
+    if (!firstName || !lastName || !degreeLevel || !program || !graduationYear) {
+      throw new HttpsError(
+        "invalid-argument",
+        "All profile fields are required: firstName, lastName, degreeLevel, program, graduationYear"
+      );
+    }
+
+    if (typeof firstName !== "string" || firstName.trim().length === 0) {
+      throw new HttpsError("invalid-argument", "First name must be a non-empty string.");
+    }
+
+    if (typeof lastName !== "string" || lastName.trim().length === 0) {
+      throw new HttpsError("invalid-argument", "Last name must be a non-empty string.");
+    }
+
+    if (
+      typeof degreeLevel !== "string" ||
+      !["bachelors", "masters", "phd", "other"].includes(degreeLevel)
+    ) {
+      throw new HttpsError("invalid-argument", "Invalid degree level.");
+    }
+
+    if (typeof program !== "string" || program.trim().length === 0) {
+      throw new HttpsError("invalid-argument", "Program must be a non-empty string.");
+    }
+
+    if (typeof graduationYear !== "number" || graduationYear < 2000 || graduationYear > 2100) {
+      throw new HttpsError("invalid-argument", "Graduation year must be a valid year.");
+    }
+
+    // Verify user has completed email verification
+    const userDoc = await db.collection("users").doc(authUid).get();
+    if (!userDoc.exists) {
+      throw new HttpsError("not-found", "User not found.");
+    }
+
+    const userData = userDoc.data();
+    if (!userData?.emailVerified || !userData?.universityEmail) {
+      throw new HttpsError(
+        "failed-precondition",
+        "You must verify your university email before completing your profile."
+      );
+    }
+
+    // Save profile info and mark onboarding as complete
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
+
+    await db.collection("users").doc(authUid).update({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      fullName,
+      degreeLevel,
+      program: program.trim(),
+      graduationYear,
+      onboardingComplete: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    logger.info("Profile info saved", {uid: authUid, fullName});
+
+    return {
+      success: true,
+    };
+  }
+);
 
 // Test case for generateVerificationCode:
 // 1. Call without authentication
