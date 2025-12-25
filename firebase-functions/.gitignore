@@ -11,4 +11,4 @@ firestore-debug.log
 
 # Extension configuration (contains secrets)
 extensions/*.env
-.env
+.env.local
