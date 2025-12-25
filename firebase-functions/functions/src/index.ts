@@ -124,7 +124,11 @@ type FetchHeaders = Record<string, string>;
 type FetchResponse = Awaited<ReturnType<typeof fetch>>;
 
 export const ingestLeetCodeProfile = onCall<IngestRequest>(
-  {region: "us-central1", timeoutSeconds: 60},
+  {
+    region: "us-central1",
+    timeoutSeconds: 60,
+    secrets: ["LEETBOARD_API_KEY"]
+  },
   async (request) => {
     const authUid = request.auth?.uid;
     if (!authUid) {
@@ -791,7 +795,11 @@ function containsCodeCaseInsensitive(text: string | null | undefined, code: stri
  * User must add this code to their LeetCode profile to verify ownership
  */
 export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
-  { region: "us-central1", timeoutSeconds: 30 },
+  {
+    region: "us-central1",
+    timeoutSeconds: 30,
+    secrets: ["LEETBOARD_API_KEY"]
+  },
   async (request) => {
     const authUid = request.auth?.uid;
     if (!authUid) {
@@ -896,7 +904,11 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
  * If found, fetches all LeetCode data and stores in Firestore
  */
 export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
-  { region: "us-central1", timeoutSeconds: 60 },
+  {
+    region: "us-central1",
+    timeoutSeconds: 60,
+    secrets: ["LEETBOARD_API_KEY"]
+  },
   async (request) => {
     const authUid = request.auth?.uid;
     if (!authUid) {
