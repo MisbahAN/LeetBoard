@@ -802,7 +802,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
     const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
     const recentCodes = await db
-      .collection("leetcodeVerificationCodes")
+      .collection("leetcodeVerifications")
       .where("uid", "==", authUid)
       .where("createdAt", ">", twentyFourHoursAgo)
       .get();
@@ -825,9 +825,8 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
 
       // Check if code already exists
       const existingCode = await db
-        .collection("leetcodeVerificationCodes")
+        .collection("leetcodeVerifications")
         .where("code", "==", verificationCode)
-        .where("expiresAt", ">", now)
         .limit(1)
         .get();
 
@@ -845,18 +844,15 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
     }
 
     // Create verification code document
-    const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 hours
-
-    const codeDoc = {
+    const verificationDoc = {
       uid: authUid,
       leetcodeUsername,
       code: verificationCode!,
       createdAt: FieldValue.serverTimestamp(),
-      expiresAt,
       verified: false,
     };
 
-    await db.collection("leetcodeVerificationCodes").add(codeDoc);
+    await db.collection("leetcodeVerifications").doc(verificationCode!).set(verificationDoc);
 
     // Update user document with leetcodeUsername and set leetcodeVerified to false
     await db.collection("users").doc(authUid).update({
@@ -874,7 +870,6 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
     return {
       success: true,
       code: verificationCode!,
-      expiresIn: 24,
       instructionsUrl: "https://leetcode.com/profile/",
     };
   }
