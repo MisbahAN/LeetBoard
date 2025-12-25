@@ -525,8 +525,11 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
 
     await db.collection("emailVerifications").add(verificationDoc);
 
-    // Create verification link
-    const verificationLink = `https://leetboard-self.vercel.app/verify-email?token=${token}&email=${encodeURIComponent(email)}`;
+    // Create verification link (use localhost in emulator, production URL otherwise)
+    const baseUrl = process.env.FUNCTIONS_EMULATOR === "true"
+      ? "http://localhost:5173"
+      : "https://leetboard-self.vercel.app";
+    const verificationLink = `${baseUrl}/verify-email?token=${token}&email=${encodeURIComponent(email)}`;
 
     // Send email via Trigger Email extension
     const mailDoc = {
