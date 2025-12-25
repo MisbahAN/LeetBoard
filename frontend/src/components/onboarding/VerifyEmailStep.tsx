@@ -20,6 +20,7 @@ import { httpsCallable } from "firebase/functions";
 import { doc, onSnapshot } from "firebase/firestore";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { FirebaseError } from "firebase/app";
 
 const SUPPORTED_UNIVERSITIES = [
   { domain: "ualberta.ca", name: "University of Alberta" },
@@ -96,15 +97,16 @@ const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
       const sendVerification = httpsCallable(functions, "sendUniversityEmailVerification");
       await sendVerification({ email: fullEmail });
       setEmailState("waiting");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error sending verification email:", err);
+      const error = err instanceof FirebaseError ? err : undefined;
 
-      if (err.code === "functions/resource-exhausted") {
+      if (error?.code === "functions/resource-exhausted") {
         setError("Too many verification emails sent. Please try again in a few minutes.");
-      } else if (err.code === "functions/permission-denied") {
+      } else if (error?.code === "functions/permission-denied") {
         setError("This email is already registered to another account.");
       } else {
-        setError(err.message || "Failed to send verification email. Please try again.");
+        setError(error?.message || "Failed to send verification email. Please try again.");
       }
 
       setEmailState("input");
