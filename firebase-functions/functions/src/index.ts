@@ -985,7 +985,9 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
 
     let summary: RenderProfileSummary;
     try {
-      summary = await fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}`);
+      // Add cache-busting timestamp to force fresh data during verification
+      const cacheBuster = Date.now();
+      summary = await fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}?_t=${cacheBuster}`);
     } catch (error) {
       logger.error("Failed to fetch LeetCode profile during verification", {
         uid: authUid,
@@ -1131,7 +1133,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     });
 
     return {
-      success: true,
+      verified: true,
       username: leetcodeUsername,
       lastSyncedAt: syncedAt.toISOString(),
     };

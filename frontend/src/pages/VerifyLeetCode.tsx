@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { auth, functions } from "@/lib/firebase";
+import { auth, functions, db } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
+import { doc, getDoc } from "firebase/firestore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,15 +29,32 @@ const VerifyLeetCode = () => {
   const [error, setError] = useState<string | null>(null);
   const [verified, setVerified] = useState(false);
 
-  // Check authentication
+  // Check authentication and verification status
   useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((user) => {
+    const unsubscribe = auth.onAuthStateChanged(async (user) => {
       if (!user) {
         navigate("/login", { replace: true });
+        return;
+      }
+
+      // Check if user is already verified
+      try {
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        if (userDoc.exists() && userDoc.data()?.leetcodeVerified === true) {
+          toast({
+            title: "Already verified!",
+            description: "Your LeetCode profile is already linked. Redirecting...",
+          });
+          setTimeout(() => {
+            navigate("/dashboard", { replace: true });
+          }, 1500);
+        }
+      } catch (error) {
+        console.error("Error checking verification status:", error);
       }
     });
     return () => unsubscribe();
-  }, [navigate]);
+  }, [navigate, toast]);
 
   const handleGenerateCode = async () => {
     if (!username.trim()) {
@@ -62,7 +80,15 @@ const VerifyLeetCode = () => {
       });
     } catch (err: any) {
       console.error("Error generating code:", err);
-      setError(err.message || "Failed to generate verification code");
+
+      // Handle specific error codes
+      if (err.code === "functions/resource-exhausted") {
+        setError("Too many code generation requests. Please try again in 24 hours.");
+      } else if (err.code === "functions/invalid-argument") {
+        setError(err.message || "Invalid LeetCode username format.");
+      } else {
+        setError(err.message || "Failed to generate verification code");
+      }
     } finally {
       setLoading(false);
     }
@@ -78,12 +104,12 @@ const VerifyLeetCode = () => {
     setError(null);
 
     try {
-      const verifyProfile = httpsCallable<{ leetcodeUsername: string }, VerifyProfileResponse>(
+      const verifyProfile = httpsCallable<{}, VerifyProfileResponse>(
         functions,
         "verifyLeetCodeProfile"
       );
 
-      const result = await verifyProfile({ leetcodeUsername: username.trim() });
+      const result = await verifyProfile({});
 
       if (result.data.verified) {
         setVerified(true);
@@ -101,7 +127,27 @@ const VerifyLeetCode = () => {
       }
     } catch (err: any) {
       console.error("Error verifying profile:", err);
-      setError(err.message || "Failed to verify profile");
+
+      // Handle specific error codes
+      if (err.code === "functions/already-exists") {
+        // User is already verified - redirect to dashboard
+        setVerified(true);
+        toast({
+          title: "Already verified!",
+          description: "Your LeetCode profile is already linked. Redirecting to dashboard...",
+        });
+        setTimeout(() => {
+          navigate("/dashboard", { replace: true });
+        }, 2000);
+      } else if (err.code === "functions/not-found" && err.message.includes("verification code found")) {
+        setError("No pending verification code found. Please generate a new code.");
+      } else if (err.code === "functions/not-found" && err.message.includes("not found in your LeetCode profile")) {
+        setError("Verification code not found in your LeetCode profile. Please add the code to your Summary/About section and try again.");
+      } else if (err.code === "functions/resource-exhausted") {
+        setError("Too many verification attempts. Please try again later.");
+      } else {
+        setError(err.message || "Failed to verify profile");
+      }
     } finally {
       setVerifying(false);
     }
@@ -219,10 +265,10 @@ const VerifyLeetCode = () => {
                     <p>Follow these steps:</p>
                     <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
                       <li>Click the button below to open your LeetCode profile settings</li>
-                      <li>Copy the verification code above</li>
+                      <li>Copy the verification code above: <code className="font-mono font-bold text-primary">{verificationCode}</code></li>
                       <li>Paste it anywhere in your profile's "Summary" section</li>
                       <li>Save your profile changes</li>
-                      <li>Come back here and click "Verify Profile"</li>
+                      <li>Come back here and click "Verify Profile" below</li>
                     </ol>
                   </div>
                   <Button
