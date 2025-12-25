@@ -10,6 +10,15 @@ if (admin.apps.length === 0) {
 }
 
 const db = admin.firestore();
+const Timestamp = admin.firestore.Timestamp;
+
+// Configure Firestore for emulator if running locally
+if (process.env.FUNCTIONS_EMULATOR === "true") {
+  db.settings({
+    host: "127.0.0.1:8080",
+    ssl: false,
+  });
+}
 
 const DEFAULT_API_BASE_URL = "https://leetboard-ccvm.onrender.com";
 const API_BASE_URL = (process.env.LEETBOARD_API_BASE_URL ?? DEFAULT_API_BASE_URL)
@@ -171,7 +180,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
     const longestStreak = computeLongestStreak(parsedCalendar);
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
 
     const leaderboardDoc = {
       uid: authUid,
@@ -481,8 +490,8 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     }
 
     // Rate limiting: Check last hour's requests
-    const now = admin.firestore.Timestamp.now();
-    const oneHourAgo = admin.firestore.Timestamp.fromMillis(
+    const now = Timestamp.now();
+    const oneHourAgo = Timestamp.fromMillis(
       now.toMillis() - 60 * 60 * 1000
     );
 
@@ -505,7 +514,7 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     const token = crypto.randomBytes(32).toString("hex");
 
     // Create verification document
-    const expiresAt = admin.firestore.Timestamp.fromMillis(
+    const expiresAt = Timestamp.fromMillis(
       now.toMillis() + 15 * 60 * 1000 // 15 minutes
     );
 
@@ -626,7 +635,7 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
     }
 
     // Check expiry
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
     if (verificationData.expiresAt.toMillis() < now.toMillis()) {
       throw new HttpsError("deadline-exceeded", "Verification link has expired.");
     }
@@ -721,7 +730,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
     }
 
     // Save profile info and mark onboarding as complete
-    const now = admin.firestore.Timestamp.now();
+    const now = Timestamp.now();
     const fullName = `${firstName.trim()} ${lastName.trim()}`;
 
     await db.collection("users").doc(authUid).update({
