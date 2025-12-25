@@ -19,9 +19,6 @@ if (process.env.FUNCTIONS_EMULATOR === "true") {
   });
 }
 
-// Helper function to get Timestamp (works in emulator)
-const getTimestamp = () => admin.firestore.Timestamp;
-
 const DEFAULT_API_BASE_URL = "https://leetboard-ccvm.onrender.com";
 const API_BASE_URL = (process.env.LEETBOARD_API_BASE_URL ?? DEFAULT_API_BASE_URL)
   .replace(/\/+$/, "");
@@ -182,7 +179,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
     const longestStreak = computeLongestStreak(parsedCalendar);
-    const now = getTimestamp().now();
+    const now = new Date();
 
     const leaderboardDoc = {
       uid: authUid,
@@ -280,7 +277,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     return {
       username: linkedUsername,
       year: targetYear,
-      refreshedAt: now.toDate().toISOString(),
+      refreshedAt: now.toISOString(),
     };
   }
 );
@@ -492,10 +489,8 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     }
 
     // Rate limiting: Check last hour's requests
-    const now = getTimestamp().now();
-    const oneHourAgo = getTimestamp().fromMillis(
-      now.toMillis() - 60 * 60 * 1000
-    );
+    const now = new Date();
+    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
 
     // Check rate limit: 5 requests per hour
     const recentVerifications = await db
@@ -516,15 +511,13 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     const token = crypto.randomBytes(32).toString("hex");
 
     // Create verification document
-    const expiresAt = getTimestamp().fromMillis(
-      now.toMillis() + 15 * 60 * 1000 // 15 minutes
-    );
+    const expiresAt = new Date(now.getTime() + 15 * 60 * 1000); // 15 minutes
 
     const verificationDoc = {
       uid: authUid,
       email,
       token,
-      createdAt: now,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
       expiresAt,
       verified: false,
     };
@@ -637,8 +630,9 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
     }
 
     // Check expiry
-    const now = getTimestamp().now();
-    if (verificationData.expiresAt.toMillis() < now.toMillis()) {
+    const now = new Date();
+    const expiresAtDate = verificationData.expiresAt.toDate ? verificationData.expiresAt.toDate() : new Date(verificationData.expiresAt);
+    if (expiresAtDate.getTime() < now.getTime()) {
       throw new HttpsError("deadline-exceeded", "Verification link has expired.");
     }
 
@@ -655,13 +649,13 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
 
     batch.update(verificationDoc.ref, {
       verified: true,
-      verifiedAt: now,
+      verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
     batch.update(db.collection("users").doc(authUid), {
       universityEmail: email,
       emailVerified: true,
-      updatedAt: now,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
     await batch.commit();
@@ -732,7 +726,6 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
     }
 
     // Save profile info and mark onboarding as complete
-    const now = getTimestamp().now();
     const fullName = `${firstName.trim()} ${lastName.trim()}`;
 
     await db.collection("users").doc(authUid).update({
@@ -743,7 +736,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       program: program.trim(),
       graduationYear,
       onboardingComplete: true,
-      updatedAt: now,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     });
 
     logger.info("Profile info saved", { uid: authUid, fullName });
