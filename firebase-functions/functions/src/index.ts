@@ -111,6 +111,10 @@ interface IngestRequest {
   year?: number | string;
 }
 
+interface GenerateCodeRequest {
+  leetcodeUsername: string;
+}
+
 type FetchHeaders = Record<string, string>;
 type FetchResponse = Awaited<ReturnType<typeof fetch>>;
 
@@ -737,6 +741,141 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
 
     return {
       success: true,
+    };
+  }
+);
+
+/**
+ * Generate a random 8-character alphanumeric code (uppercase)
+ */
+function generateRandomCode(): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // Exclude confusing chars (0, O, I, 1, L)
+  let code = "";
+  const crypto = require("crypto");
+  const randomBytes = crypto.randomBytes(8);
+
+  for (let i = 0; i < 8; i++) {
+    const randomIndex = randomBytes[i] % chars.length;
+    code += chars[randomIndex];
+  }
+
+  return code;
+}
+
+/**
+ * Validate LeetCode username format
+ */
+function isValidLeetCodeUsername(username: string): boolean {
+  // LeetCode usernames: alphanumeric, hyphens, underscores, 1-40 characters
+  const regex = /^[a-zA-Z0-9_-]{1,40}$/;
+  return regex.test(username);
+}
+
+/**
+ * Cloud Function: Generate a unique verification code for LeetCode profile
+ * User must add this code to their LeetCode profile to verify ownership
+ */
+export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
+  { region: "us-central1", timeoutSeconds: 30 },
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    const leetcodeUsername = String(request.data?.leetcodeUsername ?? "").trim();
+
+    // Validate username
+    if (!leetcodeUsername) {
+      throw new HttpsError("invalid-argument", "LeetCode username is required.");
+    }
+
+    if (!isValidLeetCodeUsername(leetcodeUsername)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Invalid LeetCode username format. Must be 1-40 characters (alphanumeric, hyphens, underscores)."
+      );
+    }
+
+    // Rate limiting: max 5 code generation requests per 24 hours
+    const now = new Date();
+    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+    const recentCodes = await db
+      .collection("leetcodeVerificationCodes")
+      .where("uid", "==", authUid)
+      .where("createdAt", ">", twentyFourHoursAgo)
+      .get();
+
+    if (recentCodes.size >= 5) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "Too many code generation requests. Please try again in 24 hours."
+      );
+    }
+
+    // Generate unique code (retry on collision)
+    let verificationCode: string;
+    let isUnique = false;
+    let attempts = 0;
+    const maxAttempts = 10;
+
+    while (!isUnique && attempts < maxAttempts) {
+      verificationCode = generateRandomCode();
+
+      // Check if code already exists
+      const existingCode = await db
+        .collection("leetcodeVerificationCodes")
+        .where("code", "==", verificationCode)
+        .where("expiresAt", ">", now)
+        .limit(1)
+        .get();
+
+      if (existingCode.empty) {
+        isUnique = true;
+      }
+      attempts++;
+    }
+
+    if (!isUnique) {
+      throw new HttpsError(
+        "internal",
+        "Failed to generate unique code. Please try again."
+      );
+    }
+
+    // Create verification code document
+    const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 hours
+
+    const codeDoc = {
+      uid: authUid,
+      leetcodeUsername,
+      code: verificationCode!,
+      createdAt: FieldValue.serverTimestamp(),
+      expiresAt,
+      verified: false,
+    };
+
+    await db.collection("leetcodeVerificationCodes").add(codeDoc);
+
+    // Update user document with leetcodeUsername and set leetcodeVerified to false
+    await db.collection("users").doc(authUid).update({
+      leetcodeUsername,
+      leetcodeVerified: false,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    logger.info("LeetCode verification code generated", {
+      uid: authUid,
+      username: leetcodeUsername,
+      code: verificationCode!,
+    });
+
+    return {
+      success: true,
+      code: verificationCode!,
+      expiresIn: 24,
+      instructionsUrl: "https://leetcode.com/profile/",
     };
   }
 );
