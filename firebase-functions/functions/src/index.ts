@@ -2,6 +2,7 @@ import {setGlobalOptions} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
+import {getFirestore, FieldValue} from "firebase-admin/firestore";
 
 setGlobalOptions({maxInstances: 10});
 
@@ -9,7 +10,7 @@ if (admin.apps.length === 0) {
   admin.initializeApp();
 }
 
-const db = admin.firestore();
+const db = getFirestore();
 
 // Configure Firestore for emulator if running locally
 if (process.env.FUNCTIONS_EMULATOR === "true") {
@@ -517,7 +518,7 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
       uid: authUid,
       email,
       token,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
       expiresAt,
       verified: false,
     };
@@ -649,13 +650,13 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
 
     batch.update(verificationDoc.ref, {
       verified: true,
-      verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
+      verifiedAt: FieldValue.serverTimestamp(),
     });
 
     batch.update(db.collection("users").doc(authUid), {
       universityEmail: email,
       emailVerified: true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
 
     await batch.commit();
@@ -736,7 +737,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       program: program.trim(),
       graduationYear,
       onboardingComplete: true,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     });
 
     logger.info("Profile info saved", { uid: authUid, fullName });
