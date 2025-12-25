@@ -18,7 +18,7 @@ const Onboarding = () => {
   };
 
   const handleProfileComplete = () => {
-    setCurrentStep(3);
+    navigate("/verify-leetcode", { replace: true });
   };
 
   const handleLeetCodeComplete = () => {
