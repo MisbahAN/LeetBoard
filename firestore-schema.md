@@ -1,4 +1,4 @@
-# Firestore Schema Design — Purpose First, No Guessing
+# Firestore Schema Design - Purpose First, No Guessing
 
 This document defines **exactly what Firestore is used for in LeetBoard**, mapped one-to-one to the **real deployed API payloads**.  
 It is intentionally descriptive, not prescriptive; no schema exists without a clear product purpose.
@@ -15,35 +15,55 @@ Firestore exists solely to **cache, aggregate, rank, and secure access** to that
 
 ### Purpose
 
-Authentication, onboarding, identity, and LeetCode ownership verification.
+Authentication, onboarding, identity, university email verification, and LeetCode ownership verification.
 
 This collection exists independently of LeetCode data.
 
 ### Used by
 
 - Firebase Authentication
-- onboarding flow
+- onboarding flow (email verification, profile info collection)
 - access control
 - room membership
 - leaderboard identity display
 
 ### Derived from
 
-- Firebase Auth
-- user-provided onboarding data
+- Firebase Auth (Google OAuth)
+- user-provided onboarding data (university email, profile info)
 - LeetCode verification step (temporary code placed in profile)
 
 ### Stored data (conceptual)
 
-- `uid`
-- `email`
-- `fullName`
-- `program`
-- `graduationYear`
-- `leetcodeUsername`
-- `leetcodeVerified`
-- `createdAt`
-- `updatedAt`
+**Authentication & Identity:**
+- `uid` - Firebase Auth user ID
+- `email` - Google account email (from OAuth)
+- `displayName` - Google display name
+- `photoURL` - Google profile photo URL
+- `createdAt` - Account creation timestamp
+- `updatedAt` - Last update timestamp
+
+**University Email Verification:**
+- `universityEmail` - Verified university email (e.g., "misbahan@ualberta.ca")
+- `emailVerified` - Boolean, is university email verified?
+- `emailVerificationRequestCount` - Rate limiting counter (resets hourly)
+- `emailVerificationLastRequest` - Timestamp of last verification request
+
+**Onboarding Profile Data:**
+- `firstName` - User's first name
+- `lastName` - User's last name
+- `fullName` - Concatenated first + last name
+- `degreeLevel` - "Bachelor's" | "Master's" | "PhD" | "Other"
+- `program` - e.g., "Computer Science"
+- `graduationYear` - Number (e.g., 2026)
+- `onboardingComplete` - Boolean, set to true after step 2 completion
+
+**LeetCode Verification:**
+- `leetcodeUsername` - Linked LeetCode username
+- `leetcodeVerified` - Boolean, is LeetCode verified?
+
+**Settings:**
+- `publicProfile` - Boolean, show on public leaderboard?
 
 **No LeetCode stats live in this collection.**
 
@@ -259,3 +279,87 @@ Protect the Render API and prevent abuse.
 - `lastAutoRefreshAt`
 - `lastManualRefreshAt`
 - `manualCooldownUntil`
+
+---
+
+## 9. `emailVerifications` collection
+
+### Purpose
+
+Track and manage university email verification requests and tokens for magic link email verification.
+
+This collection is **never accessed by the client** - only Cloud Functions read/write.
+
+### Used by
+
+- `sendUniversityEmailVerification` Cloud Function
+- `verifyEmailToken` Cloud Function
+- Rate limiting logic
+- Token validation and expiry checks
+
+### Derived from
+
+- User-initiated verification requests during onboarding
+
+### Stored data (conceptual)
+
+- `uid` - Firebase Auth user ID who requested verification
+- `email` - University email being verified (full address, e.g., "misbahan@ualberta.ca")
+- `token` - Secure random token (64 character hex string from crypto.randomBytes(32))
+- `createdAt` - Timestamp when verification was requested
+- `expiresAt` - Timestamp when token expires (createdAt + 15 minutes)
+- `verified` - Boolean, has this verification been completed?
+- `verifiedAt` - Timestamp when verification was completed (optional, only if verified)
+
+**Security notes:**
+- Tokens are one-way random (not reversible to email or uid)
+- Tokens expire after 15 minutes
+- Tokens are reusable until expiry (not invalidated after first use)
+- Client cannot read or write this collection (Firestore rules deny all client access)
+- Used for rate limiting: max 5 verification requests per user per hour
+
+**Indexes required:**
+- Composite: `(token ASC, verified ASC)` - for token lookup during verification
+- Composite: `(uid ASC, createdAt DESC)` - for rate limiting queries
+- Single: `expiresAt ASC` - for cleanup of expired tokens
+
+---
+
+## 10. `mail` collection
+
+### Purpose
+
+Trigger the Firebase Trigger Email extension to send transactional emails.
+
+This collection is **written by Cloud Functions** and **read by the Trigger Email extension**.
+
+### Used by
+
+- Firebase Trigger Email extension (official)
+- `sendUniversityEmailVerification` Cloud Function
+
+### Derived from
+
+- Email sending requests from Cloud Functions
+
+### Stored data (conceptual)
+
+**Document structure written by Cloud Functions:**
+- `to` - Recipient email address (e.g., "misbahan@ualberta.ca")
+- `message.subject` - Email subject line
+- `message.html` - HTML email body
+- `message.text` - Plain text email body (fallback)
+
+**Fields added by Trigger Email extension:**
+- `delivery.state` - "PENDING" | "PROCESSING" | "SUCCESS" | "ERROR"
+- `delivery.attempts` - Number of send attempts
+- `delivery.startTime` - When sending started
+- `delivery.endTime` - When sending completed
+- `delivery.error` - Error message if delivery failed
+- `delivery.info` - Additional delivery information
+
+**Security notes:**
+- Client cannot read or write this collection (Firestore rules deny all client access)
+- Only Cloud Functions write new documents
+- Extension processes and updates documents with delivery status
+- Documents can be automatically deleted after successful delivery (extension config)

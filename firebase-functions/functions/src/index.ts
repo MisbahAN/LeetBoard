@@ -281,7 +281,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     return {
       username: linkedUsername,
       year: targetYear,
-      refreshedAt: now.toDate().toISOString(),
+      refreshedAt: now.toISOString(),
     };
   }
 );
@@ -616,10 +616,12 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
     const verificationDoc = verificationQuery.docs[0];
     const verificationData = verificationDoc.data();
 
+    // Get the UID from the verification document
     const uid = verificationData.uid;
 
     // Check if already verified
     if (verificationData.verified) {
+      // Check if user already has verified email
       const userDoc = await db.collection("users").doc(uid).get();
       const userData = userDoc.data();
 
@@ -666,8 +668,11 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
   }
 );
 
+/**
+ * Save user profile information and mark onboarding as complete
+ */
 export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
-  {region: "us-central1", timeoutSeconds: 30},
+  { region: "us-central1", timeoutSeconds: 30 },
   async (request) => {
     const authUid = request.auth?.uid;
     if (!authUid) {
@@ -684,6 +689,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       );
     }
 
+    // Validate field types and values
     if (typeof firstName !== "string" || firstName.trim().length === 0) {
       throw new HttpsError("invalid-argument", "First name must be a non-empty string.");
     }

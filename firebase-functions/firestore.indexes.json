@@ -99,6 +99,22 @@
         { "fieldPath": "program", "mode": "ASCENDING" },
         { "fieldPath": "longestStreak", "mode": "DESCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "emailVerifications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "uid", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "emailVerifications",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "token", "order": "ASCENDING" },
+        { "fieldPath": "email", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": []
