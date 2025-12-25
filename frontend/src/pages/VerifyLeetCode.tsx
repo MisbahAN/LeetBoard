@@ -1,59 +1,288 @@
-import { useNavigate, useLocation } from "react-router-dom";
-import VerifyLeetCodeContent from "@/components/verify/VerifyLeetCodeContent";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { auth, functions } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Loader2, CheckCircle2, ExternalLink, Copy, AlertCircle } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
-// Generate a mock verification code
-const generateVerificationCode = () => {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "LB-";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return code;
-};
+interface GenerateCodeResponse {
+  verificationCode: string;
+}
+
+interface VerifyProfileResponse {
+  verified: boolean;
+  message?: string;
+}
 
 const VerifyLeetCode = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  
-  // Get username from navigation state or default
-  const username = location.state?.username || "demo-user";
-  const verificationCode = location.state?.code || generateVerificationCode();
+  const { toast } = useToast();
+  const [username, setUsername] = useState("");
+  const [verificationCode, setVerificationCode] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [verified, setVerified] = useState(false);
 
-  const handleVerified = () => {
-    // In real implementation: update Firestore, mark LeetCode as verified
-    navigate("/dashboard", { replace: true });
-  };
+  // Check authentication
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged((user) => {
+      if (!user) {
+        navigate("/login", { replace: true });
+      }
+    });
+    return () => unsubscribe();
+  }, [navigate]);
 
-  const handleCancel = () => {
-    // Check if coming from onboarding or dashboard
-    const fromOnboarding = location.state?.fromOnboarding;
-    if (fromOnboarding) {
-      navigate("/dashboard", { replace: true });
-    } else {
-      navigate(-1);
+  const handleGenerateCode = async () => {
+    if (!username.trim()) {
+      setError("Please enter your LeetCode username");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const generateCode = httpsCallable<{ leetcodeUsername: string }, GenerateCodeResponse>(
+        functions,
+        "generateLeetCodeVerificationCode"
+      );
+
+      const result = await generateCode({ leetcodeUsername: username.trim() });
+      setVerificationCode(result.data.verificationCode);
+
+      toast({
+        title: "Verification code generated",
+        description: "Add this code to your LeetCode profile summary",
+      });
+    } catch (err: any) {
+      console.error("Error generating code:", err);
+      setError(err.message || "Failed to generate verification code");
+    } finally {
+      setLoading(false);
     }
   };
 
-  return (
-    <div className="min-h-screen bg-background flex flex-col">
-      {/* Header */}
-      <header className="border-b border-border py-4 px-4">
-        <div className="max-w-md mx-auto">
-          <span className="text-sm text-muted-foreground">LeetBoard</span>
-        </div>
-      </header>
+  const handleVerify = async () => {
+    if (!username.trim() || !verificationCode) {
+      setError("Missing username or verification code");
+      return;
+    }
 
-      {/* Main content */}
-      <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md">
-          <VerifyLeetCodeContent
-            username={username}
-            verificationCode={verificationCode}
-            onVerified={handleVerified}
-            onCancel={handleCancel}
-          />
-        </div>
-      </main>
+    setVerifying(true);
+    setError(null);
+
+    try {
+      const verifyProfile = httpsCallable<{ leetcodeUsername: string }, VerifyProfileResponse>(
+        functions,
+        "verifyLeetCodeProfile"
+      );
+
+      const result = await verifyProfile({ leetcodeUsername: username.trim() });
+
+      if (result.data.verified) {
+        setVerified(true);
+        toast({
+          title: "LeetCode profile verified!",
+          description: "Redirecting to dashboard...",
+        });
+
+        // Redirect to dashboard after a short delay
+        setTimeout(() => {
+          navigate("/dashboard", { replace: true });
+        }, 2000);
+      } else {
+        setError(result.data.message || "Verification failed. Please ensure the code is in your profile summary.");
+      }
+    } catch (err: any) {
+      console.error("Error verifying profile:", err);
+      setError(err.message || "Failed to verify profile");
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  const handleCopyCode = () => {
+    if (verificationCode) {
+      navigator.clipboard.writeText(verificationCode);
+      toast({
+        title: "Copied!",
+        description: "Verification code copied to clipboard",
+      });
+    }
+  };
+
+  const handleOpenLeetCode = () => {
+    window.open("https://leetcode.com/profile/", "_blank");
+  };
+
+  if (verified) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardHeader className="text-center">
+            <div className="flex justify-center mb-4">
+              <CheckCircle2 className="h-16 w-16 text-green-500" />
+            </div>
+            <CardTitle className="text-2xl">Successfully Verified!</CardTitle>
+            <CardDescription>
+              Your LeetCode profile has been verified and linked to your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <p className="text-center text-sm text-muted-foreground">
+              Redirecting to dashboard...
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <Card className="w-full max-w-2xl">
+        <CardHeader>
+          <CardTitle>Verify LeetCode Profile</CardTitle>
+          <CardDescription>
+            Link your LeetCode account to track your progress on LeetBoard
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Step 1: Enter Username */}
+          <div className="space-y-2">
+            <h3 className="font-semibold flex items-center gap-2">
+              <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-sm">
+                1
+              </span>
+              Enter Your LeetCode Username
+            </h3>
+            <div className="flex gap-2">
+              <Input
+                type="text"
+                placeholder="LeetCode username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                disabled={!!verificationCode}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !verificationCode) {
+                    handleGenerateCode();
+                  }
+                }}
+              />
+              <Button
+                onClick={handleGenerateCode}
+                disabled={loading || !!verificationCode}
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  "Generate Code"
+                )}
+              </Button>
+            </div>
+          </div>
+
+          {/* Step 2: Add Code to Profile */}
+          {verificationCode && (
+            <>
+              <div className="space-y-2">
+                <h3 className="font-semibold flex items-center gap-2">
+                  <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-sm">
+                    2
+                  </span>
+                  Add Code to Your LeetCode Profile
+                </h3>
+                <div className="bg-muted p-4 rounded-lg space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <code className="text-lg font-mono font-bold">
+                      {verificationCode}
+                    </code>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleCopyCode}
+                    >
+                      <Copy className="h-4 w-4 mr-2" />
+                      Copy
+                    </Button>
+                  </div>
+                  <div className="space-y-2 text-sm">
+                    <p>Follow these steps:</p>
+                    <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
+                      <li>Click the button below to open your LeetCode profile settings</li>
+                      <li>Copy the verification code above</li>
+                      <li>Paste it anywhere in your profile's "Summary" section</li>
+                      <li>Save your profile changes</li>
+                      <li>Come back here and click "Verify Profile"</li>
+                    </ol>
+                  </div>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    onClick={handleOpenLeetCode}
+                  >
+                    <ExternalLink className="mr-2 h-4 w-4" />
+                    Open LeetCode Profile Settings
+                  </Button>
+                </div>
+              </div>
+
+              {/* Step 3: Verify */}
+              <div className="space-y-2">
+                <h3 className="font-semibold flex items-center gap-2">
+                  <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-sm">
+                    3
+                  </span>
+                  Verify Your Profile
+                </h3>
+                <Button
+                  onClick={handleVerify}
+                  disabled={verifying}
+                  className="w-full"
+                  size="lg"
+                >
+                  {verifying ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Verifying...
+                    </>
+                  ) : (
+                    "Verify Profile"
+                  )}
+                </Button>
+              </div>
+            </>
+          )}
+
+          {/* Error Display */}
+          {error && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          )}
+
+          {/* Cancel Button */}
+          <div className="pt-4 border-t">
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/dashboard")}
+              className="w-full"
+            >
+              Skip for Now
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };
