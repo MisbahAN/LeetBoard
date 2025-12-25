@@ -2,7 +2,6 @@ import { useState } from "react";
 import { RefreshCw, ExternalLink, Flame, Trophy, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SubmissionHeatmap from "@/components/dashboard/SubmissionHeatmap";
-import VerifyLeetCodeModal from "@/components/verify/VerifyLeetCodeModal";
 import AppLayout from "@/components/layout/AppLayout";
 
 // Mock data - would come from Firestore users collection
@@ -140,22 +139,9 @@ const formatTimestamp = (date: Date) => {
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 };
 
-// Generate verification code
-const generateVerificationCode = () => {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let code = "LB-";
-  for (let i = 0; i < 6; i++) {
-    code += chars[Math.floor(Math.random() * chars.length)];
-  }
-  return code;
-};
-
 const Dashboard = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [showVerifyModal, setShowVerifyModal] = useState(false);
-  const [verificationCode] = useState(generateVerificationCode());
-  const [pendingUsername] = useState("your-username");
-  
+
   const user = mockUser;
   const profile = mockUserProfile;
   const isVerified = user.leetcodeVerified;
@@ -165,14 +151,6 @@ const Dashboard = () => {
     setIsRefreshing(true);
     await new Promise((resolve) => setTimeout(resolve, 2000));
     setIsRefreshing(false);
-  };
-
-  const handleOpenVerifyModal = () => {
-    setShowVerifyModal(true);
-  };
-
-  const handleVerified = () => {
-    setShowVerifyModal(false);
   };
 
   const initials = `${user.firstName[0]}${user.lastName[0]}`;
@@ -260,15 +238,15 @@ const Dashboard = () => {
                 </div>
                 
                 <div className="space-y-3">
-                  <Button 
-                    onClick={handleOpenVerifyModal} 
-                    className="w-full" 
+                  <Button
+                    onClick={() => window.location.href = '/verify-leetcode'}
+                    className="w-full"
                     size="lg"
                   >
                     Verify LeetCode
                   </Button>
-                  <Button 
-                    variant="ghost" 
+                  <Button
+                    variant="ghost"
                     className="w-full"
                   >
                     Not now
@@ -396,15 +374,6 @@ const Dashboard = () => {
           </div>
         )}
       </main>
-
-      {/* Verify Modal */}
-      <VerifyLeetCodeModal
-        open={showVerifyModal}
-        onOpenChange={setShowVerifyModal}
-        username={pendingUsername}
-        verificationCode={verificationCode}
-        onVerified={handleVerified}
-      />
     </AppLayout>
   );
 };
