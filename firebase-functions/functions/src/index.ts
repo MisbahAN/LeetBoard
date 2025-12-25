@@ -102,6 +102,7 @@ interface RenderBadgesResponse {
 
 interface UsersDoc {
   leetcodeUsername?: string;
+  leetcodeVerified?: boolean;
   graduationYear?: number;
   program?: string;
 }
@@ -113,6 +114,10 @@ interface IngestRequest {
 
 interface GenerateCodeRequest {
   leetcodeUsername: string;
+}
+
+interface VerifyProfileRequest {
+  // No parameters - uses stored username from users/{uid}
 }
 
 type FetchHeaders = Record<string, string>;
@@ -772,6 +777,16 @@ function isValidLeetCodeUsername(username: string): boolean {
 }
 
 /**
+ * Check if verification code exists in text (case-insensitive)
+ */
+function containsCodeCaseInsensitive(text: string | null | undefined, code: string): boolean {
+  if (!text || !code) {
+    return false;
+  }
+  return text.toLowerCase().includes(code.toLowerCase());
+}
+
+/**
  * Cloud Function: Generate a unique verification code for LeetCode profile
  * User must add this code to their LeetCode profile to verify ownership
  */
@@ -871,6 +886,254 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       success: true,
       code: verificationCode!,
       instructionsUrl: "https://leetcode.com/profile/",
+    };
+  }
+);
+
+/**
+ * Cloud Function: Verify LeetCode profile ownership and sync all data
+ * Checks if user added verification code to their LeetCode profile
+ * If found, fetches all LeetCode data and stores in Firestore
+ */
+export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
+  { region: "us-central1", timeoutSeconds: 60 },
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    // Get user document to retrieve stored leetcodeUsername
+    const userDocRef = db.collection("users").doc(authUid);
+    const userSnap = await userDocRef.get();
+
+    if (!userSnap.exists) {
+      throw new HttpsError("not-found", "User profile not found.");
+    }
+
+    const userData = userSnap.data() as UsersDoc;
+    const leetcodeUsername = String(userData.leetcodeUsername ?? "").trim();
+
+    if (!leetcodeUsername) {
+      throw new HttpsError(
+        "failed-precondition",
+        "No LeetCode username found. Please generate a verification code first."
+      );
+    }
+
+    // Check if already verified
+    if (userData.leetcodeVerified) {
+      throw new HttpsError(
+        "already-exists",
+        "LeetCode profile is already verified."
+      );
+    }
+
+    // Rate limiting: max 10 verification attempts per hour
+    const now = new Date();
+    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+
+    const recentAttempts = await db
+      .collection("leetcodeVerificationAttempts")
+      .where("uid", "==", authUid)
+      .where("attemptedAt", ">", oneHourAgo)
+      .get();
+
+    if (recentAttempts.size >= 10) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "Too many verification attempts. Please try again in an hour."
+      );
+    }
+
+    // Log this verification attempt
+    await db.collection("leetcodeVerificationAttempts").add({
+      uid: authUid,
+      username: leetcodeUsername,
+      attemptedAt: FieldValue.serverTimestamp(),
+    });
+
+    // Get the verification code document for this user
+    const verificationQuery = await db
+      .collection("leetcodeVerifications")
+      .where("uid", "==", authUid)
+      .where("leetcodeUsername", "==", leetcodeUsername)
+      .where("verified", "==", false)
+      .limit(1)
+      .get();
+
+    if (verificationQuery.empty) {
+      throw new HttpsError(
+        "not-found",
+        "No pending verification code found. Please generate a new code."
+      );
+    }
+
+    const verificationDoc = verificationQuery.docs[0];
+    const verificationData = verificationDoc.data();
+    const verificationCode = verificationData.code;
+
+    // Ensure API config is set
+    assertApiConfig();
+
+    // Fetch LeetCode profile to check for verification code
+    logger.info("Fetching LeetCode profile for verification", {
+      uid: authUid,
+      username: leetcodeUsername,
+      code: verificationCode,
+    });
+
+    let summary: RenderProfileSummary;
+    try {
+      summary = await fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}`);
+    } catch (error) {
+      logger.error("Failed to fetch LeetCode profile during verification", {
+        uid: authUid,
+        username: leetcodeUsername,
+        error,
+      });
+      throw error;
+    }
+
+    // Check if verification code exists in profile.about (case-insensitive)
+    const aboutText = summary.about ?? "";
+    if (!containsCodeCaseInsensitive(aboutText, verificationCode)) {
+      throw new HttpsError(
+        "not-found",
+        `Verification code not found in your LeetCode profile. Please add "${verificationCode}" to your About section and try again.`
+      );
+    }
+
+    // Code found! Now fetch all LeetCode data in parallel
+    logger.info("Verification code found, fetching all LeetCode data", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    const currentYear = new Date().getUTCFullYear();
+
+    const [stats, calendar, badges] = await Promise.all([
+      fetchFromRender<RenderProfileStats>(`${leetcodeUsername}/profile`),
+      fetchFromRender<RenderCalendarResponse>(
+        `${leetcodeUsername}/calendar?year=${currentYear}`
+      ),
+      fetchFromRender<RenderBadgesResponse>(`${leetcodeUsername}/badges`),
+    ]);
+
+    // Parse and compute calendar stats
+    const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+    const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+    const computedCurrentStreak = typeof calendar.streak === "number"
+      ? calendar.streak
+      : computeCurrentStreak(parsedCalendar);
+    const longestStreak = computeLongestStreak(parsedCalendar);
+
+    // Build Firestore documents
+    const syncedAt = new Date();
+
+    const leaderboardDoc = {
+      uid: authUid,
+      username: leetcodeUsername,
+      displayName: summary.name ?? summary.username ?? leetcodeUsername,
+      avatar: summary.avatar ?? null,
+      totalSolved: stats.totalSolved ?? 0,
+      solvedLast30,
+      currentStreak: computedCurrentStreak,
+      longestStreak,
+      graduationYear: userData.graduationYear ?? null,
+      program: userData.program ?? null,
+      lastUpdatedAt: syncedAt,
+    };
+
+    const userProfileDoc = {
+      uid: authUid,
+      username: leetcodeUsername,
+      name: summary.name ?? null,
+      avatar: summary.avatar ?? null,
+      ranking: stats.ranking ?? summary.ranking ?? null,
+      reputation: stats.reputation ?? summary.reputation ?? null,
+      country: summary.country ?? null,
+      company: summary.company ?? null,
+      school: summary.school ?? null,
+      about: summary.about ?? null,
+      links: {
+        gitHub: summary.gitHub ?? null,
+        twitter: summary.twitter ?? null,
+        linkedIN: summary.linkedIN ?? null,
+        website: summary.website ?? [],
+      },
+      totalSolved: stats.totalSolved ?? 0,
+      easySolved: stats.easySolved ?? 0,
+      mediumSolved: stats.mediumSolved ?? 0,
+      hardSolved: stats.hardSolved ?? 0,
+      totalQuestions: stats.totalQuestions ?? 0,
+      submissionStats: stats.totalSubmissions ?? [],
+      recentSubmissions: stats.recentSubmissions ?? [],
+      lastSyncedAt: syncedAt,
+      source: "render",
+    };
+
+    const userCalendarDoc = {
+      uid: authUid,
+      username: leetcodeUsername,
+      year: currentYear,
+      activeYears: calendar.activeYears ?? [],
+      streak: computedCurrentStreak,
+      totalActiveDays: calendar.totalActiveDays ?? 0,
+      dccBadges: calendar.dccBadges ?? [],
+      submissionCalendar: parsedCalendar,
+      lastSyncedAt: syncedAt,
+    };
+
+    const badgesDoc = {
+      uid: authUid,
+      username: leetcodeUsername,
+      badgesCount: badges.badgesCount ?? 0,
+      badges: badges.badges ?? [],
+      upcomingBadges: badges.upcomingBadges ?? [],
+      activeBadge: badges.activeBadge ?? null,
+      lastSyncedAt: syncedAt,
+    };
+
+    // Write all documents in a batch
+    const batch = db.batch();
+
+    // Write to leaderboards, userProfiles, userCalendars, userBadges
+    batch.set(db.collection("leaderboards").doc(leetcodeUsername), leaderboardDoc);
+    batch.set(db.collection("userProfiles").doc(leetcodeUsername), userProfileDoc);
+    batch.set(
+      db.collection("userCalendars").doc(`${leetcodeUsername}_${currentYear}`),
+      userCalendarDoc
+    );
+    batch.set(db.collection("userBadges").doc(leetcodeUsername), badgesDoc);
+
+    // Update users/{uid}: set leetcodeVerified to true
+    batch.update(userDocRef, {
+      leetcodeVerified: true,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    // Mark verification document as verified
+    batch.update(verificationDoc.ref, {
+      verified: true,
+      verifiedAt: FieldValue.serverTimestamp(),
+    });
+
+    // Delete the verification code document (cleanup)
+    batch.delete(verificationDoc.ref);
+
+    await batch.commit();
+
+    logger.info("LeetCode profile verified and data synced", {
+      uid: authUid,
+      username: leetcodeUsername,
+      totalSolved: stats.totalSolved ?? 0,
+    });
+
+    return {
+      success: true,
+      username: leetcodeUsername,
+      lastSyncedAt: syncedAt.toISOString(),
     };
   }
 );
