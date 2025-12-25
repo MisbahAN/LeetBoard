@@ -884,7 +884,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
 
     return {
       success: true,
-      code: verificationCode!,
+      verificationCode: verificationCode!,
       instructionsUrl: "https://leetcode.com/profile/",
     };
   }
