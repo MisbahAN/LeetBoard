@@ -45,11 +45,6 @@ const VerifyEmail = () => {
         if (data.success) {
           setVerifiedEmail(data.email);
           setState("success");
-
-          // Auto-redirect after 2 seconds
-          setTimeout(() => {
-            navigate("/onboarding");
-          }, 2000);
         }
       } catch (err: any) {
         console.error("Error verifying email:", err);
@@ -140,12 +135,12 @@ const VerifyEmail = () => {
           <Alert>
             <AlertCircle className="h-4 w-4" />
             <AlertDescription>
-              Redirecting you to complete your profile...
+              You can now close this tab and return to the onboarding page. It will automatically continue to the next step.
             </AlertDescription>
           </Alert>
 
           <Button onClick={handleReturnToOnboarding} className="w-full" size="lg">
-            Continue to onboarding
+            Go to onboarding
           </Button>
         </div>
       </div>
