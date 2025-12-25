@@ -100,7 +100,7 @@ This folder is intentionally isolated from the rest of the repo so the backend c
 
 ## 🌐 Integration With LeetBoard Private API
 
-Firebase functions call `https://leetboard-ccvm.onrender.com/<username>` with header `x-api-key: <LEETBOARD_API_SECRET>`. Confirmed endpoints:
+Firebase functions call `https://leetboard-ccvm.onrender.com/<username>` with header `x-api-key: <LEETBOARD_API_KEY>`. Confirmed endpoints:
 
 | Endpoint                     | Purpose                     |
 | ---------------------------- | --------------------------- |
@@ -115,8 +115,8 @@ Firebase functions call `https://leetboard-ccvm.onrender.com/<username>` with he
 
 ### Environment configs
 
-- **Local emulators:** set `LEETBOARD_API_URL=http://localhost:3000` (matches `npm run dev` for the API) and keep the secret in `firebase-functions/functions/.env`.
-- **Production functions:** set `LEETBOARD_API_URL` to the Render URL (e.g., `https://leetboard-ccvm.onrender.com`) plus the real secret via `firebase functions:config:set`.
+- **Local emulators:** set `LEETBOARD_API_BASE_URL=http://localhost:3000` (matches `npm run dev` for the API) and keep the secret in `firebase-functions/functions/.env`.
+- **Production functions:** set `LEETBOARD_API_BASE_URL` to the Render URL (e.g., `https://leetboard-ccvm.onrender.com`) plus the real secret via `firebase functions:config:set`.
 - This mirrors how Cloud Functions read `functions.config().leetboard.*` in prod while `.env` powers local testing.
 
 ## 🧩 Typical Development Flow

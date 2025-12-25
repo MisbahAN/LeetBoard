@@ -12,6 +12,7 @@ interface UserProfile {
   emailVerified: boolean;
   university?: string;
   leetcodeUsername?: string;
+  leetcodeVerificationCode?: string;
   leetcodeVerified: boolean;
   onboardingComplete: boolean;
   publicProfile: boolean;

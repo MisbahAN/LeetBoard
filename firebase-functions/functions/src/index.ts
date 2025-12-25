@@ -2,7 +2,7 @@ import {setGlobalOptions} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
-import {getFirestore, FieldValue} from "firebase-admin/firestore";
+import {FieldValue, Timestamp, getFirestore} from "firebase-admin/firestore";
 
 setGlobalOptions({maxInstances: 10});
 
@@ -21,21 +21,24 @@ if (process.env.FUNCTIONS_EMULATOR === "true") {
 }
 
 const DEFAULT_API_BASE_URL = "https://leetboard-ccvm.onrender.com";
-const API_BASE_URL = (process.env.LEETBOARD_API_BASE_URL ?? DEFAULT_API_BASE_URL)
-  .replace(/\/+$/, "");
-const API_KEY = process.env.LEETBOARD_API_KEY;
+const API_BASE_URL = (
+  process.env.LEETBOARD_API_BASE_URL ??
+  process.env.LEETBOARD_API_URL ??
+  DEFAULT_API_BASE_URL
+).replace(/\/+$/, "");
+const API_KEY = process.env.LEETBOARD_API_KEY ?? process.env.LEETBOARD_API_SECRET;
 
 type SubmissionCalendarMap = Record<string, number>;
 
 const SUPPORTED_UNIVERSITIES = [
-  { domain: "ualberta.ca", name: "University of Alberta" },
-  { domain: "ucalgary.ca", name: "University of Calgary" },
-  { domain: "uwaterloo.ca", name: "University of Waterloo" },
-  { domain: "utoronto.ca", name: "University of Toronto" },
-  { domain: "ubc.ca", name: "University of British Columbia" },
-  { domain: "yorku.ca", name: "York University" },
-  { domain: "sfu.ca", name: "Simon Fraser University" },
-  { domain: "uottawa.ca", name: "University of Ottawa" },
+  {domain: "ualberta.ca", name: "University of Alberta"},
+  {domain: "ucalgary.ca", name: "University of Calgary"},
+  {domain: "uwaterloo.ca", name: "University of Waterloo"},
+  {domain: "utoronto.ca", name: "University of Toronto"},
+  {domain: "ubc.ca", name: "University of British Columbia"},
+  {domain: "yorku.ca", name: "York University"},
+  {domain: "sfu.ca", name: "Simon Fraser University"},
+  {domain: "uottawa.ca", name: "University of Ottawa"},
 ];
 
 const SUPPORTED_DOMAINS = SUPPORTED_UNIVERSITIES.map((u) => u.domain);
@@ -180,7 +183,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
     const longestStreak = computeLongestStreak(parsedCalendar);
-    const now = new Date();
+    const now = Timestamp.now();
 
     const leaderboardDoc = {
       uid: authUid,
@@ -462,7 +465,7 @@ function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
 }
 
 export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
-  { region: "us-central1", timeoutSeconds: 30 },
+  {region: "us-central1", timeoutSeconds: 30},
   async (request) => {
     const authUid = request.auth?.uid;
     if (!authUid) {
@@ -578,7 +581,7 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
 
     await db.collection("mail").add(mailDoc);
 
-    logger.info("Verification email sent", { uid: authUid, email });
+    logger.info("Verification email sent", {uid: authUid, email});
 
     return {
       success: true,
@@ -589,7 +592,7 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
 );
 
 export const verifyEmailToken = onCall<VerifyTokenRequest>(
-  { region: "us-central1", timeoutSeconds: 30 },
+  {region: "us-central1", timeoutSeconds: 30},
   async (request) => {
     const token = String(request.data?.token ?? "").trim();
     const email = String(request.data?.email ?? "").trim().toLowerCase();
@@ -633,7 +636,9 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
 
     // Check expiry
     const now = new Date();
-    const expiresAtDate = verificationData.expiresAt.toDate ? verificationData.expiresAt.toDate() : new Date(verificationData.expiresAt);
+    const expiresAtDate = verificationData.expiresAt.toDate
+      ? verificationData.expiresAt.toDate()
+      : new Date(verificationData.expiresAt);
     if (expiresAtDate.getTime() < now.getTime()) {
       throw new HttpsError("deadline-exceeded", "Verification link has expired.");
     }
@@ -654,7 +659,7 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
 
     await batch.commit();
 
-    logger.info("Email verified", { uid, email });
+    logger.info("Email verified", {uid, email});
 
     return {
       success: true,
@@ -674,8 +679,8 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       throw new HttpsError("unauthenticated", "Authentication is required.");
     }
 
-    // Validate required fields
-    const { firstName, lastName, degreeLevel, program, graduationYear } = request.data;
+    const payload = request.data ?? ({} as SaveProfileInfoRequest);
+    const {firstName, lastName, degreeLevel, program, graduationYear} = payload;
 
     if (!firstName || !lastName || !degreeLevel || !program || !graduationYear) {
       throw new HttpsError(
@@ -693,7 +698,10 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       throw new HttpsError("invalid-argument", "Last name must be a non-empty string.");
     }
 
-    if (typeof degreeLevel !== "string" || !["bachelors", "masters", "phd", "other"].includes(degreeLevel)) {
+    if (
+      typeof degreeLevel !== "string" ||
+      !["bachelors", "masters", "phd", "other"].includes(degreeLevel)
+    ) {
       throw new HttpsError("invalid-argument", "Invalid degree level.");
     }
 
@@ -733,10 +741,331 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       updatedAt: FieldValue.serverTimestamp(),
     });
 
-    logger.info("Profile info saved", { uid: authUid, fullName });
+    logger.info("Profile info saved", {uid: authUid, fullName});
 
     return {
       success: true,
+    };
+  }
+);
+
+// Test case for generateVerificationCode:
+// 1. Call without authentication
+//    Expected: HttpsError "unauthenticated"
+// 2. Call with empty or missing leetcodeUsername
+//    Expected: HttpsError "invalid-argument"
+// 3. Call with leetcodeUsername already verified by another user
+//    Expected: HttpsError "already-exists"
+// 4. Call with valid authentication and new leetcodeUsername
+//    Expected: Success, generate code, store in Firestore, return code
+// 5. Call with valid authentication and leetcodeUsername user already has
+//    Expected: Success, regenerate code, update Firestore, return new code
+
+interface GenerateCodeRequest {
+  leetcodeUsername?: string;
+}
+
+export const generateVerificationCode = onCall<GenerateCodeRequest>(
+  {region: "us-central1", timeoutSeconds: 30},
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    const payload = request.data ?? {};
+    const leetcodeUsername = String(payload.leetcodeUsername ?? "").trim();
+
+    if (!leetcodeUsername) {
+      throw new HttpsError("invalid-argument", "LeetCode username is required.");
+    }
+
+    if (leetcodeUsername.length > 40) {
+      throw new HttpsError("invalid-argument", "Username is too long.");
+    }
+
+    // Validate username format (alphanumeric, underscore, hyphen only)
+    const usernameRegex = /^[a-zA-Z0-9_-]+$/;
+    if (!usernameRegex.test(leetcodeUsername)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Username can only contain letters, numbers, underscores, and hyphens."
+      );
+    }
+
+    // Verify username exists on LeetCode before generating code
+    assertApiConfig();
+
+    try {
+      await fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}`);
+    } catch (error) {
+      logger.warn("LeetCode username not found", {username: leetcodeUsername});
+      throw new HttpsError(
+        "not-found",
+        `LeetCode username "${leetcodeUsername}" does not exist.`
+      );
+    }
+
+    // Check if username is already taken by another user
+    const existingUserQuery = await db
+      .collection("users")
+      .where("leetcodeUsername", "==", leetcodeUsername)
+      .where("leetcodeVerified", "==", true)
+      .limit(1)
+      .get();
+
+    if (!existingUserQuery.empty) {
+      const existingDoc = existingUserQuery.docs[0];
+      if (existingDoc.id !== authUid) {
+        throw new HttpsError(
+          "already-exists",
+          "This LeetCode username is already verified by another user."
+        );
+      }
+    }
+
+    // Generate unique verification code using uid prefix
+    const code = `LEETBOARD-${authUid.substring(0, 8).toUpperCase()}`;
+
+    // Update user document
+    const userDocRef = db.collection("users").doc(authUid);
+    await userDocRef.set(
+      {
+        leetcodeUsername,
+        leetcodeVerificationCode: code,
+        leetcodeVerified: false,
+        updatedAt: Timestamp.now(),
+      },
+      {merge: true}
+    );
+
+    logger.info("Verification code generated", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    return {
+      code,
+      username: leetcodeUsername,
+      instructions: "Add this code to your LeetCode profile's 'About Me' section.",
+    };
+  }
+);
+
+// Test case for verifyLeetCodeProfile:
+// 1. Call without authentication
+//    Expected: HttpsError "unauthenticated"
+// 2. Call with user who hasn't generated code yet
+//    Expected: HttpsError "failed-precondition"
+// 3. Call with valid code but code NOT in LeetCode profile
+//    Expected: Success=false with error message
+// 4. Call with valid code AND code in LeetCode profile
+//    Expected: Success=true, leetcodeVerified set to true
+
+export const verifyLeetCodeProfile = onCall(
+  {region: "us-central1", timeoutSeconds: 60},
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    // Get user document
+    const userDocRef = db.collection("users").doc(authUid);
+    const userSnap = await userDocRef.get();
+
+    if (!userSnap.exists) {
+      throw new HttpsError(
+        "failed-precondition",
+        "User profile is missing in Firestore."
+      );
+    }
+
+    const userData = userSnap.data();
+    const leetcodeUsername = userData?.leetcodeUsername;
+    const verificationCode = userData?.leetcodeVerificationCode;
+
+    if (!leetcodeUsername || !verificationCode) {
+      throw new HttpsError(
+        "failed-precondition",
+        "Generate a verification code first."
+      );
+    }
+
+    // Check if already verified
+    if (userData?.leetcodeVerified === true) {
+      logger.info("User already verified", {uid: authUid, username: leetcodeUsername});
+      return {
+        success: true,
+        message: "Your LeetCode profile is already verified.",
+        alreadyVerified: true,
+      };
+    }
+
+    assertApiConfig();
+
+    // Fetch LeetCode profile summary to check "about" field
+    logger.info("Fetching LeetCode profile for verification", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    let profileSummary: RenderProfileSummary;
+    try {
+      profileSummary = await fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}`);
+    } catch (error) {
+      logger.error("Failed to fetch LeetCode profile", {uid: authUid, error});
+      throw new HttpsError(
+        "unavailable",
+        "Unable to fetch your LeetCode profile. Please try again."
+      );
+    }
+
+    // Check if verification code exists in "about" field
+    const aboutText = profileSummary.about ?? "";
+    const codeExists = aboutText.includes(verificationCode);
+
+    if (!codeExists) {
+      logger.warn("Verification code not found in profile", {
+        uid: authUid,
+        username: leetcodeUsername,
+      });
+      return {
+        success: false,
+        error: `Verification code not found in your LeetCode profile. Make sure "${verificationCode}" is in your About Me section.`,
+      };
+    }
+
+    // Verification successful - update user document
+    await userDocRef.update({
+      leetcodeVerified: true,
+      verifiedAt: Timestamp.now(),
+      updatedAt: Timestamp.now(),
+    });
+
+    logger.info("LeetCode profile verified successfully", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    // Trigger initial data sync
+    logger.info("Starting initial LeetCode data sync", {
+      uid: authUid,
+      username: leetcodeUsername,
+    });
+
+    try {
+      const currentYear = new Date().getUTCFullYear();
+
+      const [summary, stats, calendar, badges] = await Promise.all([
+        fetchFromRender<RenderProfileSummary>(`${leetcodeUsername}`),
+        fetchFromRender<RenderProfileStats>(`${leetcodeUsername}/profile`),
+        fetchFromRender<RenderCalendarResponse>(
+          `${leetcodeUsername}/calendar?year=${currentYear}`
+        ),
+        fetchFromRender<RenderBadgesResponse>(`${leetcodeUsername}/badges`),
+      ]);
+
+      const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+      const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+      const computedCurrentStreak = typeof calendar.streak === "number"
+        ? calendar.streak
+        : computeCurrentStreak(parsedCalendar);
+      const longestStreak = computeLongestStreak(parsedCalendar);
+      const now = Timestamp.now();
+
+      const leaderboardDoc = {
+        uid: authUid,
+        username: leetcodeUsername,
+        displayName: summary.name ?? summary.username ?? leetcodeUsername,
+        avatar: summary.avatar ?? null,
+        totalSolved: stats.totalSolved ?? 0,
+        solvedLast30,
+        currentStreak: computedCurrentStreak,
+        longestStreak,
+        graduationYear: userData?.graduationYear ?? null,
+        program: userData?.program ?? null,
+        lastUpdatedAt: now,
+      };
+
+      const userProfileDoc = {
+        uid: authUid,
+        username: leetcodeUsername,
+        name: summary.name ?? null,
+        avatar: summary.avatar ?? null,
+        ranking: stats.ranking ?? summary.ranking ?? null,
+        reputation: stats.reputation ?? summary.reputation ?? null,
+        country: summary.country ?? null,
+        company: summary.company ?? null,
+        school: summary.school ?? null,
+        about: summary.about ?? null,
+        links: {
+          gitHub: summary.gitHub ?? null,
+          twitter: summary.twitter ?? null,
+          linkedIN: summary.linkedIN ?? null,
+          website: summary.website ?? [],
+        },
+        totalSolved: stats.totalSolved ?? 0,
+        easySolved: stats.easySolved ?? 0,
+        mediumSolved: stats.mediumSolved ?? 0,
+        hardSolved: stats.hardSolved ?? 0,
+        totalQuestions: stats.totalQuestions ?? 0,
+        submissionStats: stats.totalSubmissions ?? [],
+        recentSubmissions: stats.recentSubmissions ?? [],
+        lastSyncedAt: now,
+        source: "render",
+      };
+
+      const userCalendarDoc = {
+        uid: authUid,
+        username: leetcodeUsername,
+        year: currentYear,
+        activeYears: calendar.activeYears ?? [],
+        streak: computedCurrentStreak,
+        totalActiveDays: calendar.totalActiveDays ?? 0,
+        dccBadges: calendar.dccBadges ?? [],
+        submissionCalendar: parsedCalendar,
+        lastSyncedAt: now,
+      };
+
+      const badgesDoc = {
+        uid: authUid,
+        username: leetcodeUsername,
+        badgesCount: badges.badgesCount ?? 0,
+        badges: badges.badges ?? [],
+        upcomingBadges: badges.upcomingBadges ?? [],
+        activeBadge: badges.activeBadge ?? null,
+        lastSyncedAt: now,
+      };
+
+      const batch = db.batch();
+      batch.set(db.collection("userProfiles").doc(leetcodeUsername), userProfileDoc);
+      batch.set(
+        db.collection("userCalendars").doc(`${leetcodeUsername}_${currentYear}`),
+        userCalendarDoc
+      );
+      batch.set(db.collection("userBadges").doc(leetcodeUsername), badgesDoc);
+      batch.set(db.collection("leaderboards").doc(leetcodeUsername), leaderboardDoc);
+
+      await batch.commit();
+
+      logger.info("Initial data sync completed", {
+        uid: authUid,
+        username: leetcodeUsername,
+      });
+    } catch (syncError) {
+      logger.error("Initial data sync failed", {
+        uid: authUid,
+        username: leetcodeUsername,
+        error: syncError,
+      });
+      // Don't throw - verification was successful even if sync fails
+      // User can manually refresh later
+    }
+
+    return {
+      success: true,
+      message: "Your LeetCode profile has been verified successfully!",
     };
   }
 );
