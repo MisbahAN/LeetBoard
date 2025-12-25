@@ -32,17 +32,16 @@ if (typeof window !== "undefined" && import.meta.env.PROD) {
 export { analytics };
 
 // Connect to emulators in development mode
-// TEMPORARILY DISABLED FOR TESTING - uncomment to use emulators
-// if (import.meta.env.DEV) {
-//   try {
-//     connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
-//     connectFirestoreEmulator(db, "localhost", 8080);
-//     connectFunctionsEmulator(functions, "localhost", 5001);
-//     console.log("🔧 Connected to Firebase Emulators");
-//   } catch (error) {
-//     // Emulators already connected or not running
-//     console.log("⚠️ Firebase Emulators not connected:", error);
-//   }
-// }
+if (import.meta.env.DEV) {
+  try {
+    connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
+    connectFirestoreEmulator(db, "localhost", 8080);
+    connectFunctionsEmulator(functions, "localhost", 5001);
+    console.log("🔧 Connected to Firebase Emulators");
+  } catch (error) {
+    // Emulators already connected or not running
+    console.log("⚠️ Firebase Emulators not connected:", error);
+  }
+}
 
 export default app;
