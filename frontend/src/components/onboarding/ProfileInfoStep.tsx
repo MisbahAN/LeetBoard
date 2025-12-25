@@ -14,6 +14,7 @@ import { functions } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
+import { FirebaseError } from "firebase/app";
 
 const DEGREE_LEVELS = [
   { value: "bachelors", label: "Bachelor's" },
@@ -65,15 +66,16 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
       });
 
       onComplete();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error saving profile:", err);
+      const error = err instanceof FirebaseError ? err : undefined;
 
-      if (err.code === "functions/failed-precondition") {
+      if (error?.code === "functions/failed-precondition") {
         setError("You must verify your university email first.");
-      } else if (err.code === "functions/invalid-argument") {
-        setError(err.message || "Invalid profile information. Please check your inputs.");
+      } else if (error?.code === "functions/invalid-argument") {
+        setError(error.message || "Invalid profile information. Please check your inputs.");
       } else {
-        setError(err.message || "Failed to save profile. Please try again.");
+        setError(error?.message || "Failed to save profile. Please try again.");
       }
 
       setIsSubmitting(false);

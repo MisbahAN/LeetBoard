@@ -6,6 +6,7 @@ import { Loader2, CheckCircle2, AlertCircle, LogIn } from "lucide-react";
 import { auth, functions } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
 import { signInWithPopup, GoogleAuthProvider } from "firebase/auth";
+import { FirebaseError } from "firebase/app";
 
 type VerificationState = "checking" | "verifying" | "success" | "error" | "needsAuth";
 
@@ -46,18 +47,19 @@ const VerifyEmail = () => {
           setVerifiedEmail(data.email);
           setState("success");
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Error verifying email:", err);
+        const error = err instanceof FirebaseError ? err : undefined;
         setState("error");
 
-        if (err.code === "functions/deadline-exceeded") {
+        if (error?.code === "functions/deadline-exceeded") {
           setError("This verification link has expired. Please request a new one.");
-        } else if (err.code === "functions/not-found") {
+        } else if (error?.code === "functions/not-found") {
           setError("Invalid verification link. Please request a new one.");
-        } else if (err.code === "functions/permission-denied") {
+        } else if (error?.code === "functions/permission-denied") {
           setError("This verification link belongs to a different account.");
         } else {
-          setError(err.message || "Failed to verify email. Please try again.");
+          setError(error?.message || "Failed to verify email. Please try again.");
         }
       }
     };
@@ -71,10 +73,11 @@ const VerifyEmail = () => {
       await signInWithPopup(auth, provider);
       // After sign-in, the useEffect will re-run and attempt verification
       setState("checking");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error signing in:", err);
+      const error = err instanceof FirebaseError ? err : undefined;
       setState("error");
-      setError("Failed to sign in. Please try again.");
+      setError(error?.message || "Failed to sign in. Please try again.");
     }
   };
 
