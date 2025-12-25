@@ -8,9 +8,11 @@ service cloud.firestore {
       allow create: if request.auth != null && request.auth.uid == userId;
       allow update: if request.auth != null && request.auth.uid == userId
         // Prevent users from manually setting emailVerified to true
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['emailVerified']))
-        // Only Cloud Functions can set emailVerified
-        || request.auth.token.admin == true;
+        && (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['emailVerified'])
+          // Only Cloud Functions can set emailVerified
+          || request.auth.token.admin == true
+        );
       allow delete: if false;
     }
 
