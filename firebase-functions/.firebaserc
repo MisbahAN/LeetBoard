@@ -1,5 +1,13 @@
 {
   "projects": {
     "default": "leetboard-misbahan"
+  },
+  "targets": {},
+  "etags": {
+    "leetboard-misbahan": {
+      "extensionInstances": {
+        "firestore-send-email": "c907f8342696a0d212429d31a9d354c06ce2f5d2d8cfff42d7a7fef88fe8bcb6"
+      }
+    }
   }
 }
