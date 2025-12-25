@@ -543,9 +543,9 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     .logo { text-align: center; margin-bottom: 32px; }
     .logo h1 { color: #e19119; font-size: 28px; margin: 0; }
     .content { text-align: center; }
-    .content h2 { font-size: 24px; margin-bottom: 16px; }
-    .content p { font-size: 16px; color: #a0a0a0; line-height: 1.6; margin-bottom: 32px; }
-    .button { display: inline-block; background: #e19119; color: #1a1a1a; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; }
+    .content h2 { font-size: 24px; margin-bottom: 16px; color: #ffffff; }
+    .content p { font-size: 16px; color: #ffffff; line-height: 1.6; margin-bottom: 32px; }
+    .button { display: inline-block; background: #e19119; color: #ffffff; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; }
     .footer { text-align: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid #424242; color: #666; font-size: 14px; }
     .expiry { color: #999; font-size: 14px; margin-top: 16px; }
   </style>
