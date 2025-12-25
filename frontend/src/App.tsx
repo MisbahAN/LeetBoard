@@ -33,20 +33,15 @@ const App = () => (
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
 
+            {/* Public route - email verification (handles auth internally) */}
+            <Route path="/verify-email" element={<VerifyEmail />} />
+
             {/* Protected routes - require auth but NOT onboarding */}
             <Route
               path="/onboarding"
               element={
                 <ProtectedRoute requireOnboarding={false}>
                   <Onboarding />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/verify-email"
-              element={
-                <ProtectedRoute requireOnboarding={false}>
-                  <VerifyEmail />
                 </ProtectedRoute>
               }
             />
