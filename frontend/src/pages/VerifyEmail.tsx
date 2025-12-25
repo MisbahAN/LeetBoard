@@ -59,10 +59,6 @@ const VerifyEmail = () => {
     verifyToken();
   }, [token, email, navigate]);
 
-  const handleReturnToOnboarding = () => {
-    navigate("/onboarding");
-  };
-
   // Verifying state (also covers initial checking)
   if (state === "checking" || state === "verifying") {
     return (
@@ -97,15 +93,11 @@ const VerifyEmail = () => {
           </div>
 
           <Alert>
-            <AlertCircle className="h-4 w-4" />
+            <CheckCircle2 className="h-4 w-4 text-easy" />
             <AlertDescription>
-              You can now close this tab and return to the onboarding page. It will automatically continue to the next step.
+              You may close this tab now. Your onboarding page will automatically continue to the next step.
             </AlertDescription>
           </Alert>
-
-          <Button onClick={handleReturnToOnboarding} className="w-full" size="lg">
-            Go to onboarding
-          </Button>
         </div>
       </div>
     );
@@ -127,9 +119,9 @@ const VerifyEmail = () => {
           <AlertDescription>{error}</AlertDescription>
         </Alert>
 
-        <Button onClick={handleReturnToOnboarding} className="w-full" size="lg">
-          Return to onboarding
-        </Button>
+        <p className="text-center text-muted-foreground text-sm">
+          Please return to the onboarding page and try again.
+        </p>
       </div>
     </div>
   );
