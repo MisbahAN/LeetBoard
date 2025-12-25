@@ -10,7 +10,6 @@ if (admin.apps.length === 0) {
 }
 
 const db = admin.firestore();
-const Timestamp = admin.firestore.Timestamp;
 
 // Configure Firestore for emulator if running locally
 if (process.env.FUNCTIONS_EMULATOR === "true") {
@@ -19,6 +18,9 @@ if (process.env.FUNCTIONS_EMULATOR === "true") {
     ssl: false,
   });
 }
+
+// Helper function to get Timestamp (works in emulator)
+const getTimestamp = () => admin.firestore.Timestamp;
 
 const DEFAULT_API_BASE_URL = "https://leetboard-ccvm.onrender.com";
 const API_BASE_URL = (process.env.LEETBOARD_API_BASE_URL ?? DEFAULT_API_BASE_URL)
@@ -180,7 +182,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
     const longestStreak = computeLongestStreak(parsedCalendar);
-    const now = Timestamp.now();
+    const now = getTimestamp().now();
 
     const leaderboardDoc = {
       uid: authUid,
@@ -490,8 +492,8 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     }
 
     // Rate limiting: Check last hour's requests
-    const now = Timestamp.now();
-    const oneHourAgo = Timestamp.fromMillis(
+    const now = getTimestamp().now();
+    const oneHourAgo = getTimestamp().fromMillis(
       now.toMillis() - 60 * 60 * 1000
     );
 
@@ -514,7 +516,7 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     const token = crypto.randomBytes(32).toString("hex");
 
     // Create verification document
-    const expiresAt = Timestamp.fromMillis(
+    const expiresAt = getTimestamp().fromMillis(
       now.toMillis() + 15 * 60 * 1000 // 15 minutes
     );
 
@@ -635,7 +637,7 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
     }
 
     // Check expiry
-    const now = Timestamp.now();
+    const now = getTimestamp().now();
     if (verificationData.expiresAt.toMillis() < now.toMillis()) {
       throw new HttpsError("deadline-exceeded", "Verification link has expired.");
     }
@@ -730,7 +732,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
     }
 
     // Save profile info and mark onboarding as complete
-    const now = Timestamp.now();
+    const now = getTimestamp().now();
     const fullName = `${firstName.trim()} ${lastName.trim()}`;
 
     await db.collection("users").doc(authUid).update({
