@@ -19,6 +19,15 @@ interface VerifyProfileResponse {
   message?: string;
 }
 
+type CallableError = {
+  code?: string;
+  message?: string;
+};
+
+const isCallableError = (error: unknown): error is CallableError => {
+  return typeof error === "object" && error !== null && ("code" in error || "message" in error);
+};
+
 const VerifyLeetCode = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -78,16 +87,16 @@ const VerifyLeetCode = () => {
         title: "Verification code generated",
         description: "Add this code to your LeetCode profile summary",
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error generating code:", err);
 
       // Handle specific error codes
-      if (err.code === "functions/resource-exhausted") {
+      if (isCallableError(err) && err.code === "functions/resource-exhausted") {
         setError("Too many code generation requests. Please try again in 24 hours.");
-      } else if (err.code === "functions/invalid-argument") {
+      } else if (isCallableError(err) && err.code === "functions/invalid-argument") {
         setError(err.message || "Invalid LeetCode username format.");
       } else {
-        setError(err.message || "Failed to generate verification code");
+        setError((err instanceof Error && err.message) || "Failed to generate verification code");
       }
     } finally {
       setLoading(false);
@@ -104,7 +113,7 @@ const VerifyLeetCode = () => {
     setError(null);
 
     try {
-      const verifyProfile = httpsCallable<{}, VerifyProfileResponse>(
+      const verifyProfile = httpsCallable<Record<string, never>, VerifyProfileResponse>(
         functions,
         "verifyLeetCodeProfile"
       );
@@ -125,11 +134,11 @@ const VerifyLeetCode = () => {
       } else {
         setError(result.data.message || "Verification failed. Please ensure the code is in your profile summary.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error verifying profile:", err);
 
       // Handle specific error codes
-      if (err.code === "functions/already-exists") {
+      if (isCallableError(err) && err.code === "functions/already-exists") {
         // User is already verified - redirect to dashboard
         setVerified(true);
         toast({
@@ -139,14 +148,22 @@ const VerifyLeetCode = () => {
         setTimeout(() => {
           navigate("/dashboard", { replace: true });
         }, 2000);
-      } else if (err.code === "functions/not-found" && err.message.includes("verification code found")) {
+      } else if (
+        isCallableError(err) &&
+        err.code === "functions/not-found" &&
+        err.message?.includes("verification code found")
+      ) {
         setError("No pending verification code found. Please generate a new code.");
-      } else if (err.code === "functions/not-found" && err.message.includes("not found in your LeetCode profile")) {
+      } else if (
+        isCallableError(err) &&
+        err.code === "functions/not-found" &&
+        err.message?.includes("not found in your LeetCode profile")
+      ) {
         setError("Verification code not found in your LeetCode profile. Please add the code to your Summary/About section and try again.");
-      } else if (err.code === "functions/resource-exhausted") {
+      } else if (isCallableError(err) && err.code === "functions/resource-exhausted") {
         setError("Too many verification attempts. Please try again later.");
       } else {
-        setError(err.message || "Failed to verify profile");
+        setError((err instanceof Error && err.message) || "Failed to verify profile");
       }
     } finally {
       setVerifying(false);
