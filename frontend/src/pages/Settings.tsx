@@ -419,18 +419,18 @@ const Settings = () => {
             </p>
           </div>
 
-          {mockUserData.leetcodeVerified ? (
+          {userProfile?.leetcodeVerified ? (
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Linked account</Label>
                 <div className="flex items-center gap-3">
                   <a
-                    href={`https://leetcode.com/${mockUserData.leetcodeUsername}`}
+                    href={`https://leetcode.com/${userProfile?.leetcodeUsername}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-primary hover:underline inline-flex items-center gap-2"
                   >
-                    @{mockUserData.leetcodeUsername}
+                    @{userProfile?.leetcodeUsername}
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
