@@ -653,6 +653,11 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
       throw new HttpsError("deadline-exceeded", "Verification link has expired.");
     }
 
+    // Extract university name from email domain
+    const domain = email.split("@")[1];
+    const university = SUPPORTED_UNIVERSITIES.find((u) => u.domain === domain);
+    const universityName = university?.name || domain;
+
     // Update verification document and user document atomically
     const batch = db.batch();
 
@@ -663,13 +668,14 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
 
     batch.update(db.collection("users").doc(uid), {
       universityEmail: email,
+      university: universityName,
       emailVerified: true,
       updatedAt: FieldValue.serverTimestamp(),
     });
 
     await batch.commit();
 
-    logger.info("Email verified", { uid, email });
+    logger.info("Email verified", { uid, email, university: universityName });
 
     return {
       success: true,
