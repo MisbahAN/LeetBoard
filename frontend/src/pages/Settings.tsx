@@ -25,6 +25,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/layout/AppLayout";
+import { functions } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
 
 const DEGREE_LEVELS = [
   { value: "bachelors", label: "Bachelor's" },
@@ -97,32 +99,52 @@ const Settings = () => {
 
   const handleTogglePublic = async (checked: boolean) => {
     setIsTogglingPublic(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setIsPublic(checked);
-    setIsTogglingPublic(false);
+    try {
+      const updateSettings = httpsCallable(functions, "updateUserSettings");
+      await updateSettings({ publicProfile: checked });
+      setIsPublic(checked);
 
-    toast({
-      title: checked ? "Profile is now public" : "Profile is now private",
-      description: checked
-        ? "You will appear on the public leaderboard."
-        : "You will not appear on the public leaderboard.",
-    });
+      toast({
+        title: checked ? "Profile is now public" : "Profile is now private",
+        description: checked
+          ? "You will appear on the public leaderboard."
+          : "You will not appear on the public leaderboard.",
+      });
+    } catch (error) {
+      console.error("Error updating public profile setting:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update profile visibility. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsTogglingPublic(false);
+    }
   };
 
   const handleToggleLeetcodePublic = async (checked: boolean) => {
     setIsTogglingLeetcodePublic(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setLeetcodeProfilePublic(checked);
-    setIsTogglingLeetcodePublic(false);
+    try {
+      const updateSettings = httpsCallable(functions, "updateUserSettings");
+      await updateSettings({ leetcodeProfilePublic: checked });
+      setLeetcodeProfilePublic(checked);
 
-    toast({
-      title: checked ? "LeetCode data is now public" : "LeetCode data is now private",
-      description: checked
-        ? "Your LeetCode stats are visible to other users."
-        : "Your LeetCode stats are hidden from other users.",
-    });
+      toast({
+        title: checked ? "LeetCode data is now public" : "LeetCode data is now private",
+        description: checked
+          ? "Your LeetCode stats are visible to other users."
+          : "Your LeetCode stats are hidden from other users.",
+      });
+    } catch (error) {
+      console.error("Error updating LeetCode visibility setting:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update LeetCode visibility. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsTogglingLeetcodePublic(false);
+    }
   };
 
   const handleUnlinkLeetCode = async () => {
