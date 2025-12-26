@@ -8,9 +8,15 @@ interface UserProfile {
   email: string;
   displayName: string;
   photoURL: string;
+  firstName?: string;
+  lastName?: string;
+  fullName?: string;
   universityEmail?: string;
   emailVerified: boolean;
   university?: string;
+  degreeLevel?: string;
+  program?: string;
+  graduationYear?: number;
   leetcodeUsername?: string;
   leetcodeVerified: boolean;
   onboardingComplete: boolean;
