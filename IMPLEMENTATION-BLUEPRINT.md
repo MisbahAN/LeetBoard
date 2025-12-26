@@ -1223,6 +1223,45 @@ const response = await axios.get(`${apiUrl}/${username}/profile`, {
 const data = response.data;
 ```
 
+### Pattern 5: Locked Overlay for Gated Content
+
+When you need to show preview content that requires verification (LeetCode linking, premium features, etc.), use the `LockedOverlay` component:
+
+**Component Location:** `frontend/src/components/dashboard/LockedOverlay.tsx`
+
+```tsx
+// Import the component
+import LockedOverlay from "@/components/dashboard/LockedOverlay";
+
+// Wrap your content with conditional overlay
+<div className="relative bg-card rounded-xl border border-border p-5">
+  {!isVerified && (
+    <LockedOverlay
+      message="Link your LeetCode account to unlock"
+      buttonText="Go to Settings"
+      buttonOnClick={() => navigate("/settings")}
+    />
+  )}
+
+  {/* Your content that should be blurred when locked */}
+  <h2>Protected Content</h2>
+  <p>Stats: {isVerified ? actualData : placeholderData}</p>
+</div>
+```
+
+**Features:**
+- Blur effect on background content (`backdrop-blur-sm`)
+- Lock icon with customizable message
+- Call-to-action button with customizable text and handler
+- Accessibility support (ARIA attributes)
+- Responsive design
+
+**Use Cases:**
+- Dashboard sections requiring LeetCode verification
+- Premium features requiring subscription
+- Content requiring specific permissions
+- Onboarding flows with locked future steps
+
 ---
 
 ## Team Collaboration Guide

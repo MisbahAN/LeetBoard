@@ -15,6 +15,7 @@ import { httpsCallable } from "firebase/functions";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { FirebaseError } from "firebase/app";
+import VisibilitySettings from "./VisibilitySettings";
 
 const DEGREE_LEVELS = [
   { value: "bachelors", label: "Bachelor's" },
@@ -38,6 +39,8 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
   const [graduationYear, setGraduationYear] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [publicProfile, setPublicProfile] = useState(false);
+  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(false);
 
   const isValid =
     firstName.trim() &&
@@ -63,6 +66,8 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
         degreeLevel,
         program,
         graduationYear: parseInt(graduationYear, 10),
+        publicProfile,
+        leetcodeProfilePublic,
       });
 
       onComplete();
@@ -163,6 +168,14 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
             </SelectContent>
           </Select>
         </div>
+
+        <VisibilitySettings
+          publicProfile={publicProfile}
+          onPublicProfileChange={setPublicProfile}
+          leetcodeProfilePublic={leetcodeProfilePublic}
+          onLeetcodeProfilePublicChange={setLeetcodeProfilePublic}
+          disabled={isSubmitting}
+        />
       </div>
 
       {error && (

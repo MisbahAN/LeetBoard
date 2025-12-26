@@ -3,6 +3,7 @@ import { RefreshCw, ExternalLink, Flame, Trophy, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SubmissionHeatmap from "@/components/dashboard/SubmissionHeatmap";
 import AppLayout from "@/components/layout/AppLayout";
+import { LockedOverlay } from "@/components/dashboard/LockedOverlay";
 
 // Mock data - would come from Firestore users collection
 const mockUser = {
@@ -144,7 +145,7 @@ const Dashboard = () => {
 
   const user = mockUser;
   const profile = mockUserProfile;
-  const isVerified = user.leetcodeVerified;
+  const isVerified = mockUser.leetcodeVerified; // Check if LeetCode is linked
   const currentYear = new Date().getFullYear();
 
   const handleRefresh = async () => {
@@ -215,97 +216,59 @@ const Dashboard = () => {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6">
-        {!isVerified ? (
-          /* Unverified State - Single Verification Card */
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <div className="w-full max-w-md">
-              <div className="bg-card rounded-xl border border-border p-8 text-center">
-                <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mx-auto mb-6">
-                  <Code2 className="w-8 h-8 text-primary" />
+        <div className="space-y-6 relative">
+          {/* Single Overlay - covers everything when not verified */}
+          {!isVerified && <LockedOverlay isVisible={true} rounded={false} />}
+
+          {/* Stats Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Solved Card */}
+            <div className="relative bg-card rounded-xl border border-border p-5">
+              <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
+              <div className="flex items-end justify-between">
+                <span className="text-4xl font-bold">{profile.totalSolved}</span>
+                <div className="flex gap-2">
+                  <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy">
+                    {profile.easySolved}
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium">
+                    {profile.mediumSolved}
+                  </span>
+                  <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard">
+                    {profile.hardSolved}
+                  </span>
                 </div>
-                
-                <h2 className="text-xl font-bold mb-4">
-                  connect your LeetCode to unlock your dashboard
-                </h2>
-                
-                <div className="text-muted-foreground text-sm space-y-3 mb-8">
-                  <p>
-                    To show your streaks, heatmap, and solved stats, you must verify ownership of your LeetCode profile.
-                  </p>
-                  <p>
-                    You will paste a short code into your LeetCode "About Me" and then click verify.
-                  </p>
+              </div>
+            </div>
+
+            {/* Streaks Card */}
+            <div className="relative bg-card rounded-xl border border-border p-5">
+              <h2 className="text-sm text-muted-foreground mb-3">streaks</h2>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                    <Flame className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{profile.currentStreak}</p>
+                    <p className="text-xs text-muted-foreground">current</p>
+                  </div>
                 </div>
-                
-                <div className="space-y-3">
-                  <Button
-                    onClick={() => window.location.href = '/verify-leetcode'}
-                    className="w-full"
-                    size="lg"
-                  >
-                    Verify LeetCode
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full"
-                  >
-                    Not now
-                  </Button>
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
+                    <Trophy className="w-5 h-5 text-muted-foreground" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{profile.longestStreak}</p>
+                    <p className="text-xs text-muted-foreground">longest</p>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        ) : (
-          /* Verified State - Full Dashboard */
-          <div className="space-y-6">
-            {/* Stats Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Solved Card */}
-              <div className="bg-card rounded-xl border border-border p-5">
-                <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
-                <div className="flex items-end justify-between">
-                  <span className="text-4xl font-bold">{profile.totalSolved}</span>
-                  <div className="flex gap-2">
-                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy">
-                      {profile.easySolved}
-                    </span>
-                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium">
-                      {profile.mediumSolved}
-                    </span>
-                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard">
-                      {profile.hardSolved}
-                    </span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Streaks Card */}
-              <div className="bg-card rounded-xl border border-border p-5">
-                <h2 className="text-sm text-muted-foreground mb-3">streaks</h2>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                      <Flame className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{profile.currentStreak}</p>
-                      <p className="text-xs text-muted-foreground">current</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                      <Trophy className="w-5 h-5 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{profile.longestStreak}</p>
-                      <p className="text-xs text-muted-foreground">longest</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Activity Heatmap - using the new reusable component */}
+          {/* Activity Heatmap */}
+          <div className="relative">
             <SubmissionHeatmap
               submissionCalendar={mockCalendar}
               year={currentYear}
@@ -314,65 +277,65 @@ const Dashboard = () => {
                 longestStreak: profile.longestStreak,
               }}
             />
+          </div>
 
-            {/* Recent Submissions */}
-            <div className="bg-card rounded-xl border border-border p-5">
-              <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
-              <div className="space-y-3">
-                {mockRecentSubmissions.map((submission) => (
-                  <a
-                    key={submission.id}
-                    href={`https://leetcode.com/problems/${submission.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-between p-3 rounded-lg hover:bg-card-hover transition-colors group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-2 h-2 rounded-full ${
-                          submission.difficulty === "easy"
-                            ? "bg-easy"
-                            : submission.difficulty === "medium"
-                            ? "bg-medium"
-                            : "bg-hard"
-                        }`}
-                      />
-                      <span className="font-medium group-hover:text-primary transition-colors">
-                        {submission.title}
-                      </span>
-                    </div>
-                    <span className="text-sm text-muted-foreground">
-                      {formatTimestamp(submission.timestamp)}
+          {/* Recent Submissions */}
+          <div className="relative bg-card rounded-xl border border-border p-5">
+            <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
+            <div className="space-y-3">
+              {mockRecentSubmissions.map((submission) => (
+                <a
+                  key={submission.id}
+                  href={`https://leetcode.com/problems/${submission.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-between p-3 rounded-lg hover:bg-card-hover transition-colors group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-2 h-2 rounded-full ${
+                        submission.difficulty === "easy"
+                          ? "bg-easy"
+                          : submission.difficulty === "medium"
+                          ? "bg-medium"
+                          : "bg-hard"
+                      }`}
+                    />
+                    <span className="font-medium group-hover:text-primary transition-colors">
+                      {submission.title}
                     </span>
-                  </a>
-                ))}
-              </div>
-            </div>
-
-            {/* Badges */}
-            <div className="bg-card rounded-xl border border-border p-5">
-              <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                {mockBadges.map((badge) => (
-                  <div
-                    key={badge.id}
-                    className="flex items-center gap-3 p-3 rounded-lg bg-background-secondary"
-                  >
-                    <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-xl">
-                      {badge.icon}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="font-medium text-sm truncate">{badge.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">
-                        {badge.description}
-                      </p>
-                    </div>
                   </div>
-                ))}
-              </div>
+                  <span className="text-sm text-muted-foreground">
+                    {formatTimestamp(submission.timestamp)}
+                  </span>
+                </a>
+              ))}
             </div>
           </div>
-        )}
+
+          {/* Badges */}
+          <div className="relative bg-card rounded-xl border border-border p-5">
+            <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              {mockBadges.map((badge) => (
+                <div
+                  key={badge.id}
+                  className="flex items-center gap-3 p-3 rounded-lg bg-background-secondary"
+                >
+                  <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-xl">
+                    {badge.icon}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-medium text-sm truncate">{badge.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {badge.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
       </main>
     </AppLayout>
   );
