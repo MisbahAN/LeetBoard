@@ -1191,6 +1191,14 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
   }
 );
 
+interface UpdateProfileInfoRequest {
+  firstName: string;
+  lastName: string;
+  degreeLevel: string;
+  program: string;
+  graduationYear: number;
+}
+
 interface UpdateUserSettingsRequest {
   publicProfile?: boolean;
   leetcodeProfilePublic?: boolean;
@@ -1265,6 +1273,69 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
       success: true,
       publicProfile,
       leetcodeProfilePublic,
+    };
+  }
+);
+
+/**
+ * Update user profile information (can be changed anytime after onboarding)
+ */
+export const updateProfileInfo = onCall<UpdateProfileInfoRequest>(
+  { region: "us-central1", timeoutSeconds: 30 },
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    const { firstName, lastName, degreeLevel, program, graduationYear } = request.data;
+
+    // Validate required fields
+    if (!firstName?.trim() || !lastName?.trim() || !degreeLevel || !program?.trim() || !graduationYear) {
+      throw new HttpsError(
+        "invalid-argument",
+        "All profile fields are required."
+      );
+    }
+
+    // Validate graduation year
+    const currentYear = new Date().getFullYear();
+    if (graduationYear < currentYear || graduationYear > currentYear + 10) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Graduation year must be between current year and 10 years from now."
+      );
+    }
+
+    // Validate degree level
+    const validDegreeLevels = ["bachelors", "masters", "phd", "other"];
+    if (!validDegreeLevels.includes(degreeLevel)) {
+      throw new HttpsError(
+        "invalid-argument",
+        "Invalid degree level."
+      );
+    }
+
+    const fullName = `${firstName.trim()} ${lastName.trim()}`;
+
+    // Update user document
+    await db.collection("users").doc(authUid).update({
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      fullName,
+      degreeLevel,
+      program: program.trim(),
+      graduationYear,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
+
+    logger.info("Profile info updated", {
+      uid: authUid,
+      fullName,
+    });
+
+    return {
+      success: true,
     };
   }
 );
