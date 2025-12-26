@@ -238,16 +238,16 @@ const Dashboard = () => {
               <LockedOverlay isVisible={!isVerified} />
               <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
               <div className="flex items-end justify-between">
-                <span className="text-4xl font-bold">{isVerified ? profile.totalSolved : 0}</span>
+                <span className="text-4xl font-bold">{profile.totalSolved}</span>
                 <div className="flex gap-2">
                   <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy">
-                    {isVerified ? profile.easySolved : 0}
+                    {profile.easySolved}
                   </span>
                   <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium">
-                    {isVerified ? profile.mediumSolved : 0}
+                    {profile.mediumSolved}
                   </span>
                   <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard">
-                    {isVerified ? profile.hardSolved : 0}
+                    {profile.hardSolved}
                   </span>
                 </div>
               </div>
@@ -263,7 +263,7 @@ const Dashboard = () => {
                     <Flame className="w-5 h-5 text-primary" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold">{isVerified ? profile.currentStreak : 0}</p>
+                    <p className="text-2xl font-bold">{profile.currentStreak}</p>
                     <p className="text-xs text-muted-foreground">current</p>
                   </div>
                 </div>
@@ -272,7 +272,7 @@ const Dashboard = () => {
                     <Trophy className="w-5 h-5 text-muted-foreground" />
                   </div>
                   <div>
-                    <p className="text-2xl font-bold">{isVerified ? profile.longestStreak : 0}</p>
+                    <p className="text-2xl font-bold">{profile.longestStreak}</p>
                     <p className="text-xs text-muted-foreground">longest</p>
                   </div>
                 </div>
@@ -284,11 +284,11 @@ const Dashboard = () => {
           <div className="relative">
             <LockedOverlay isVisible={!isVerified} />
             <SubmissionHeatmap
-              submissionCalendar={isVerified ? mockCalendar : {}}
+              submissionCalendar={mockCalendar}
               year={currentYear}
               streak={{
-                currentStreak: isVerified ? profile.currentStreak : 0,
-                longestStreak: isVerified ? profile.longestStreak : 0,
+                currentStreak: profile.currentStreak,
+                longestStreak: profile.longestStreak,
               }}
             />
           </div>
@@ -298,7 +298,7 @@ const Dashboard = () => {
             <LockedOverlay isVisible={!isVerified} />
             <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
             <div className="space-y-3">
-              {(isVerified ? mockRecentSubmissions : []).map((submission) => (
+              {mockRecentSubmissions.map((submission) => (
                 <a
                   key={submission.id}
                   href={`https://leetcode.com/problems/${submission.slug}`}
@@ -333,7 +333,7 @@ const Dashboard = () => {
             <LockedOverlay isVisible={!isVerified} />
             <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {(isVerified ? mockBadges : []).map((badge) => (
+              {mockBadges.map((badge) => (
                 <div
                   key={badge.id}
                   className="flex items-center gap-3 p-3 rounded-lg bg-background-secondary"
