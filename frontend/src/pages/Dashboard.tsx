@@ -156,19 +156,27 @@ const Dashboard = () => {
     }
   };
 
-  // Generate initials from user profile
-  const displayName = userProfile?.displayName || user?.displayName || "User";
-  const nameParts = displayName.split(" ");
-  const initials = nameParts.length >= 2
-    ? `${nameParts[0][0]}${nameParts[nameParts.length - 1][0]}`
-    : displayName.substring(0, 2);
+  // Generate display name and initials from user profile
+  // userProfile has: fullName, firstName, lastName (from saveProfileInfo)
+  // user (Firebase Auth) has: displayName, photoURL
+  const displayName = userProfile?.fullName ||
+                      userProfile?.displayName ||
+                      user?.displayName ||
+                      "User";
+  const firstName = userProfile?.firstName || displayName.split(" ")[0] || "User";
+  const lastName = userProfile?.lastName || (displayName.split(" ").length > 1 ? displayName.split(" ").slice(-1)[0] : "");
+
+  const initials = firstName && lastName
+    ? `${firstName[0]}${lastName[0]}`.toUpperCase()
+    : displayName.substring(0, 2).toUpperCase();
 
   // Prepare user data for AppLayout (always provide a valid object)
+  // Priority: LeetCode avatar > Firebase Auth photo > null
   const layoutUser = {
-    displayName: userProfile?.displayName || displayName,
-    firstName: userProfile?.firstName || nameParts[0] || "User",
-    lastName: userProfile?.lastName || nameParts[nameParts.length - 1] || "",
-    avatarUrl: userProfile?.photoURL || null,
+    displayName: displayName,
+    firstName: firstName,
+    lastName: lastName,
+    avatarUrl: profileData?.avatar || userProfile?.photoURL || user?.photoURL || null,
   };
 
   // Show loading state
@@ -192,9 +200,9 @@ const Dashboard = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             {/* Avatar */}
-            {userProfile?.photoURL ? (
+            {layoutUser.avatarUrl ? (
               <img
-                src={userProfile.photoURL}
+                src={layoutUser.avatarUrl}
                 alt={displayName}
                 className="w-12 h-12 rounded-full"
               />
