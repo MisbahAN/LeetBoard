@@ -26,6 +26,11 @@ service cloud.firestore {
       allow read, write: if false;  // Only Cloud Functions and extension
     }
 
+    // LeetCode verifications - read/write ONLY by Cloud Functions
+    match /leetcodeVerifications/{code} {
+      allow read, write: if false;  // Only Cloud Functions can access
+    }
+
     // Default deny all other collections
     match /{document=**} {
       allow read, write: if false;
