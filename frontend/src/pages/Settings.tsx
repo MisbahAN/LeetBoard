@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Lock, ExternalLink, Loader2, AlertTriangle, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -27,6 +27,7 @@ import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/layout/AppLayout";
 import { functions } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
+import { useAuth } from "@/contexts/AuthContext";
 
 const DEGREE_LEVELS = [
   { value: "bachelors", label: "Bachelor's" },
@@ -57,19 +58,20 @@ const mockUserData = {
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { userProfile } = useAuth();
 
-  // Profile form state
-  const [firstName, setFirstName] = useState(mockUserData.firstName);
-  const [lastName, setLastName] = useState(mockUserData.lastName);
-  const [degreeLevel, setDegreeLevel] = useState(mockUserData.degreeLevel);
-  const [program, setProgram] = useState(mockUserData.program);
-  const [graduationYear, setGraduationYear] = useState(mockUserData.graduationYear);
+  // Profile form state - use real data from Firestore or fallback to mock
+  const [firstName, setFirstName] = useState(userProfile?.firstName || mockUserData.firstName);
+  const [lastName, setLastName] = useState(userProfile?.lastName || mockUserData.lastName);
+  const [degreeLevel, setDegreeLevel] = useState(userProfile?.degreeLevel || mockUserData.degreeLevel);
+  const [program, setProgram] = useState(userProfile?.program || mockUserData.program);
+  const [graduationYear, setGraduationYear] = useState(userProfile?.graduationYear?.toString() || mockUserData.graduationYear);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-  // Public profile toggle
-  const [isPublic, setIsPublic] = useState(mockUserData.isPublic);
+  // Public profile toggle - use real data from Firestore
+  const [isPublic, setIsPublic] = useState(userProfile?.publicProfile ?? false);
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
-  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(mockUserData.leetcodeProfilePublic || false);
+  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState((userProfile as any)?.leetcodeProfilePublic ?? false);
   const [isTogglingLeetcodePublic, setIsTogglingLeetcodePublic] = useState(false);
 
   // LeetCode state
@@ -77,6 +79,19 @@ const Settings = () => {
 
   // Delete account state
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Update state when userProfile loads from Firestore
+  useEffect(() => {
+    if (userProfile) {
+      setFirstName(userProfile.firstName || mockUserData.firstName);
+      setLastName(userProfile.lastName || mockUserData.lastName);
+      setDegreeLevel(userProfile.degreeLevel || mockUserData.degreeLevel);
+      setProgram(userProfile.program || mockUserData.program);
+      setGraduationYear(userProfile.graduationYear?.toString() || mockUserData.graduationYear);
+      setIsPublic(userProfile.publicProfile ?? false);
+      setLeetcodeProfilePublic((userProfile as any).leetcodeProfilePublic ?? false);
+    }
+  }, [userProfile]);
 
   const hasProfileChanges =
     firstName !== mockUserData.firstName ||

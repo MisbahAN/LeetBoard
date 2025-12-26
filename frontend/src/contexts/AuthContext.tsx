@@ -15,6 +15,12 @@ interface UserProfile {
   leetcodeVerified: boolean;
   onboardingComplete: boolean;
   publicProfile: boolean;
+  leetcodeProfilePublic?: boolean;
+  firstName?: string;
+  lastName?: string;
+  degreeLevel?: string;
+  program?: string;
+  graduationYear?: number;
   createdAt: Timestamp | null;
 }
 
