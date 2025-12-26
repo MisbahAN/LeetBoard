@@ -28,6 +28,7 @@ import AppLayout from "@/components/layout/AppLayout";
 import { functions } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
 import { useAuth } from "@/contexts/AuthContext";
+import { FirebaseError } from "firebase/app";
 
 const DEGREE_LEVELS = [
   { value: "bachelors", label: "Bachelor's" },
@@ -96,22 +97,42 @@ const Settings = () => {
   }, [userProfile]);
 
   const hasProfileChanges =
-    firstName !== mockUserData.firstName ||
-    lastName !== mockUserData.lastName ||
-    degreeLevel !== mockUserData.degreeLevel ||
-    program !== mockUserData.program ||
-    graduationYear !== mockUserData.graduationYear;
+    firstName !== (userProfile?.firstName || "") ||
+    lastName !== (userProfile?.lastName || "") ||
+    degreeLevel !== (userProfile?.degreeLevel || "") ||
+    program !== (userProfile?.program || "") ||
+    graduationYear !== (userProfile?.graduationYear?.toString() || "");
 
   const handleSaveProfile = async () => {
-    setIsSavingProfile(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSavingProfile(false);
+    if (!userProfile) return;
 
-    toast({
-      title: "Profile saved",
-      description: "Your profile has been updated.",
-    });
+    setIsSavingProfile(true);
+    try {
+      const updateProfile = httpsCallable(functions, "updateProfileInfo");
+      await updateProfile({
+        firstName,
+        lastName,
+        degreeLevel,
+        program,
+        graduationYear: parseInt(graduationYear, 10),
+      });
+
+      toast({
+        title: "Profile saved",
+        description: "Your profile has been updated.",
+      });
+    } catch (err: unknown) {
+      console.error("Error saving profile:", err);
+      const error = err instanceof FirebaseError ? err : undefined;
+
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to save profile. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   const handleTogglePublic = async (checked: boolean) => {
@@ -300,7 +321,7 @@ const Settings = () => {
             <Label>Verified email</Label>
             <div className="flex items-center gap-3">
               <div className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-muted-foreground">
-                {mockUserData.universityEmail}
+                {userProfile?.universityEmail || "Not verified"}
               </div>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1.5 rounded-full">
                 <Lock className="w-3 h-3" />
@@ -398,18 +419,18 @@ const Settings = () => {
             </p>
           </div>
 
-          {mockUserData.leetcodeVerified ? (
+          {userProfile?.leetcodeVerified ? (
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Linked account</Label>
                 <div className="flex items-center gap-3">
                   <a
-                    href={`https://leetcode.com/${mockUserData.leetcodeUsername}`}
+                    href={`https://leetcode.com/${userProfile?.leetcodeUsername}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-primary hover:underline inline-flex items-center gap-2"
                   >
-                    @{mockUserData.leetcodeUsername}
+                    @{userProfile?.leetcodeUsername}
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
