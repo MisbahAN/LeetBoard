@@ -172,9 +172,9 @@ const Settings = () => {
     <AppLayout isLoggedIn user={mockUserData}>
       {/* Header */}
       <div className="max-w-2xl mx-auto px-4 py-4">
-        <h1 className="text-xl font-bold">settings</h1>
+        <h1 className="text-xl font-bold">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          manage your profile and preferences
+          Manage your profile and preferences
         </p>
       </div>
 
