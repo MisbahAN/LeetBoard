@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { RefreshCw, ExternalLink, Flame, Trophy, Code2, Lock } from "lucide-react";
+import { RefreshCw, ExternalLink, Flame, Trophy, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SubmissionHeatmap from "@/components/dashboard/SubmissionHeatmap";
 import AppLayout from "@/components/layout/AppLayout";
+import { LockedOverlay } from "@/components/dashboard/LockedOverlay";
 
 // Mock data - would come from Firestore users collection
 const mockUser = {
@@ -220,23 +221,7 @@ const Dashboard = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Solved Card */}
             <div className="relative bg-card rounded-xl border border-border p-5">
-              {!isVerified && (
-                <div className="absolute inset-0 backdrop-blur-sm bg-background/60 rounded-xl flex items-center justify-center z-10">
-                  <div className="text-center px-4">
-                    <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-sm font-medium text-foreground mb-2">
-                      Link your LeetCode account to unlock
-                    </p>
-                    <Button
-                      onClick={() => window.location.href = '/settings'}
-                      size="sm"
-                      variant="outline"
-                    >
-                      Go to Settings
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <LockedOverlay isVisible={!isVerified} />
               <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
               <div className="flex items-end justify-between">
                 <span className="text-4xl font-bold">{isVerified ? profile.totalSolved : 0}</span>
@@ -256,23 +241,7 @@ const Dashboard = () => {
 
             {/* Streaks Card */}
             <div className="relative bg-card rounded-xl border border-border p-5">
-              {!isVerified && (
-                <div className="absolute inset-0 backdrop-blur-sm bg-background/60 rounded-xl flex items-center justify-center z-10">
-                  <div className="text-center px-4">
-                    <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-sm font-medium text-foreground mb-2">
-                      Link your LeetCode account to unlock
-                    </p>
-                    <Button
-                      onClick={() => window.location.href = '/settings'}
-                      size="sm"
-                      variant="outline"
-                    >
-                      Go to Settings
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <LockedOverlay isVisible={!isVerified} />
               <h2 className="text-sm text-muted-foreground mb-3">streaks</h2>
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex items-center gap-3">
@@ -299,23 +268,7 @@ const Dashboard = () => {
 
           {/* Activity Heatmap */}
           <div className="relative">
-            {!isVerified && (
-              <div className="absolute inset-0 backdrop-blur-sm bg-background/60 rounded-xl flex items-center justify-center z-10">
-                <div className="text-center px-4">
-                  <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-sm font-medium text-foreground mb-2">
-                    Link your LeetCode account to unlock
-                  </p>
-                  <Button
-                    onClick={() => window.location.href = '/settings'}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Go to Settings
-                  </Button>
-                </div>
-              </div>
-            )}
+            <LockedOverlay isVisible={!isVerified} />
             <SubmissionHeatmap
               submissionCalendar={isVerified ? mockCalendar : {}}
               year={currentYear}
@@ -328,23 +281,7 @@ const Dashboard = () => {
 
           {/* Recent Submissions */}
           <div className="relative bg-card rounded-xl border border-border p-5">
-            {!isVerified && (
-              <div className="absolute inset-0 backdrop-blur-sm bg-background/60 rounded-xl flex items-center justify-center z-10">
-                <div className="text-center px-4">
-                  <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-sm font-medium text-foreground mb-2">
-                    Link your LeetCode account to unlock
-                  </p>
-                  <Button
-                    onClick={() => window.location.href = '/settings'}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Go to Settings
-                  </Button>
-                </div>
-              </div>
-            )}
+            <LockedOverlay isVisible={!isVerified} />
             <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
             <div className="space-y-3">
               {(isVerified ? mockRecentSubmissions : []).map((submission) => (
@@ -379,23 +316,7 @@ const Dashboard = () => {
 
           {/* Badges */}
           <div className="relative bg-card rounded-xl border border-border p-5">
-            {!isVerified && (
-              <div className="absolute inset-0 backdrop-blur-sm bg-background/60 rounded-xl flex items-center justify-center z-10">
-                <div className="text-center px-4">
-                  <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-sm font-medium text-foreground mb-2">
-                    Link your LeetCode account to unlock
-                  </p>
-                  <Button
-                    onClick={() => window.location.href = '/settings'}
-                    size="sm"
-                    variant="outline"
-                  >
-                    Go to Settings
-                  </Button>
-                </div>
-              </div>
-            )}
+            <LockedOverlay isVisible={!isVerified} />
             <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {(isVerified ? mockBadges : []).map((badge) => (
