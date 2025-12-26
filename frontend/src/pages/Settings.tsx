@@ -71,7 +71,9 @@ const Settings = () => {
   // Public profile toggle - use real data from Firestore
   const [isPublic, setIsPublic] = useState(userProfile?.publicProfile ?? false);
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
-  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState((userProfile as any)?.leetcodeProfilePublic ?? false);
+  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(
+    userProfile?.leetcodeProfilePublic ?? false
+  );
   const [isTogglingLeetcodePublic, setIsTogglingLeetcodePublic] = useState(false);
 
   // LeetCode state
@@ -89,7 +91,7 @@ const Settings = () => {
       setProgram(userProfile.program || mockUserData.program);
       setGraduationYear(userProfile.graduationYear?.toString() || mockUserData.graduationYear);
       setIsPublic(userProfile.publicProfile ?? false);
-      setLeetcodeProfilePublic((userProfile as any).leetcodeProfilePublic ?? false);
+      setLeetcodeProfilePublic(userProfile.leetcodeProfilePublic ?? false);
     }
   }, [userProfile]);
 
