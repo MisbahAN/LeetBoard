@@ -49,6 +49,7 @@ const mockUserData = {
   leetcodeVerified: true,
   displayName: "Alex Chen",
   avatarUrl: null,
+  leetcodeProfilePublic: true,
 };
 
 const Settings = () => {
@@ -66,6 +67,8 @@ const Settings = () => {
   // Public profile toggle
   const [isPublic, setIsPublic] = useState(mockUserData.isPublic);
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
+  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(mockUserData.leetcodeProfilePublic || false);
+  const [isTogglingLeetcodePublic, setIsTogglingLeetcodePublic] = useState(false);
 
   // LeetCode state
   const [isUnlinking, setIsUnlinking] = useState(false);
@@ -104,6 +107,21 @@ const Settings = () => {
       description: checked
         ? "You will appear on the public leaderboard."
         : "You will not appear on the public leaderboard.",
+    });
+  };
+
+  const handleToggleLeetcodePublic = async (checked: boolean) => {
+    setIsTogglingLeetcodePublic(true);
+    // Simulate API call
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    setLeetcodeProfilePublic(checked);
+    setIsTogglingLeetcodePublic(false);
+
+    toast({
+      title: checked ? "LeetCode data is now public" : "LeetCode data is now private",
+      description: checked
+        ? "Your LeetCode stats are visible to other users."
+        : "Your LeetCode stats are hidden from other users.",
     });
   };
 
@@ -249,7 +267,7 @@ const Settings = () => {
         {/* Public Profile Section */}
         <section className="bg-card rounded-xl border border-border p-6">
           <h2 className="text-lg font-semibold mb-4">Public Profile</h2>
-          
+
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <Label htmlFor="publicToggle" className="text-base cursor-pointer">
@@ -264,6 +282,28 @@ const Settings = () => {
               checked={isPublic}
               onCheckedChange={handleTogglePublic}
               disabled={isTogglingPublic}
+            />
+          </div>
+        </section>
+
+        {/* LeetCode Data Visibility Section */}
+        <section className="bg-card rounded-xl border border-border p-6">
+          <h2 className="text-lg font-semibold mb-4">LeetCode Data Visibility</h2>
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <Label htmlFor="leetcodePublicToggle" className="text-base cursor-pointer">
+                Share my LeetCode stats publicly
+              </Label>
+              <p className="text-sm text-muted-foreground">
+                If off, your LeetCode data will not be visible to other users.
+              </p>
+            </div>
+            <Switch
+              id="leetcodePublicToggle"
+              checked={leetcodeProfilePublic}
+              onCheckedChange={handleToggleLeetcodePublic}
+              disabled={isTogglingLeetcodePublic}
             />
           </div>
         </section>
