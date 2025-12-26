@@ -182,8 +182,13 @@ const Settings = () => {
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-8">
         {/* Profile Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">Profile</h2>
-          
+          <div className="space-y-1 mb-6">
+            <h2 className="text-lg font-semibold">Profile</h2>
+            <p className="text-xs text-muted-foreground">
+              Update your personal information
+            </p>
+          </div>
+
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -267,8 +272,13 @@ const Settings = () => {
 
         {/* University Verification Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">University Verification</h2>
-          
+          <div className="space-y-1 mb-6">
+            <h2 className="text-lg font-semibold">University Verification</h2>
+            <p className="text-xs text-muted-foreground">
+              Your verified university email
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label>Verified email</Label>
             <div className="flex items-center gap-3">
@@ -361,8 +371,13 @@ const Settings = () => {
 
         {/* LeetCode Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">LeetCode</h2>
-          
+          <div className="space-y-1 mb-6">
+            <h2 className="text-lg font-semibold">LeetCode</h2>
+            <p className="text-xs text-muted-foreground">
+              Manage your linked LeetCode account
+            </p>
+          </div>
+
           {mockUserData.leetcodeVerified ? (
             <div className="space-y-4">
               <div className="space-y-2">
@@ -411,8 +426,8 @@ const Settings = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-muted-foreground">
-                No LeetCode account linked.
+              <p className="text-sm text-muted-foreground">
+                No LeetCode account linked. Link your account to unlock your dashboard.
               </p>
               <Button onClick={() => navigate("/verify-leetcode")}>
                 Link LeetCode
@@ -423,14 +438,15 @@ const Settings = () => {
 
         {/* Danger Zone */}
         <section className="bg-card rounded-xl border border-destructive/30 p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-5 h-5 text-destructive" />
-            <h2 className="text-lg font-semibold text-destructive">Danger Zone</h2>
+          <div className="space-y-1 mb-6">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+              <h2 className="text-lg font-semibold text-destructive">Danger Zone</h2>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Permanently delete your account and all associated data.
+            </p>
           </div>
-          
-          <p className="text-sm text-muted-foreground mb-4">
-            Permanently delete your account and all associated data.
-          </p>
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
