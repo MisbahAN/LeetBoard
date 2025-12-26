@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, ExternalLink, Loader2, AlertTriangle } from "lucide-react";
+import { Lock, ExternalLink, Loader2, AlertTriangle, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -286,47 +286,76 @@ const Settings = () => {
           </div>
         </section>
 
-        {/* Public Profile Section */}
+        {/* Privacy Settings Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">Public Profile</h2>
+          <h2 className="text-lg font-semibold mb-4">Privacy Settings</h2>
 
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label htmlFor="publicToggle" className="text-base cursor-pointer">
-                Show me on the public landing leaderboard
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                If off, your profile will not appear on the public landing leaderboard.
-              </p>
+          <div className="space-y-4 p-4 bg-card/50 rounded-lg border border-border">
+            {/* Profile Visibility Toggle */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1 flex-1">
+                <div className="flex items-center gap-2">
+                  {isPublic ? (
+                    <Globe className="w-4 h-4 text-primary" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                  )}
+                  <Label htmlFor="publicToggle" className="text-sm font-medium cursor-pointer">
+                    Profile visibility
+                  </Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {isPublic ? (
+                    <>
+                      <span className="text-primary font-medium">Public:</span> Your profile appears on the public leaderboard
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-muted-foreground font-medium">Private:</span> Hidden from public leaderboard
+                    </>
+                  )}
+                </p>
+              </div>
+              <Switch
+                id="publicToggle"
+                checked={isPublic}
+                onCheckedChange={handleTogglePublic}
+                disabled={isTogglingPublic}
+              />
             </div>
-            <Switch
-              id="publicToggle"
-              checked={isPublic}
-              onCheckedChange={handleTogglePublic}
-              disabled={isTogglingPublic}
-            />
-          </div>
-        </section>
 
-        {/* LeetCode Data Visibility Section */}
-        <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">LeetCode Data Visibility</h2>
-
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label htmlFor="leetcodePublicToggle" className="text-base cursor-pointer">
-                Share my LeetCode profile publicly
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                If off, your LeetCode profile will be hidden from other users.
-              </p>
+            {/* LeetCode Visibility Toggle */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1 flex-1">
+                <div className="flex items-center gap-2">
+                  {leetcodeProfilePublic ? (
+                    <Globe className="w-4 h-4 text-primary" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                  )}
+                  <Label htmlFor="leetcodePublicToggle" className="text-sm font-medium cursor-pointer">
+                    LeetCode visibility
+                  </Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {leetcodeProfilePublic ? (
+                    <>
+                      <span className="text-primary font-medium">Public:</span> Your LeetCode profile is visible to others
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-muted-foreground font-medium">Private:</span> Your LeetCode profile is hidden from others
+                    </>
+                  )}
+                </p>
+              </div>
+              <Switch
+                id="leetcodePublicToggle"
+                checked={leetcodeProfilePublic}
+                onCheckedChange={handleToggleLeetcodePublic}
+                disabled={isTogglingLeetcodePublic}
+              />
             </div>
-            <Switch
-              id="leetcodePublicToggle"
-              checked={leetcodeProfilePublic}
-              onCheckedChange={handleToggleLeetcodePublic}
-              disabled={isTogglingLeetcodePublic}
-            />
           </div>
         </section>
 
