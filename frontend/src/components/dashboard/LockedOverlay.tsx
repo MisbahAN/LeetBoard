@@ -5,11 +5,13 @@ import { Button } from "@/components/ui/button";
 interface LockedOverlayProps {
   isVisible: boolean;
   message?: string;
+  rounded?: boolean;
 }
 
 export const LockedOverlay = ({
   isVisible,
   message = "Link your LeetCode account to unlock",
+  rounded = true,
 }: LockedOverlayProps) => {
   const navigate = useNavigate();
 
@@ -17,7 +19,7 @@ export const LockedOverlay = ({
 
   return (
     <div
-      className="absolute inset-0 backdrop-blur-sm bg-background/60 rounded-xl flex items-center justify-center z-10"
+      className={`absolute inset-0 backdrop-blur-sm bg-background/60 flex items-center justify-center z-10 ${rounded ? "rounded-xl" : ""}`}
       role="status"
       aria-label={message}
     >
