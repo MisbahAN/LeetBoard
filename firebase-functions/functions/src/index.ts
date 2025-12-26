@@ -1,5 +1,6 @@
 import {setGlobalOptions} from "firebase-functions";
 import {HttpsError, onCall} from "firebase-functions/v2/https";
+import {onSchedule} from "firebase-functions/v2/scheduler";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import {getFirestore, FieldValue} from "firebase-admin/firestore";
@@ -170,6 +171,35 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       );
     }
 
+    // Rate limiting: Check if user has exceeded 5 refreshes per hour
+    const now = new Date();
+    const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+    const refreshMetaRef = db.collection("refreshMeta").doc(linkedUsername);
+    const refreshMetaSnap = await refreshMetaRef.get();
+
+    if (refreshMetaSnap.exists) {
+      const refreshData = refreshMetaSnap.data();
+      const timestamps = refreshData?.refreshTimestamps || [];
+
+      // Filter timestamps to only include those within the last hour
+      const recentRefreshes = timestamps.filter((ts: admin.firestore.Timestamp) => {
+        const tsDate = ts.toDate();
+        return tsDate > oneHourAgo;
+      });
+
+      if (recentRefreshes.length >= 5) {
+        // Calculate when the next refresh will be available
+        const oldestRefresh = recentRefreshes[0].toDate();
+        const nextAvailable = new Date(oldestRefresh.getTime() + 60 * 60 * 1000);
+        const minutesLeft = Math.ceil((nextAvailable.getTime() - now.getTime()) / 60000);
+
+        throw new HttpsError(
+          "resource-exhausted",
+          `Rate limit reached. Try again in ${minutesLeft} minute${minutesLeft !== 1 ? "s" : ""}.`
+        );
+      }
+    }
+
     assertApiConfig();
 
     logger.info("Starting Render ingestion", {
@@ -193,7 +223,6 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
     const longestStreak = computeLongestStreak(parsedCalendar);
-    const now = new Date();
 
     const leaderboardDoc = {
       uid: authUid,
@@ -242,7 +271,10 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       username: linkedUsername,
       year: targetYear,
       activeYears: calendar.activeYears ?? [],
-      streak: computedCurrentStreak,
+      streak: {
+        currentStreak: computedCurrentStreak,
+        longestStreak: longestStreak,
+      },
       totalActiveDays: calendar.totalActiveDays ?? 0,
       dccBadges: calendar.dccBadges ?? [],
       submissionCalendar: parsedCalendar,
@@ -259,13 +291,6 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       lastSyncedAt: now,
     };
 
-    const refreshMetaDoc = {
-      uid: authUid,
-      username: linkedUsername,
-      lastManualRefreshAt: now,
-      updatedByUid: authUid,
-    };
-
     const batch = db.batch();
     batch.set(db.collection("userProfiles").doc(linkedUsername), userProfileDoc);
     batch.set(
@@ -274,9 +299,17 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     );
     batch.set(db.collection("userBadges").doc(linkedUsername), badgesDoc);
     batch.set(db.collection("leaderboards").doc(linkedUsername), leaderboardDoc);
+
+    // Update refreshMeta with new timestamp in the array
     batch.set(
       db.collection("refreshMeta").doc(linkedUsername),
-      refreshMetaDoc,
+      {
+        uid: authUid,
+        username: linkedUsername,
+        lastManualRefreshAt: FieldValue.serverTimestamp(),
+        refreshTimestamps: FieldValue.arrayUnion(admin.firestore.Timestamp.now()),
+        updatedByUid: authUid,
+      },
       {merge: true}
     );
 
@@ -1092,7 +1125,10 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       username: leetcodeUsername,
       year: currentYear,
       activeYears: calendar.activeYears ?? [],
-      streak: computedCurrentStreak,
+      streak: {
+        currentStreak: computedCurrentStreak,
+        longestStreak: longestStreak,
+      },
       totalActiveDays: calendar.totalActiveDays ?? 0,
       dccBadges: calendar.dccBadges ?? [],
       submissionCalendar: parsedCalendar,
@@ -1148,6 +1184,243 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       verified: true,
       username: leetcodeUsername,
       lastSyncedAt: syncedAt.toISOString(),
+    };
+  }
+);
+
+/**
+ * Scheduled function: Syncs all verified users' LeetCode profiles every hour
+ * Runs at the top of every hour (e.g., 1:00, 2:00, 3:00, etc.)
+ */
+export const scheduledSyncAllUsers = onSchedule(
+  {
+    schedule: "0 * * * *", // Run at minute 0 of every hour
+    timeZone: "UTC",
+    region: "us-central1",
+    timeoutSeconds: 540, // 9 minutes max (Cloud Scheduler has 10min limit)
+    secrets: ["LEETBOARD_API_KEY"],
+  },
+  async (event) => {
+    logger.info("Starting scheduled sync for all verified users");
+
+    assertApiConfig();
+
+    // Get all users who have verified LeetCode accounts
+    const usersSnapshot = await db
+      .collection("users")
+      .where("leetcodeVerified", "==", true)
+      .get();
+
+    if (usersSnapshot.empty) {
+      logger.info("No verified users found to sync");
+      return;
+    }
+
+    logger.info(`Found ${usersSnapshot.size} verified users to sync`);
+
+    const currentYear = new Date().getUTCFullYear();
+    const syncPromises: Array<Promise<void>> = [];
+
+    for (const userDoc of usersSnapshot.docs) {
+      const userData = userDoc.data() as UsersDoc;
+      const username = userData.leetcodeUsername;
+
+      if (!username) {
+        logger.warn("User has leetcodeVerified=true but no username", {
+          uid: userDoc.id,
+        });
+        continue;
+      }
+
+      // Create a promise for each user sync (but don't rate limit - this is auto-sync)
+      syncPromises.push(
+        syncUserProfile(userDoc.id, username, currentYear)
+          .catch((error) => {
+            logger.error("Failed to sync user profile", {
+              uid: userDoc.id,
+              username,
+              error: error.message,
+            });
+          })
+      );
+    }
+
+    // Execute all syncs in parallel
+    await Promise.all(syncPromises);
+
+    logger.info(`Scheduled sync complete. Synced ${syncPromises.length} users`);
+  }
+);
+
+/**
+ * Helper function to sync a single user's profile
+ * Used by both manual refresh and scheduled sync
+ */
+async function syncUserProfile(
+  uid: string,
+  username: string,
+  year: number
+): Promise<void> {
+  logger.info("Syncing user profile", {uid, username, year});
+
+  const [summary, stats, calendar, badges] = await Promise.all([
+    fetchFromRender<RenderProfileSummary>(`${username}`),
+    fetchFromRender<RenderProfileStats>(`${username}/profile`),
+    fetchFromRender<RenderCalendarResponse>(`${username}/calendar?year=${year}`),
+    fetchFromRender<RenderBadgesResponse>(`${username}/badges`),
+  ]);
+
+  const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+  const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+  const computedCurrentStreak = typeof calendar.streak === "number"
+    ? calendar.streak
+    : computeCurrentStreak(parsedCalendar);
+  const longestStreak = computeLongestStreak(parsedCalendar);
+  const now = new Date();
+
+  // Get user data for leaderboard fields
+  const userDocRef = db.collection("users").doc(uid);
+  const userSnap = await userDocRef.get();
+  const userData = (userSnap.exists ? userSnap.data() : {}) as UsersDoc;
+
+  const leaderboardDoc = {
+    uid,
+    username,
+    displayName: summary.name ?? summary.username ?? username,
+    avatar: summary.avatar ?? null,
+    totalSolved: stats.totalSolved ?? 0,
+    solvedLast30,
+    currentStreak: computedCurrentStreak,
+    longestStreak,
+    graduationYear: userData.graduationYear ?? null,
+    program: userData.program ?? null,
+    lastUpdatedAt: now,
+  };
+
+  const userProfileDoc = {
+    uid,
+    username,
+    name: summary.name ?? null,
+    avatar: summary.avatar ?? null,
+    ranking: stats.ranking ?? summary.ranking ?? null,
+    reputation: stats.reputation ?? summary.reputation ?? null,
+    country: summary.country ?? null,
+    company: summary.company ?? null,
+    school: summary.school ?? null,
+    about: summary.about ?? null,
+    links: {
+      gitHub: summary.gitHub ?? null,
+      twitter: summary.twitter ?? null,
+      linkedIN: summary.linkedIN ?? null,
+      website: summary.website ?? [],
+    },
+    totalSolved: stats.totalSolved ?? 0,
+    easySolved: stats.easySolved ?? 0,
+    mediumSolved: stats.mediumSolved ?? 0,
+    hardSolved: stats.hardSolved ?? 0,
+    totalQuestions: stats.totalQuestions ?? 0,
+    submissionStats: stats.totalSubmissions ?? [],
+    recentSubmissions: stats.recentSubmissions ?? [],
+    lastSyncedAt: now,
+    source: "render",
+  };
+
+  const userCalendarDoc = {
+    uid,
+    username,
+    year,
+    activeYears: calendar.activeYears ?? [],
+    streak: {
+      currentStreak: computedCurrentStreak,
+      longestStreak: longestStreak,
+    },
+    totalActiveDays: calendar.totalActiveDays ?? 0,
+    dccBadges: calendar.dccBadges ?? [],
+    submissionCalendar: parsedCalendar,
+    lastSyncedAt: now,
+  };
+
+  const badgesDoc = {
+    uid,
+    username,
+    badgesCount: badges.badgesCount ?? 0,
+    badges: badges.badges ?? [],
+    upcomingBadges: badges.upcomingBadges ?? [],
+    activeBadge: badges.activeBadge ?? null,
+    lastSyncedAt: now,
+  };
+
+  const batch = db.batch();
+  batch.set(db.collection("userProfiles").doc(username), userProfileDoc);
+  batch.set(
+    db.collection("userCalendars").doc(`${username}_${year}`),
+    userCalendarDoc
+  );
+  batch.set(db.collection("userBadges").doc(username), badgesDoc);
+  batch.set(db.collection("leaderboards").doc(username), leaderboardDoc);
+
+  // Update refreshMeta with last auto-sync timestamp (but don't add to refreshTimestamps array)
+  batch.set(
+    db.collection("refreshMeta").doc(username),
+    {
+      uid,
+      username,
+      lastAutoSyncAt: FieldValue.serverTimestamp(),
+    },
+    {merge: true}
+  );
+
+  await batch.commit();
+
+  logger.info("User profile sync complete", {uid, username, year});
+}
+
+/**
+ * Get dashboard data for the authenticated user
+ * Returns profile, calendar, and badges data
+ */
+export const getDashboardData = onCall<{year?: number}>(
+  {
+    region: "us-central1",
+    timeoutSeconds: 10,
+  },
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    // Get user's LeetCode username
+    const userDoc = await db.collection("users").doc(authUid).get();
+    if (!userDoc.exists) {
+      throw new HttpsError("not-found", "User profile not found.");
+    }
+
+    const userData = userDoc.data() as UsersDoc;
+    const username = userData.leetcodeUsername;
+
+    if (!username) {
+      // User hasn't linked LeetCode yet - return empty data
+      return {
+        profile: null,
+        calendar: null,
+        badges: null,
+      };
+    }
+
+    const year = request.data?.year || new Date().getUTCFullYear();
+
+    // Fetch all data in parallel
+    const [profileSnap, calendarSnap, badgesSnap] = await Promise.all([
+      db.collection("userProfiles").doc(username).get(),
+      db.collection("userCalendars").doc(`${username}_${year}`).get(),
+      db.collection("userBadges").doc(username).get(),
+    ]);
+
+    return {
+      profile: profileSnap.exists ? profileSnap.data() : null,
+      calendar: calendarSnap.exists ? calendarSnap.data() : null,
+      badges: badgesSnap.exists ? badgesSnap.data() : null,
     };
   }
 );
