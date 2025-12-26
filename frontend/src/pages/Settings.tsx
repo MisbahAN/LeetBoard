@@ -321,7 +321,7 @@ const Settings = () => {
             <Label>Verified email</Label>
             <div className="flex items-center gap-3">
               <div className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-muted-foreground">
-                {mockUserData.universityEmail}
+                {userProfile?.universityEmail || "Not verified"}
               </div>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1.5 rounded-full">
                 <Lock className="w-3 h-3" />
