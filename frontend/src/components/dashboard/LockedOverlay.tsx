@@ -22,11 +22,15 @@ export const LockedOverlay = ({
       aria-label={message}
     >
       <div className="text-center px-4">
-        <Lock className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-        <p className="text-sm font-medium text-foreground mb-2">
+        <Lock className="w-8 h-8 text-primary mx-auto mb-3" />
+        <p className="text-sm font-medium text-primary mb-2">
           {message}
         </p>
-        <Button onClick={() => navigate("/settings")} size="sm" variant="outline">
+        <Button
+          onClick={() => navigate("/settings")}
+          size="sm"
+          className="bg-primary text-primary-foreground hover:bg-primary/90"
+        >
           Go to Settings
         </Button>
       </div>
