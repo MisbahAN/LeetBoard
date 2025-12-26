@@ -1169,3 +1169,81 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     };
   }
 );
+
+interface UpdateUserSettingsRequest {
+  publicProfile?: boolean;
+  leetcodeProfilePublic?: boolean;
+}
+
+/**
+ * Update user visibility settings (can be changed anytime after onboarding)
+ */
+export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
+  { region: "us-central1", timeoutSeconds: 30 },
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    // Extract settings (at least one must be provided)
+    const { publicProfile, leetcodeProfilePublic } = request.data;
+
+    if (publicProfile === undefined && leetcodeProfilePublic === undefined) {
+      throw new HttpsError(
+        "invalid-argument",
+        "At least one setting must be provided."
+      );
+    }
+
+    // Build update object with only provided fields
+    const updates: Record<string, unknown> = {
+      updatedAt: FieldValue.serverTimestamp(),
+    };
+
+    if (publicProfile !== undefined) {
+      if (typeof publicProfile !== "boolean") {
+        throw new HttpsError("invalid-argument", "publicProfile must be a boolean.");
+      }
+      updates.publicProfile = publicProfile;
+    }
+
+    if (leetcodeProfilePublic !== undefined) {
+      if (typeof leetcodeProfilePublic !== "boolean") {
+        throw new HttpsError("invalid-argument", "leetcodeProfilePublic must be a boolean.");
+      }
+      updates.leetcodeProfilePublic = leetcodeProfilePublic;
+    }
+
+    // Update user document
+    await db.collection("users").doc(authUid).update(updates);
+
+    // If publicProfile changed, also update leaderboards collection
+    if (publicProfile !== undefined) {
+      const userDoc = await db.collection("users").doc(authUid).get();
+      const userData = userDoc.data();
+
+      if (userData?.leetcodeUsername) {
+        await db
+          .collection("leaderboards")
+          .doc(userData.leetcodeUsername)
+          .update({
+            publicProfile,
+            lastUpdatedAt: FieldValue.serverTimestamp(),
+          });
+      }
+    }
+
+    logger.info("User settings updated", {
+      uid: authUid,
+      publicProfile,
+      leetcodeProfilePublic,
+    });
+
+    return {
+      success: true,
+      publicProfile,
+      leetcodeProfilePublic,
+    };
+  }
+);
