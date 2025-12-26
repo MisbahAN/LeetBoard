@@ -142,12 +142,10 @@ const formatTimestamp = (date: Date) => {
 
 const Dashboard = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [tempVerified, setTempVerified] = useState(true); // Temp toggle for testing
-  const [useSingleOverlay, setUseSingleOverlay] = useState(false); // Toggle between single/multiple overlays
 
   const user = mockUser;
   const profile = mockUserProfile;
-  const isVerified = tempVerified; // Use temp state instead of mockUser.leetcodeVerified
+  const isVerified = mockUser.leetcodeVerified; // Check if LeetCode is linked
   const currentYear = new Date().getFullYear();
 
   const handleRefresh = async () => {
@@ -195,42 +193,37 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Right side buttons */}
-          <div className="flex items-center gap-2">
-            {/* Temp Toggle Button for Testing Locked State */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setTempVerified(!tempVerified)}
-              className="text-xs"
-            >
-              {tempVerified ? "Test Locked" : "Test Unlocked"}
-            </Button>
-
-            {/* Temp Toggle Button for Testing Overlay Style */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setUseSingleOverlay(!useSingleOverlay)}
-              className="text-xs"
-            >
-              Overall Blur
-            </Button>
-          </div>
+          {/* Refresh - only show when verified */}
+          {isVerified && (
+            <div className="text-right">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+              >
+                <RefreshCw
+                  className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
+                />
+              </Button>
+              <p className="text-xs text-muted-foreground mt-1">
+                {formatTimeAgo(profile.lastSyncedAt)}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6">
         <div className="space-y-6 relative">
-          {/* Single Overlay - covers everything */}
-          {useSingleOverlay && !isVerified && <LockedOverlay isVisible={true} rounded={false} />}
+          {/* Single Overlay - covers everything when not verified */}
+          {!isVerified && <LockedOverlay isVisible={true} rounded={false} />}
 
           {/* Stats Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Solved Card */}
             <div className="relative bg-card rounded-xl border border-border p-5">
-              {!useSingleOverlay && <LockedOverlay isVisible={!isVerified} />}
               <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
               <div className="flex items-end justify-between">
                 <span className="text-4xl font-bold">{profile.totalSolved}</span>
@@ -250,7 +243,6 @@ const Dashboard = () => {
 
             {/* Streaks Card */}
             <div className="relative bg-card rounded-xl border border-border p-5">
-              {!useSingleOverlay && <LockedOverlay isVisible={!isVerified} />}
               <h2 className="text-sm text-muted-foreground mb-3">streaks</h2>
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex items-center gap-3">
@@ -277,7 +269,6 @@ const Dashboard = () => {
 
           {/* Activity Heatmap */}
           <div className="relative">
-            {!useSingleOverlay && <LockedOverlay isVisible={!isVerified} />}
             <SubmissionHeatmap
               submissionCalendar={mockCalendar}
               year={currentYear}
@@ -290,7 +281,6 @@ const Dashboard = () => {
 
           {/* Recent Submissions */}
           <div className="relative bg-card rounded-xl border border-border p-5">
-            {!useSingleOverlay && <LockedOverlay isVisible={!isVerified} />}
             <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
             <div className="space-y-3">
               {mockRecentSubmissions.map((submission) => (
@@ -325,7 +315,6 @@ const Dashboard = () => {
 
           {/* Badges */}
           <div className="relative bg-card rounded-xl border border-border p-5">
-            {!useSingleOverlay && <LockedOverlay isVisible={!isVerified} />}
             <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {mockBadges.map((badge) => (
