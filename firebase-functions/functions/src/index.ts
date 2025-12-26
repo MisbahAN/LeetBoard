@@ -746,6 +746,18 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
     // Save profile info and mark onboarding as complete
     const fullName = `${firstName.trim()} ${lastName.trim()}`;
 
+    // Log what we're about to save for debugging
+    logger.info("Saving profile info with visibility settings", {
+      uid: authUid,
+      fullName,
+      publicProfile,
+      leetcodeProfilePublic,
+      receivedData: {
+        publicProfile: request.data.publicProfile,
+        leetcodeProfilePublic: request.data.leetcodeProfilePublic,
+      },
+    });
+
     await db.collection("users").doc(authUid).update({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
@@ -759,11 +771,14 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       updatedAt: FieldValue.serverTimestamp(),
     });
 
-    logger.info("Profile info saved", {
+    // Verify the save by reading back
+    const savedDoc = await db.collection("users").doc(authUid).get();
+    const savedData = savedDoc.data();
+    logger.info("Profile info saved - verification check", {
       uid: authUid,
       fullName,
-      publicProfile,
-      leetcodeProfilePublic
+      savedPublicProfile: savedData?.publicProfile,
+      savedLeetcodeProfilePublic: savedData?.leetcodeProfilePublic,
     });
 
     return {
