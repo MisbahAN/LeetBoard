@@ -142,10 +142,11 @@ const formatTimestamp = (date: Date) => {
 
 const Dashboard = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [tempVerified, setTempVerified] = useState(true); // Temp toggle for testing
 
   const user = mockUser;
   const profile = mockUserProfile;
-  const isVerified = user.leetcodeVerified;
+  const isVerified = tempVerified; // Use temp state instead of mockUser.leetcodeVerified
   const currentYear = new Date().getFullYear();
 
   const handleRefresh = async () => {
@@ -193,24 +194,37 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Refresh - only show when verified */}
-          {isVerified && (
-            <div className="text-right">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-              >
-                <RefreshCw
-                  className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
-                />
-              </Button>
-              <p className="text-xs text-muted-foreground mt-1">
-                {formatTimeAgo(profile.lastSyncedAt)}
-              </p>
-            </div>
-          )}
+          {/* Right side buttons */}
+          <div className="flex items-center gap-2">
+            {/* Temp Toggle Button for Testing */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setTempVerified(!tempVerified)}
+              className="text-xs"
+            >
+              {tempVerified ? "Test Locked" : "Test Unlocked"}
+            </Button>
+
+            {/* Refresh - only show when verified */}
+            {isVerified && (
+              <div className="text-right">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={handleRefresh}
+                  disabled={isRefreshing}
+                >
+                  <RefreshCw
+                    className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
+                  />
+                </Button>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {formatTimeAgo(profile.lastSyncedAt)}
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
