@@ -55,6 +55,8 @@ interface SaveProfileInfoRequest {
   degreeLevel: string;
   program: string;
   graduationYear: number;
+  publicProfile?: boolean;
+  leetcodeProfilePublic?: boolean;
 }
 
 interface RenderProfileSummary {
@@ -718,6 +720,15 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       throw new HttpsError("invalid-argument", "Graduation year must be a valid year.");
     }
 
+    // Extract optional visibility settings (default to false for privacy)
+    const publicProfile = typeof request.data.publicProfile === "boolean"
+      ? request.data.publicProfile
+      : false;
+
+    const leetcodeProfilePublic = typeof request.data.leetcodeProfilePublic === "boolean"
+      ? request.data.leetcodeProfilePublic
+      : false;
+
     // Verify user has completed email verification
     const userDoc = await db.collection("users").doc(authUid).get();
     if (!userDoc.exists) {
@@ -742,11 +753,18 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       degreeLevel,
       program: program.trim(),
       graduationYear,
+      publicProfile,
+      leetcodeProfilePublic,
       onboardingComplete: true,
       updatedAt: FieldValue.serverTimestamp(),
     });
 
-    logger.info("Profile info saved", { uid: authUid, fullName });
+    logger.info("Profile info saved", {
+      uid: authUid,
+      fullName,
+      publicProfile,
+      leetcodeProfilePublic
+    });
 
     return {
       success: true,
