@@ -298,9 +298,9 @@ const Settings = () => {
 
         {/* Privacy Settings Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">Privacy Settings</h2>
+          <h2 className="text-lg font-semibold mb-6">Privacy Settings</h2>
 
-          <div className="space-y-4 p-4 bg-card/50 rounded-lg border border-border">
+          <div className="space-y-6">
             {/* Profile Visibility Toggle */}
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1 flex-1">
@@ -333,6 +333,9 @@ const Settings = () => {
                 disabled={isTogglingPublic}
               />
             </div>
+
+            {/* Divider */}
+            <div className="border-t border-border" />
 
             {/* LeetCode Visibility Toggle */}
             <div className="flex items-start justify-between gap-4">
