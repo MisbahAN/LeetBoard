@@ -130,10 +130,10 @@ const Settings = () => {
       setLeetcodeProfilePublic(checked);
 
       toast({
-        title: checked ? "LeetCode data is now public" : "LeetCode data is now private",
+        title: checked ? "LeetCode profile is now public" : "LeetCode profile is now private",
         description: checked
-          ? "Your LeetCode stats are visible to other users."
-          : "Your LeetCode stats are hidden from other users.",
+          ? "Your LeetCode profile is visible to other users."
+          : "Your LeetCode profile is hidden from other users.",
       });
     } catch (error) {
       console.error("Error updating LeetCode visibility setting:", error);
@@ -315,10 +315,10 @@ const Settings = () => {
           <div className="flex items-center justify-between">
             <div className="space-y-1">
               <Label htmlFor="leetcodePublicToggle" className="text-base cursor-pointer">
-                Share my LeetCode stats publicly
+                Share my LeetCode profile publicly
               </Label>
               <p className="text-sm text-muted-foreground">
-                If off, your LeetCode data will not be visible to other users.
+                If off, your LeetCode profile will be hidden from other users.
               </p>
             </div>
             <Switch

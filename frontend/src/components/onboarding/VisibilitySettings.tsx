@@ -75,11 +75,11 @@ const VisibilitySettings = ({
           <p className="text-xs text-muted-foreground">
             {leetcodeProfilePublic ? (
               <>
-                <span className="text-primary font-medium">Public:</span> Your LeetCode stats are visible to others
+                <span className="text-primary font-medium">Public:</span> Your LeetCode profile is visible to others
               </>
             ) : (
               <>
-                <span className="text-muted-foreground font-medium">Private:</span> LeetCode data hidden from others
+                <span className="text-muted-foreground font-medium">Private:</span> Your LeetCode profile is hidden from others
               </>
             )}
           </p>
