@@ -63,9 +63,17 @@ This collection exists independently of LeetCode data.
 - `leetcodeVerified` - Boolean, is LeetCode verified?
 
 **Settings:**
-- `publicProfile` - Boolean, show on public leaderboard?
+- `publicProfile` - Boolean, show on public leaderboard? (default: false)
+- `leetcodeProfilePublic` - Boolean, show LeetCode data publicly? (default: false)
 
 **No LeetCode stats live in this collection.**
+
+**Security notes for visibility fields:**
+- `publicProfile` and `leetcodeProfilePublic` are protected fields
+- Only Cloud Functions can write these during onboarding and settings updates
+- Frontend cannot bypass these via direct Firestore writes
+- Defaults to false (privacy-first) - users must explicitly opt-in
+- Controls access to leaderboard display and public LeetCode data sharing
 
 ---
 
