@@ -41,6 +41,28 @@ service cloud.firestore {
       allow write: if false; // Only Cloud Functions
     }
 
+    // Refresh metadata, user profiles, calendars, badges, leaderboards
+    // Read/write ONLY by Cloud Functions (frontend calls functions, not Firestore directly)
+    match /refreshMeta/{username} {
+      allow read, write: if false;  // Only Cloud Functions
+    }
+
+    match /userProfiles/{username} {
+      allow read, write: if false;  // Only Cloud Functions
+    }
+
+    match /userCalendars/{calendarId} {
+      allow read, write: if false;  // Only Cloud Functions
+    }
+
+    match /userBadges/{username} {
+      allow read, write: if false;  // Only Cloud Functions
+    }
+
+    match /leaderboards/{username} {
+      allow read, write: if false;  // Only Cloud Functions
+    }
+
     // Default deny all other collections
     match /{document=**} {
       allow read, write: if false;

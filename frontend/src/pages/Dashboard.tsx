@@ -1,122 +1,58 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { RefreshCw, ExternalLink, Flame, Trophy, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SubmissionHeatmap from "@/components/dashboard/SubmissionHeatmap";
 import AppLayout from "@/components/layout/AppLayout";
+import { useAuth } from "@/contexts/AuthContext";
+import { functions } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import { convertCalendarData } from "@/lib/calendarUtils";
 import { LockedOverlay } from "@/components/dashboard/LockedOverlay";
 
-// Mock data - would come from Firestore users collection
-const mockUser = {
-  displayName: "Alex Chen",
-  firstName: "Alex",
-  lastName: "Chen",
-  leetcodeAvatar: null,
-  googleAvatar: null,
-  university: "University of Waterloo",
-  leetcodeVerified: true, // Toggle this to test verified/unverified states
-  leetcodeUsername: null,
-};
+// Types for Firestore data
+type FirestoreTimestamp =
+  | { seconds: number; nanoseconds: number }
+  | { _seconds: number; _nanoseconds: number };
 
-// Mock data - would come from Firestore userProfiles collection (only if verified)
-const mockUserProfile = {
-  leetcodeUsername: "alexchen",
-  totalSolved: 347,
-  easySolved: 142,
-  mediumSolved: 165,
-  hardSolved: 40,
-  currentStreak: 23,
-  longestStreak: 67,
-  lastSyncedAt: new Date(Date.now() - 1000 * 60 * 35),
-};
+interface UserProfile {
+  username: string;
+  totalSolved: number;
+  easySolved: number;
+  mediumSolved: number;
+  hardSolved: number;
+  ranking: number;
+  reputation: number;
+  activeBadgeId?: string;
+  recentSubmissions?: Array<{
+    title: string;
+    titleSlug: string;
+    timestamp: string;
+  }>;
+  lastSyncedAt?: FirestoreTimestamp;
+}
 
-// Mock submission calendar - would come from Firestore userCalendars collection
-const generateMockCalendar = (): Record<string, number> => {
-  const calendar: Record<string, number> = {};
-  const today = new Date();
-  const currentYear = today.getFullYear();
-  
-  for (let i = 0; i < 365; i++) {
-    const date = new Date(currentYear, 0, 1);
-    date.setDate(date.getDate() + i);
-    
-    if (date > today) break;
-    
-    // Random submissions with patterns
-    const dayOfWeek = date.getDay();
-    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-    const chance = isWeekend ? 0.4 : 0.7;
-    
-    if (Math.random() < chance) {
-      const dateStr = date.toISOString().split("T")[0];
-      calendar[dateStr] = Math.floor(Math.random() * 8) + 1;
-    }
-  }
-  
-  return calendar;
-};
+interface UserCalendar {
+  username: string;
+  year: number;
+  submissionCalendar: Record<string, number>;
+  streak: {
+    currentStreak: number;
+    longestStreak: number;
+  };
+  lastSyncedAt?: FirestoreTimestamp;
+}
 
-const mockCalendar = generateMockCalendar();
-
-// Mock recent submissions from userProfiles
-const mockRecentSubmissions = [
-  {
-    id: "1",
-    title: "Two Sum",
-    slug: "two-sum",
-    difficulty: "easy" as const,
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2),
-  },
-  {
-    id: "2",
-    title: "Merge k Sorted Lists",
-    slug: "merge-k-sorted-lists",
-    difficulty: "hard" as const,
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 5),
-  },
-  {
-    id: "3",
-    title: "LRU Cache",
-    slug: "lru-cache",
-    difficulty: "medium" as const,
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 24),
-  },
-  {
-    id: "4",
-    title: "Valid Parentheses",
-    slug: "valid-parentheses",
-    difficulty: "easy" as const,
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 26),
-  },
-  {
-    id: "5",
-    title: "Binary Tree Level Order Traversal",
-    slug: "binary-tree-level-order-traversal",
-    difficulty: "medium" as const,
-    timestamp: new Date(Date.now() - 1000 * 60 * 60 * 48),
-  },
-];
-
-// Mock badges from userBadges
-const mockBadges = [
-  {
-    id: "1",
-    name: "Annual Badge",
-    description: "2024 Annual Badge",
-    icon: "🏆",
-  },
-  {
-    id: "2",
-    name: "100 Days Badge",
-    description: "Solved problems for 100 days",
-    icon: "🔥",
-  },
-  {
-    id: "3",
-    name: "Knight",
-    description: "Top 25% in contests",
-    icon: "⚔️",
-  },
-];
+interface UserBadge {
+  username: string;
+  badges: Array<{
+    id: string;
+    name: string;
+    icon: string;
+    creationDate?: string;
+    category?: string;
+  }>;
+  lastSyncedAt?: FirestoreTimestamp;
+}
 
 const formatTimeAgo = (date: Date) => {
   const now = new Date();
@@ -130,7 +66,31 @@ const formatTimeAgo = (date: Date) => {
   return `${diffDays}d ago`;
 };
 
-const formatTimestamp = (date: Date) => {
+const formatTimestamp = (timestamp: string | number) => {
+  // Handle different timestamp formats
+  let date: Date;
+
+  if (typeof timestamp === 'number') {
+    // Unix timestamp - check if in seconds or milliseconds
+    // If less than a reasonable millisecond timestamp (year 2000), assume seconds
+    date = timestamp < 10000000000 ? new Date(timestamp * 1000) : new Date(timestamp);
+  } else {
+    // String timestamp
+    const parsed = parseInt(timestamp);
+    if (!isNaN(parsed)) {
+      // Numeric string - treat as unix timestamp
+      date = parsed < 10000000000 ? new Date(parsed * 1000) : new Date(parsed);
+    } else {
+      // ISO date string or other format
+      date = new Date(timestamp);
+    }
+  }
+
+  // Check if date is valid
+  if (isNaN(date.getTime())) {
+    return "Invalid Date";
+  }
+
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -141,33 +101,160 @@ const formatTimestamp = (date: Date) => {
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
 };
 
-const Dashboard = () => {
-  const [isRefreshing, setIsRefreshing] = useState(false);
+const getTimestampSeconds = (timestamp?: FirestoreTimestamp) => {
+  if (!timestamp) return null;
+  if ("seconds" in timestamp && typeof timestamp.seconds === "number") {
+    return timestamp.seconds;
+  }
+  if ("_seconds" in timestamp && typeof timestamp._seconds === "number") {
+    return timestamp._seconds;
+  }
+  return null;
+};
 
-  const user = mockUser;
-  const profile = mockUserProfile;
-  const isVerified = mockUser.leetcodeVerified; // Check if LeetCode is linked
+const isFunctionsError = (
+  error: unknown
+): error is { code?: string; message?: string } => {
+  if (!error || typeof error !== "object") return false;
+  return "code" in error || "message" in error;
+};
+
+const Dashboard = () => {
+  const { user, userProfile } = useAuth();
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
+  const [profileData, setProfileData] = useState<UserProfile | null>(null);
+  const [calendarData, setCalendarData] = useState<UserCalendar | null>(null);
+  const [badgesData, setBadgesData] = useState<UserBadge | null>(null);
+  const [loading, setLoading] = useState(true);
+
   const currentYear = new Date().getFullYear();
+  const isVerified = userProfile?.leetcodeVerified || false;
+  const leetcodeUsername = userProfile?.leetcodeUsername;
+
+  // Fetch dashboard data via Cloud Function
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      if (!userProfile) {
+        setLoading(false);
+        return;
+      }
+
+      try {
+        setLoading(true);
+
+        const getDashboard = httpsCallable(functions, "getDashboardData");
+        const result = await getDashboard({ year: currentYear });
+        const data = result.data as {
+          profile: UserProfile | null;
+          calendar: UserCalendar | null;
+          badges: UserBadge | null;
+        };
+
+        setProfileData(data.profile);
+        setCalendarData(data.calendar);
+        setBadgesData(data.badges);
+      } catch (error) {
+        console.error("Error fetching dashboard data:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchDashboardData();
+  }, [userProfile, currentYear]);
 
   const handleRefresh = async () => {
+    if (!leetcodeUsername) return;
+
     setIsRefreshing(true);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    setIsRefreshing(false);
+    setRefreshError(null);
+
+    try {
+      const ingestFunction = httpsCallable(functions, "ingestLeetCodeProfile");
+      await ingestFunction({ username: leetcodeUsername, year: currentYear });
+
+      // Re-fetch data after successful sync via Cloud Function
+      const getDashboard = httpsCallable(functions, "getDashboardData");
+      const result = await getDashboard({ year: currentYear });
+      const data = result.data as {
+        profile: UserProfile | null;
+        calendar: UserCalendar | null;
+        badges: UserBadge | null;
+      };
+
+      setProfileData(data.profile);
+      setCalendarData(data.calendar);
+      setBadgesData(data.badges);
+    } catch (error: unknown) {
+      console.error("Error refreshing data:", error);
+
+      const code = isFunctionsError(error) ? error.code : undefined;
+      const message = isFunctionsError(error) ? error.message : undefined;
+
+      if (code === "functions/resource-exhausted") {
+        setRefreshError(message || "Rate limit reached. Try again later.");
+      } else if (code === "functions/unauthenticated") {
+        setRefreshError("Authentication required. Please sign in again.");
+      } else if (code === "functions/permission-denied") {
+        setRefreshError("Permission denied. Please verify your account.");
+      } else {
+        setRefreshError("Failed to refresh. Please try again later.");
+      }
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
-  const initials = `${user.firstName[0]}${user.lastName[0]}`;
+  // Generate display name and initials from user profile
+  // userProfile has: fullName, firstName, lastName (from saveProfileInfo)
+  // user (Firebase Auth) has: displayName, photoURL
+  const displayName = userProfile?.fullName ||
+                      userProfile?.displayName ||
+                      user?.displayName ||
+                      "User";
+  const firstName = userProfile?.firstName || displayName.split(" ")[0] || "User";
+  const lastName = userProfile?.lastName || (displayName.split(" ").length > 1 ? displayName.split(" ").slice(-1)[0] : "");
+
+  const initials = firstName && lastName
+    ? `${firstName[0]}${lastName[0]}`.toUpperCase()
+    : displayName.substring(0, 2).toUpperCase();
+
+  // Prepare user data for AppLayout (always provide a valid object)
+  // Priority: LeetCode avatar > Firebase Auth photo > null
+  const layoutUser = {
+    displayName: displayName,
+    firstName: firstName,
+    lastName: lastName,
+    avatarUrl: profileData?.avatar || userProfile?.photoURL || user?.photoURL || null,
+  };
+  const lastSyncedSeconds = getTimestampSeconds(profileData?.lastSyncedAt);
+
+  // Show loading state
+  if (loading) {
+    return (
+      <AppLayout isLoggedIn user={layoutUser}>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-muted-foreground">Loading dashboard...</p>
+          </div>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
-    <AppLayout isLoggedIn user={user}>
+    <AppLayout isLoggedIn user={layoutUser}>
       {/* User Info Header */}
       <div className="max-w-4xl mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             {/* Avatar */}
-            {user.avatarUrl ? (
+            {layoutUser.avatarUrl ? (
               <img
-                src={user.avatarUrl}
-                alt={user.displayName}
+                src={layoutUser.avatarUrl}
+                alt={displayName}
                 className="w-12 h-12 rounded-full"
               />
             ) : (
@@ -178,16 +265,16 @@ const Dashboard = () => {
 
             {/* Info */}
             <div>
-              <h1 className="text-lg font-semibold">{user.displayName}</h1>
-              <p className="text-sm text-muted-foreground">{user.university}</p>
-              {isVerified && profile.leetcodeUsername && (
+              <h1 className="text-lg font-semibold">{displayName}</h1>
+              <p className="text-sm text-muted-foreground">{userProfile?.university || "University"}</p>
+              {isVerified && leetcodeUsername && (
                 <a
-                  href={`https://leetcode.com/${profile.leetcodeUsername}`}
+                  href={`https://leetcode.com/${leetcodeUsername}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-sm text-primary hover:underline inline-flex items-center gap-1"
                 >
-                  @{profile.leetcodeUsername}
+                  @{leetcodeUsername}
                   <ExternalLink className="w-3 h-3" />
                 </a>
               )}
@@ -195,7 +282,7 @@ const Dashboard = () => {
           </div>
 
           {/* Refresh - only show when verified */}
-          {isVerified && (
+          {isVerified && profileData && (
             <div className="text-right">
               <Button
                 variant="ghost"
@@ -207,9 +294,14 @@ const Dashboard = () => {
                   className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
               </Button>
-              <p className="text-xs text-muted-foreground mt-1">
-                {formatTimeAgo(profile.lastSyncedAt)}
-              </p>
+              {lastSyncedSeconds !== null && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {formatTimeAgo(new Date(lastSyncedSeconds * 1000))}
+                </p>
+              )}
+              {refreshError && (
+                <p className="text-xs text-destructive mt-1">{refreshError}</p>
+              )}
             </div>
           )}
         </div>
@@ -226,116 +318,101 @@ const Dashboard = () => {
             {/* Solved Card */}
             <div className="relative bg-card rounded-xl border border-border p-5">
               <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
-              <div className="flex items-end justify-between">
-                <span className="text-4xl font-bold">{profile.totalSolved}</span>
-                <div className="flex gap-2">
-                  <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy">
-                    {profile.easySolved}
-                  </span>
-                  <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium">
-                    {profile.mediumSolved}
-                  </span>
-                  <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard">
-                    {profile.hardSolved}
-                  </span>
+              <div className="flex items-start justify-between">
+                <span className="text-4xl font-bold">{profileData?.totalSolved || 0}</span>
+                <div className="flex gap-3">
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy min-w-[3rem] text-center">
+                      {profileData?.easySolved || 0}
+                    </span>
+                    <span className="text-xs text-muted-foreground">easy</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium min-w-[3rem] text-center">
+                      {profileData?.mediumSolved || 0}
+                    </span>
+                    <span className="text-xs text-muted-foreground">medium</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard min-w-[3rem] text-center">
+                      {profileData?.hardSolved || 0}
+                    </span>
+                    <span className="text-xs text-muted-foreground">hard</span>
+                  </div>
                 </div>
               </div>
             </div>
 
-            {/* Streaks Card */}
+            {/* Badges Card */}
             <div className="relative bg-card rounded-xl border border-border p-5">
-              <h2 className="text-sm text-muted-foreground mb-3">streaks</h2>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                    <Flame className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{profile.currentStreak}</p>
-                    <p className="text-xs text-muted-foreground">current</p>
-                  </div>
+              <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
+              {badgesData?.badges && badgesData.badges.length > 0 ? (
+                <div className="grid grid-cols-2 gap-3">
+                  {badgesData.badges.slice(0, 4).map((badge) => (
+                    <div
+                      key={badge.id}
+                      className="flex items-center gap-2 p-2 rounded-lg bg-background-secondary"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center overflow-hidden flex-shrink-0">
+                        <img
+                          src={badge.icon}
+                          alt={badge.name}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium text-xs truncate">{badge.name}</p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                    <Trophy className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <p className="text-2xl font-bold">{profile.longestStreak}</p>
-                    <p className="text-xs text-muted-foreground">longest</p>
-                  </div>
+              ) : (
+                <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
+                  0 badges
                 </div>
-              </div>
+              )}
             </div>
           </div>
 
           {/* Activity Heatmap */}
           <div className="relative">
             <SubmissionHeatmap
-              submissionCalendar={mockCalendar}
+              submissionCalendar={convertCalendarData(calendarData?.submissionCalendar)}
               year={currentYear}
               streak={{
-                currentStreak: profile.currentStreak,
-                longestStreak: profile.longestStreak,
+                currentStreak: calendarData?.streak?.currentStreak || 0,
+                longestStreak: calendarData?.streak?.longestStreak || 0,
               }}
             />
           </div>
 
           {/* Recent Submissions */}
-          <div className="relative bg-card rounded-xl border border-border p-5">
-            <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
-            <div className="space-y-3">
-              {mockRecentSubmissions.map((submission) => (
-                <a
-                  key={submission.id}
-                  href={`https://leetcode.com/problems/${submission.slug}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between p-3 rounded-lg hover:bg-card-hover transition-colors group"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`w-2 h-2 rounded-full ${
-                        submission.difficulty === "easy"
-                          ? "bg-easy"
-                          : submission.difficulty === "medium"
-                          ? "bg-medium"
-                          : "bg-hard"
-                      }`}
-                    />
-                    <span className="font-medium group-hover:text-primary transition-colors">
-                      {submission.title}
+          {profileData?.recentSubmissions && profileData.recentSubmissions.length > 0 && (
+            <div className="relative bg-card rounded-xl border border-border p-5">
+              <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
+              <div className="space-y-3">
+                {profileData.recentSubmissions.slice(0, 5).map((submission, index) => (
+                  <a
+                    key={index}
+                    href={`https://leetcode.com/problems/${submission.titleSlug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between p-3 rounded-lg hover:bg-card-hover transition-colors group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-2 h-2 rounded-full bg-primary" />
+                      <span className="font-medium group-hover:text-primary transition-colors">
+                        {submission.title}
+                      </span>
+                    </div>
+                    <span className="text-sm text-muted-foreground">
+                      {formatTimestamp(submission.timestamp)}
                     </span>
-                  </div>
-                  <span className="text-sm text-muted-foreground">
-                    {formatTimestamp(submission.timestamp)}
-                  </span>
-                </a>
-              ))}
+                  </a>
+                ))}
+              </div>
             </div>
-          </div>
-
-          {/* Badges */}
-          <div className="relative bg-card rounded-xl border border-border p-5">
-            <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-              {mockBadges.map((badge) => (
-                <div
-                  key={badge.id}
-                  className="flex items-center gap-3 p-3 rounded-lg bg-background-secondary"
-                >
-                  <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-xl">
-                    {badge.icon}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-medium text-sm truncate">{badge.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      {badge.description}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          )}
         </div>
       </main>
     </AppLayout>

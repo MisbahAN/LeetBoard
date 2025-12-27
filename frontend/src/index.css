@@ -39,7 +39,7 @@
     --radius: 0.5rem;
 
     /* LeetCode difficulty colors */
-    --easy: 179 52% 40%;
+    --easy: 140 60% 50%;
     --medium: 42 85% 46%;
     --hard: 0 71% 54%;
 
@@ -52,6 +52,25 @@
 @layer base {
   * {
     @apply border-border;
+  }
+
+  /* Custom scrollbar styles */
+  ::-webkit-scrollbar {
+    height: 8px;
+    width: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border) / 0.5);
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--border) / 0.7);
   }
 
   body {

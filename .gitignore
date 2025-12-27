@@ -67,5 +67,6 @@ firebase-functions/functions/.env.local
 
 .DS_Store  
 .claude/
+
 .vscode/
 .idea
