@@ -1,12 +1,12 @@
 # Firestore Schema Design - Purpose First, No Guessing
 
-This document defines **exactly what Firestore is used for in LeetBoard**, mapped one-to-one to the **real deployed API payloads**.  
+This document defines **exactly what Firestore is used for in LeetBoard**, mapped one-to-one to the **real deployed API payloads**.
 It is intentionally descriptive, not prescriptive; no schema exists without a clear product purpose.
 
 **Important principle**
 
-Firestore is **not** the source of truth for LeetCode data.  
-Your Render-hosted LeetCode API is the source of truth.  
+Firestore is **not** the source of truth for LeetCode data.
+Your Render-hosted LeetCode API is the source of truth.
 Firestore exists solely to **cache, aggregate, rank, and secure access** to that data.
 
 ---
@@ -22,58 +22,67 @@ This collection exists independently of LeetCode data.
 ### Used by
 
 - Firebase Authentication
-- onboarding flow (email verification, profile info collection)
-- access control
-- room membership
-- leaderboard identity display
+- Onboarding flow (email verification, profile info collection)
+- Access control
+- Room membership
+- Leaderboard identity display
+- Settings page
 
 ### Derived from
 
 - Firebase Auth (Google OAuth)
-- user-provided onboarding data (university email, profile info)
+- User-provided onboarding data (university email, profile info)
 - LeetCode verification step (temporary code placed in profile)
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
 **Authentication & Identity:**
-- `uid` - Firebase Auth user ID
-- `email` - Google account email (from OAuth)
-- `displayName` - Google display name
-- `photoURL` - Google profile photo URL
-- `createdAt` - Account creation timestamp
-- `updatedAt` - Last update timestamp
+- `uid` - Firebase Auth user ID (string)
+- `email` - Google account email from OAuth (string)
+- `displayName` - Google display name (string)
+- `photoURL` - Google profile photo URL (string)
+- `createdAt` - Account creation timestamp (Firestore Timestamp)
+- `updatedAt` - Last update timestamp (Firestore Timestamp)
 
 **University Email Verification:**
-- `universityEmail` - Verified university email (e.g., "misbahan@ualberta.ca")
-- `emailVerified` - Boolean, is university email verified?
-- `emailVerificationRequestCount` - Rate limiting counter (resets hourly)
-- `emailVerificationLastRequest` - Timestamp of last verification request
+- `universityEmail` - Verified university email (string, e.g., "misbahan@ualberta.ca")
+- `university` - University name extracted from email domain (string, e.g., "University of Alberta")
+- `emailVerified` - Boolean, is university email verified? (boolean)
+- `emailVerificationRequestCount` - Rate limiting counter, resets hourly (number, optional)
+- `emailVerificationLastRequest` - Timestamp of last verification request (Firestore Timestamp, optional)
 
 **Onboarding Profile Data:**
-- `firstName` - User's first name
-- `lastName` - User's last name
-- `fullName` - Concatenated first + last name
-- `degreeLevel` - "Bachelor's" | "Master's" | "PhD" | "Other"
-- `program` - e.g., "Computer Science"
-- `graduationYear` - Number (e.g., 2026)
-- `onboardingComplete` - Boolean, set to true after step 2 completion
+- `firstName` - User's first name (string)
+- `lastName` - User's last name (string)
+- `fullName` - Concatenated first + last name (string, computed)
+- `degreeLevel` - One of: "bachelors" | "masters" | "phd" | "other" (string)
+- `program` - e.g., "Computer Science" (string)
+- `graduationYear` - Number (e.g., 2026) (number)
+- `onboardingComplete` - Boolean, set to true after profile step completion (boolean)
 
 **LeetCode Verification:**
-- `leetcodeUsername` - Linked LeetCode username
-- `leetcodeVerified` - Boolean, is LeetCode verified?
+- `leetcodeUsername` - Linked LeetCode username (string)
+- `leetcodeVerified` - Boolean, is LeetCode verified? (boolean)
 
-**Settings:**
-- `publicProfile` - Boolean, show on public leaderboard? (default: false)
-- `leetcodeProfilePublic` - Boolean, show LeetCode data publicly? (default: false)
+**Visibility Settings:**
+- `publicProfile` - Boolean, show on public leaderboard? (boolean, default: false)
+- `leetcodeProfilePublic` - Boolean, show LeetCode data publicly? (boolean, default: false)
 
 **No LeetCode stats live in this collection.**
 
-**Security notes for visibility fields:**
-- `publicProfile` and `leetcodeProfilePublic` are protected fields
-- Only Cloud Functions can write these during onboarding and settings updates
+**Security notes for protected fields:**
+- `emailVerified`, `publicProfile`, and `leetcodeProfilePublic` are protected fields
+- Only Cloud Functions can write these fields (enforced by Firestore Rules)
 - Frontend cannot bypass these via direct Firestore writes
-- Defaults to false (privacy-first) - users must explicitly opt-in
+- `publicProfile` and `leetcodeProfilePublic` default to false (privacy-first)
+- Users must explicitly opt-in via onboarding or Settings page
 - Controls access to leaderboard display and public LeetCode data sharing
+
+**Validation rules:**
+- `degreeLevel`: Must be one of ["bachelors", "masters", "phd", "other"]
+- `graduationYear`: Must be between current year and current year + 10
+- `firstName`, `lastName`, `program`: Non-empty strings, trimmed
+- `university`: Extracted from SUPPORTED_UNIVERSITIES mapping, falls back to domain if not found
 
 ---
 
@@ -81,45 +90,45 @@ This collection exists independently of LeetCode data.
 
 ### Purpose
 
-Cached snapshot of `/:username` and `/:username/profile`.
+Cached snapshot of `/:username` and `/:username/profile` from Render API.
 
 This is the **primary dashboard cache**.
 
 ### Used by
 
-- dashboard header
-- avatar display
-- solved counts
-- difficulty breakdown
-- recent submissions
-- profile preview in leaderboards and rooms
+- Dashboard header
+- Avatar display
+- Solved counts
+- Difficulty breakdown
+- Recent submissions
+- Profile preview in leaderboards and rooms
 
 ### Derived from
 
-- `/:username`
-- `/:username/profile`
+- Render API endpoints: `/:username` and `/:username/profile`
+- Updated by `ingestLeetCodeProfile` Cloud Function
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
-- `username`
-- `name`
-- `avatar`
-- `ranking`
-- `reputation`
-- `country`
-- `school`
-- `company`
-- `about`
-- `totalSolved`
-- `easySolved`
-- `mediumSolved`
-- `hardSolved`
-- `totalQuestions`
-- `submissionStats` (arrays)
-- `recentSubmissions` (array)
-- `lastSyncedAt`
+- `username` - LeetCode username (string)
+- `name` - Display name from LeetCode (string, nullable)
+- `avatar` - Profile avatar URL (string, nullable)
+- `ranking` - Global ranking (number, nullable)
+- `reputation` - Reputation score (number, nullable)
+- `country` - Country code or name (string, nullable)
+- `school` - School name from LeetCode profile (string, nullable)
+- `company` - Company name from LeetCode profile (string, nullable)
+- `about` - Bio/about text (string, nullable)
+- `totalSolved` - Total problems solved (number)
+- `easySolved` - Easy problems solved (number)
+- `mediumSolved` - Medium problems solved (number)
+- `hardSolved` - Hard problems solved (number)
+- `totalQuestions` - Total questions available (number)
+- `submissionStats` - Submission statistics arrays (array)
+- `recentSubmissions` - Recent submission records (array)
+- `lastSyncedAt` - Last sync timestamp (Firestore Timestamp)
 
-This document is **fully overwritten on refresh**.
+This document is **fully overwritten on refresh** by Cloud Functions.
 
 ---
 
@@ -134,24 +143,27 @@ Separated intentionally to avoid bloating profile reads.
 ### Used by
 
 - GitHub-style submission heatmap
-- streak display
-- longest streak calculations
-- room comparisons
+- Streak display
+- Longest streak calculations
+- Room comparisons
 
 ### Derived from
 
-- `/:username/calendar?year=YYYY`
+- Render API endpoint: `/:username/calendar?year=YYYY`
+- Updated by `ingestLeetCodeProfile` Cloud Function
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
-- `username`
-- `year`
-- `activeYears`
-- `streak`
-- `totalActiveDays`
-- `dccBadges`
-- `submissionCalendar` (stored as a parsed map, not a JSON string)
-- `lastSyncedAt`
+- `username` - LeetCode username (string)
+- `year` - Calendar year (number)
+- `activeYears` - List of years with activity (array of numbers)
+- `streak` - Current streak days (number)
+- `totalActiveDays` - Total days with submissions (number)
+- `dccBadges` - Daily Coding Challenge badges (array)
+- `submissionCalendar` - Map of unix timestamps to submission counts (Map<string, number>, parsed from API)
+- `lastSyncedAt` - Last sync timestamp (Firestore Timestamp)
+
+**Document key format:** `{username}_{year}` (e.g., "misbahan_2025")
 
 One document **per user per year**.
 
@@ -165,22 +177,23 @@ Badge display and streak milestone tracking.
 
 ### Used by
 
-- dashboard badge section
-- profile cards
-- future achievements UI
+- Dashboard badge section
+- Profile cards
+- Future achievements UI
 
 ### Derived from
 
-- `/:username/badges`
+- Render API endpoint: `/:username/badges`
+- Updated by `ingestLeetCodeProfile` Cloud Function
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
-- `username`
-- `badges` (array)
-- `upcomingBadges` (array)
-- `activeBadge`
-- `badgesCount`
-- `lastSyncedAt`
+- `username` - LeetCode username (string)
+- `badges` - Array of earned badges (array of objects)
+- `upcomingBadges` - Array of upcoming badges (array of objects)
+- `activeBadge` - Currently active badge (object, nullable)
+- `badgesCount` - Total badge count (number)
+- `lastSyncedAt` - Last sync timestamp (Firestore Timestamp)
 
 ---
 
@@ -194,29 +207,41 @@ Firestore cannot efficiently compute aggregates; leaderboard values must be mate
 
 ### Used by
 
-- global leaderboard
-- private room leaderboards
-- sorting and filtering
+- Global leaderboard
+- Private room leaderboards
+- Sorting and filtering
 
 ### Derived from
 
-- `/:username/profile`
-- `/:username/calendar`
+- Render API endpoints: `/:username/profile` and `/:username/calendar`
+- User profile data from `users` collection
+- Updated by `ingestLeetCodeProfile` Cloud Function on manual refresh
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
-- `username`
-- `displayName`
-- `avatar`
-- `totalSolved`
-- `solvedLast30`
-- `currentStreak`
-- `longestStreak`
-- `graduationYear`
-- `program`
-- `lastUpdatedAt`
+- `uid` - Firebase Auth user ID (string)
+- `username` - LeetCode username (string, document key)
+- `displayName` - Display name for leaderboard (string)
+- `avatar` - Profile avatar URL (string, nullable)
+- `totalSolved` - Total problems solved (number)
+- `solvedLast30` - Problems solved in last 30 days (number, computed)
+- `currentStreak` - Current streak days (number, computed)
+- `longestStreak` - Longest streak days (number, computed)
+- `graduationYear` - Graduation year from user profile (number, nullable)
+- `program` - Program from user profile (string, nullable)
+- `publicProfile` - Is profile public? (boolean, synced from users collection)
+- `lastUpdatedAt` - Last update timestamp (Firestore Timestamp)
 
-Updated by Cloud Functions on a schedule.
+**Document key:** LeetCode username (lowercase)
+
+**Computed fields:**
+- `solvedLast30`: Calculated from submission calendar, counts submissions within last 30 days
+- `currentStreak`: Calculated from submission calendar, consecutive days ending today
+- `longestStreak`: Calculated from submission calendar, longest consecutive streak
+
+**Visibility:**
+- Only profiles with `publicProfile: true` should be displayed on public leaderboards
+- `updateUserSettings` Cloud Function syncs `publicProfile` changes to this collection
 
 ---
 
@@ -228,19 +253,21 @@ Private competition spaces.
 
 ### Used by
 
-- invite links
-- member management
-- scoped leaderboards
+- Invite links
+- Member management
+- Scoped leaderboards
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
-- `roomId`
-- `name`
-- `description`
-- `ownerUid`
-- `inviteCode`
-- `createdAt`
-- `updatedAt`
+- `roomId` - Unique room identifier (string, document key)
+- `name` - Room name (string)
+- `description` - Room description (string, nullable)
+- `ownerUid` - Firebase Auth UID of room creator (string)
+- `inviteCode` - Unique invite code for joining (string)
+- `createdAt` - Room creation timestamp (Firestore Timestamp)
+- `updatedAt` - Last update timestamp (Firestore Timestamp)
+
+**Note:** Room functionality is planned but not yet fully implemented.
 
 ---
 
@@ -252,16 +279,20 @@ Membership tracking and per-room stat isolation.
 
 ### Used by
 
-- room leaderboards
-- permission checks
-- member removal
+- Room leaderboards
+- Permission checks
+- Member removal
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
-- `uid`
-- `username`
-- `joinedAt`
-- `cachedStats` (optional in MVP)
+- `uid` - Firebase Auth user ID (string, document key)
+- `username` - LeetCode username (string)
+- `joinedAt` - Timestamp when user joined room (Firestore Timestamp)
+- `cachedStats` - Optional cached stats for room leaderboard (object, optional)
+
+**Document path:** `rooms/{roomId}/members/{uid}`
+
+**Note:** Room functionality is planned but not yet fully implemented.
 
 ---
 
@@ -273,20 +304,22 @@ Protect the Render API and prevent abuse.
 
 ### Used by
 
-- manual refresh cooldown enforcement
+- Manual refresh cooldown enforcement
 - UI sync status display
-- rate limiting logic
+- Rate limiting logic
 
 ### Derived from
 
-- refresh actions (manual or scheduled)
+- Refresh actions (manual or scheduled)
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
-- `username`
-- `lastAutoRefreshAt`
-- `lastManualRefreshAt`
-- `manualCooldownUntil`
+- `username` - LeetCode username (string, document key)
+- `lastAutoRefreshAt` - Last automatic refresh timestamp (Firestore Timestamp, nullable)
+- `lastManualRefreshAt` - Last manual refresh timestamp (Firestore Timestamp, nullable)
+- `manualCooldownUntil` - Timestamp when manual refresh is allowed again (Firestore Timestamp, nullable)
+
+**Note:** Refresh meta tracking is planned but may not be fully implemented.
 
 ---
 
@@ -309,15 +342,17 @@ This collection is **never accessed by the client** - only Cloud Functions read/
 
 - User-initiated verification requests during onboarding
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
-- `uid` - Firebase Auth user ID who requested verification
-- `email` - University email being verified (full address, e.g., "misbahan@ualberta.ca")
-- `token` - Secure random token (64 character hex string from crypto.randomBytes(32))
-- `createdAt` - Timestamp when verification was requested
-- `expiresAt` - Timestamp when token expires (createdAt + 15 minutes)
-- `verified` - Boolean, has this verification been completed?
-- `verifiedAt` - Timestamp when verification was completed (optional, only if verified)
+- `uid` - Firebase Auth user ID who requested verification (string)
+- `email` - University email being verified (string, e.g., "misbahan@ualberta.ca")
+- `token` - Secure random token (string, 64 character hex from crypto.randomBytes(32))
+- `createdAt` - Timestamp when verification was requested (Firestore Timestamp)
+- `expiresAt` - Timestamp when token expires (Firestore Timestamp, createdAt + 15 minutes)
+- `verified` - Has this verification been completed? (boolean)
+- `verifiedAt` - Timestamp when verification was completed (Firestore Timestamp, optional)
+
+**Document key:** Random document ID generated by Firestore
 
 **Security notes:**
 - Tokens are one-way random (not reversible to email or uid)
@@ -325,11 +360,17 @@ This collection is **never accessed by the client** - only Cloud Functions read/
 - Tokens are reusable until expiry (not invalidated after first use)
 - Client cannot read or write this collection (Firestore rules deny all client access)
 - Used for rate limiting: max 5 verification requests per user per hour
+- Only Cloud Functions can access this collection
 
 **Indexes required:**
 - Composite: `(token ASC, verified ASC)` - for token lookup during verification
 - Composite: `(uid ASC, createdAt DESC)` - for rate limiting queries
 - Single: `expiresAt ASC` - for cleanup of expired tokens
+
+**Validation:**
+- Email must match SUPPORTED_UNIVERSITIES domain list
+- Token must be unique across all documents
+- Rate limiting prevents spam (5 requests/hour per user)
 
 ---
 
@@ -343,31 +384,169 @@ This collection is **written by Cloud Functions** and **read by the Trigger Emai
 
 ### Used by
 
-- Firebase Trigger Email extension (official)
+- Firebase Trigger Email extension (official Firebase extension)
 - `sendUniversityEmailVerification` Cloud Function
 
 ### Derived from
 
 - Email sending requests from Cloud Functions
 
-### Stored data (conceptual)
+### Stored data (actual schema)
 
 **Document structure written by Cloud Functions:**
-- `to` - Recipient email address (e.g., "misbahan@ualberta.ca")
-- `message.subject` - Email subject line
-- `message.html` - HTML email body
-- `message.text` - Plain text email body (fallback)
+- `to` - Recipient email address (string, e.g., "misbahan@ualberta.ca")
+- `message.subject` - Email subject line (string)
+- `message.html` - HTML email body (string)
+- `message.text` - Plain text email body (string, fallback)
 
 **Fields added by Trigger Email extension:**
-- `delivery.state` - "PENDING" | "PROCESSING" | "SUCCESS" | "ERROR"
-- `delivery.attempts` - Number of send attempts
-- `delivery.startTime` - When sending started
-- `delivery.endTime` - When sending completed
-- `delivery.error` - Error message if delivery failed
-- `delivery.info` - Additional delivery information
+- `delivery.state` - Delivery state (string: "PENDING" | "PROCESSING" | "SUCCESS" | "ERROR")
+- `delivery.attempts` - Number of send attempts (number)
+- `delivery.startTime` - When sending started (Firestore Timestamp)
+- `delivery.endTime` - When sending completed (Firestore Timestamp, optional)
+- `delivery.error` - Error message if delivery failed (string, optional)
+- `delivery.info` - Additional delivery information (object, optional)
+
+**Document key:** Auto-generated by Firestore
 
 **Security notes:**
 - Client cannot read or write this collection (Firestore rules deny all client access)
 - Only Cloud Functions write new documents
 - Extension processes and updates documents with delivery status
-- Documents can be automatically deleted after successful delivery (extension config)
+- Documents can be automatically deleted after successful delivery (configured in extension settings)
+
+**Email templates:**
+- University email verification: Contains magic link with token
+- Format: `https://leetboard.vercel.app/verify-email?token={token}`
+
+---
+
+## 11. `leetcodeVerifications` collection
+
+### Purpose
+
+Track and manage LeetCode profile verification codes.
+
+This collection stores verification codes that users must add to their LeetCode profile to prove ownership.
+
+This collection is **never accessed by the client** - only Cloud Functions read/write.
+
+### Used by
+
+- `generateLeetCodeVerificationCode` Cloud Function
+- `verifyLeetCodeProfile` Cloud Function
+- Rate limiting logic
+- Code uniqueness validation
+
+### Derived from
+
+- User-initiated LeetCode verification requests during onboarding
+
+### Stored data (actual schema)
+
+- `uid` - Firebase Auth user ID who requested verification (string)
+- `leetcodeUsername` - LeetCode username being verified (string)
+- `code` - Random 8-character verification code (string, format: "LC-XXXX-XXXX")
+- `createdAt` - Timestamp when code was generated (Firestore Timestamp)
+- `verified` - Has this verification been completed? (boolean)
+- `verifiedAt` - Timestamp when verification was completed (Firestore Timestamp, optional)
+
+**Document key:** Verification code itself (e.g., "LC-1A2B-3C4D")
+
+**Security notes:**
+- Codes are random 8-character alphanumeric strings
+- Codes must be unique across all documents
+- Client cannot read or write this collection (Firestore rules deny all client access)
+- Used for rate limiting: max 5 code generation requests per user per 24 hours
+- Only Cloud Functions can access this collection
+- Codes do not expire (user can verify at any time)
+
+**Indexes required:**
+- Composite: `(uid ASC, createdAt DESC)` - for rate limiting queries
+- Composite: `(uid ASC, leetcodeUsername ASC, verified ASC)` - for finding user's active verification
+- Single: `code ASC` - for code uniqueness checks (document key serves this purpose)
+
+**Validation:**
+- Code format: "LC-" followed by 4 alphanumeric chars, hyphen, 4 more alphanumeric chars
+- Code must be unique (checked before creation)
+- Rate limiting prevents spam (5 codes/24 hours per user)
+- User can only have one unverified code per username at a time
+
+**Workflow:**
+1. User requests code via `generateLeetCodeVerificationCode`
+2. Function generates unique code, stores in this collection
+3. Function updates `users` document with `leetcodeUsername` and `leetcodeVerified: false`
+4. User adds code to LeetCode profile "About" section
+5. User clicks verify, triggers `verifyLeetCodeProfile`
+6. Function fetches LeetCode profile, checks for code in "about" field
+7. If code found, marks verification as verified, updates `users.leetcodeVerified: true`
+
+---
+
+## Firestore Rules Summary
+
+### Protected Collections (Cloud Functions only)
+- `emailVerifications` - No client access
+- `mail` - No client access
+- `leetcodeVerifications` - No client access
+
+### User-Accessible Collections
+- `users/{userId}` - Read/write: authenticated user matching userId
+  - **Protected fields** (Cloud Functions only): `emailVerified`, `publicProfile`, `leetcodeProfilePublic`
+  - Users cannot modify protected fields directly
+  - Updates that attempt to change protected fields are blocked unless from Cloud Functions
+
+### Default Deny
+- All other collections deny client access by default
+- Future collections (rooms, leaderboards) will have specific rules when implemented
+
+---
+
+## Data Flow Summary
+
+### Onboarding Flow
+1. **Google Sign-in** → Creates `users` document with basic auth data
+2. **Email Verification** → `emailVerifications` document created → magic link sent via `mail` → user clicks link → `verifyEmailToken` updates `users.emailVerified` and `users.university`
+3. **Profile Info** → `saveProfileInfo` updates `users` with name, degree, program, graduation year, and visibility settings
+4. **LeetCode Verification** → `generateLeetCodeVerificationCode` creates `leetcodeVerifications` document → user adds code to LeetCode → `verifyLeetCodeProfile` checks code → updates `users.leetcodeVerified`
+
+### Dashboard Data Flow
+1. User navigates to dashboard
+2. Frontend calls `ingestLeetCodeProfile` Cloud Function
+3. Function fetches data from Render API
+4. Function updates `userProfiles`, `userCalendars`, `userBadges` collections
+5. Function updates `leaderboards` collection with computed aggregates
+6. Frontend reads cached data from Firestore collections
+
+### Settings Updates
+1. **Profile Updates** → `updateProfileInfo` Cloud Function updates `users` document
+2. **Visibility Toggles** → `updateUserSettings` Cloud Function updates `users` document and syncs `publicProfile` to `leaderboards` collection
+
+---
+
+## Cloud Functions Reference
+
+### Authentication & Onboarding
+- `sendUniversityEmailVerification` - Creates verification token, sends email
+- `verifyEmailToken` - Validates token, marks email as verified, extracts university name
+- `saveProfileInfo` - Saves profile data, marks onboarding complete
+- `generateLeetCodeVerificationCode` - Generates unique verification code
+- `verifyLeetCodeProfile` - Verifies LeetCode ownership via profile code
+
+### Data Ingestion
+- `ingestLeetCodeProfile` - Fetches and caches LeetCode data from Render API
+
+### User Settings
+- `updateUserSettings` - Updates visibility settings (publicProfile, leetcodeProfilePublic)
+- `updateProfileInfo` - Updates profile information (name, degree, program, graduation year)
+
+---
+
+## Important Notes
+
+1. **Privacy-First Design**: All visibility settings default to `false`, requiring explicit user opt-in
+2. **Protected Fields**: Critical fields like `emailVerified`, `publicProfile`, and `leetcodeProfilePublic` can only be modified by Cloud Functions
+3. **Single Source of Truth**: Render API is the source of truth for LeetCode data; Firestore is just a cache
+4. **Rate Limiting**: Email verifications (5/hour), LeetCode code generation (5/24 hours) to prevent abuse
+5. **Security**: Sensitive collections (`emailVerifications`, `mail`, `leetcodeVerifications`) are completely inaccessible to clients
+6. **Computed Aggregates**: Leaderboard stats like `solvedLast30`, `currentStreak`, `longestStreak` are computed by Cloud Functions and materialized for performance
