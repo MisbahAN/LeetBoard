@@ -82,7 +82,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const isActive = (path: string) => location.pathname === path;
 
   const initials = user
-    ? `${user.firstName[0]}${user.lastName[0]}`
+    ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.trim() || user.displayName?.[0] || '?'
     : "";
 
   const LogoButton = () => (

@@ -49,7 +49,7 @@ const UNIVERSITIES = [
 const USERS_PER_PAGE = 50;
 
 const Leaderboard = () => {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   const [sortBy, setSortBy] = useState<SortOption>("currentStreak");
   const [universityFilter, setUniversityFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -173,11 +173,17 @@ const Leaderboard = () => {
     setCurrentPage(pageNumber);
     setSearchQuery("");
 
-    // Scroll to top and highlight the user row
+    // Scroll to and highlight the user row with glow effect
     setTimeout(() => {
       const element = document.getElementById(`user-${selectedUser.uid}`);
       if (element) {
         element.scrollIntoView({ behavior: "smooth", block: "center" });
+
+        // Add glow animation (3 pulses)
+        element.style.animation = 'none';
+        setTimeout(() => {
+          element.style.animation = 'glow-pulse 0.6s ease-in-out 3';
+        }, 50);
       }
     }, 100);
   };
@@ -302,7 +308,15 @@ const Leaderboard = () => {
   };
 
   return (
-    <AppLayout isLoggedIn={!!user} user={user}>
+    <AppLayout
+      isLoggedIn={!!user}
+      user={userProfile ? {
+        displayName: userProfile.displayName,
+        firstName: userProfile.firstName || '',
+        lastName: userProfile.lastName || '',
+        avatarUrl: userProfile.photoURL
+      } : undefined}
+    >
       {/* Header */}
       <div className="max-w-5xl mx-auto px-4 py-4">
         <h1 className="text-2xl font-bold">leaderboard</h1>
@@ -458,7 +472,7 @@ const Leaderboard = () => {
                       {/* Separator */}
                       <div className="px-4 py-2 bg-background-secondary border-b border-border">
                         <p className="text-xs text-muted-foreground text-center">
-                          {currentUserData.rank - USERS_PER_PAGE} users between ranks
+                          {currentUserData.rank - USERS_PER_PAGE - 1} users between ranks
                         </p>
                       </div>
 
