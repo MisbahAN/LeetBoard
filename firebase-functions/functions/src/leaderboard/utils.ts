@@ -17,6 +17,7 @@ export interface RawLeaderboardUser {
   username?: string;
   degreeLevel?: string;
   program?: string;
+  graduationYear?: number;
   [key: string]: any; // Allow additional properties from Firestore
 }
 
@@ -34,6 +35,7 @@ export interface LeaderboardUser {
   leetcodeUsername: string | null; // null if leetcodeProfilePublic is false
   degreeLevel?: string;
   program?: string;
+  graduationYear?: number;
 }
 
 export const UNIVERSITY_LOGOS: Record<string, string> = {
@@ -106,6 +108,7 @@ export function buildSortedLeaderboard(
       leetcodeUsername: user.leetcodeProfilePublic ? (user.username || null) : null,
       degreeLevel: user.degreeLevel,
       program: user.program,
+      graduationYear: user.graduationYear,
     });
   }
 
