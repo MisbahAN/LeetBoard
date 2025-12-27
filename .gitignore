@@ -63,5 +63,7 @@ node_modules/
 
 .DS_Store  
 .claude/
+
+# trigger deployment for vercel
 .vscode/
 .idea
