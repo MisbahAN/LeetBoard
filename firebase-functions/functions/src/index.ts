@@ -1342,3 +1342,4 @@ export const updateProfileInfo = onCall<UpdateProfileInfoRequest>(
 
 export {rebuildLeaderboardCache} from "./leaderboard/rebuildLeaderboardCache";
 export {refreshLeaderboardData} from "./leaderboard/refreshLeaderboardData";
+export {onUserProfileUpdate} from "./leaderboard/onUserProfileUpdate";
