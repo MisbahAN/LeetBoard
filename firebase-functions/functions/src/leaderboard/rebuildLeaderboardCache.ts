@@ -1,6 +1,5 @@
 import {onCall, HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/logger";
-import * as admin from "firebase-admin";
 import {getFirestore} from "firebase-admin/firestore";
 import {
   buildSortedLeaderboard,
@@ -65,7 +64,7 @@ export const rebuildLeaderboardCache = onCall(
         cacheWrites.push(
           db.collection("leaderboardCache").doc(`main-${metric}`).set({
             users: mainUsers,
-            lastUpdated: admin.firestore.Timestamp.now(),
+            lastUpdated: new Date(),
             totalUsers: mainUsers.length,
           })
         );
@@ -77,7 +76,7 @@ export const rebuildLeaderboardCache = onCall(
         cacheWrites.push(
           db.collection("leaderboardCache").doc(`public-${metric}`).set({
             users: publicUsers,
-            lastUpdated: admin.firestore.Timestamp.now(),
+            lastUpdated: new Date(),
             totalUsers: publicUsers.length,
           })
         );
@@ -105,7 +104,11 @@ export const rebuildLeaderboardCache = onCall(
         cacheDocuments: sortMetrics.length * 2,
       };
     } catch (error) {
-      logger.error("Failed to rebuild leaderboard cache", {error});
+      logger.error("Failed to rebuild leaderboard cache", {
+        error,
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined
+      });
 
       if (error instanceof HttpsError) {
         throw error;
