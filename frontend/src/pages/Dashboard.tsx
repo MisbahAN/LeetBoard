@@ -346,29 +346,34 @@ const Dashboard = () => {
                 </div>
               </div>
 
-              {/* Streaks Card */}
+              {/* Badges Card */}
               <div className="bg-card rounded-xl border border-border p-5">
-                <h2 className="text-sm text-muted-foreground mb-3">streaks</h2>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-                      <Flame className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{calendarData?.streak?.currentStreak || 0}</p>
-                      <p className="text-xs text-muted-foreground">current</p>
-                    </div>
+                <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
+                {badgesData?.badges && badgesData.badges.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-3">
+                    {badgesData.badges.slice(0, 4).map((badge) => (
+                      <div
+                        key={badge.id}
+                        className="flex items-center gap-2 p-2 rounded-lg bg-background-secondary"
+                      >
+                        <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center overflow-hidden flex-shrink-0">
+                          <img
+                            src={badge.icon}
+                            alt={badge.name}
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-medium text-xs truncate">{badge.name}</p>
+                        </div>
+                      </div>
+                    ))}
                   </div>
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                      <Trophy className="w-5 h-5 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-bold">{calendarData?.streak?.longestStreak || 0}</p>
-                      <p className="text-xs text-muted-foreground">longest</p>
-                    </div>
+                ) : (
+                  <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
+                    0 badges
                   </div>
-                </div>
+                )}
               </div>
             </div>
 
@@ -405,37 +410,6 @@ const Dashboard = () => {
                         {formatTimestamp(submission.timestamp)}
                       </span>
                     </a>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Badges */}
-            {badgesData?.badges && badgesData.badges.length > 0 && (
-              <div className="bg-card rounded-xl border border-border p-5">
-                <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-                  {badgesData.badges.map((badge) => (
-                    <div
-                      key={badge.id}
-                      className="flex items-center gap-3 p-3 rounded-lg bg-background-secondary"
-                    >
-                      <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center overflow-hidden">
-                        <img
-                          src={badge.icon}
-                          alt={badge.name}
-                          className="w-full h-full object-contain"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="font-medium text-sm truncate">{badge.name}</p>
-                        {badge.category && (
-                          <p className="text-xs text-muted-foreground truncate">
-                            {badge.category}
-                          </p>
-                        )}
-                      </div>
-                    </div>
                   ))}
                 </div>
               </div>
