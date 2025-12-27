@@ -1482,19 +1482,31 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
     // Update user document
     await db.collection("users").doc(authUid).update(updates);
 
-    // If publicProfile changed, also update leaderboards collection
-    if (publicProfile !== undefined) {
+    // If publicProfile or leetcodeProfilePublic changed, also update leaderboards collection
+    if (publicProfile !== undefined || leetcodeProfilePublic !== undefined) {
       const userDoc = await db.collection("users").doc(authUid).get();
       const userData = userDoc.data();
 
       if (userData?.leetcodeUsername) {
+        const leaderboardUpdates: Record<string, unknown> = {
+          lastUpdatedAt: FieldValue.serverTimestamp(),
+        };
+
+        if (publicProfile !== undefined) {
+          leaderboardUpdates.publicProfile = publicProfile;
+        }
+        if (leetcodeProfilePublic !== undefined) {
+          leaderboardUpdates.leetcodeProfilePublic = leetcodeProfilePublic;
+        }
+
         await db
           .collection("leaderboards")
           .doc(userData.leetcodeUsername)
-          .update({
-            publicProfile,
-            lastUpdatedAt: FieldValue.serverTimestamp(),
-          });
+          .update(leaderboardUpdates);
+
+        // Rebuild cache to reflect changes immediately
+        const { rebuildLeaderboardCacheInternal } = await import("./leaderboard/rebuildLeaderboardCache.js");
+        await rebuildLeaderboardCacheInternal();
       }
     }
 
