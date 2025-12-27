@@ -46,7 +46,7 @@ This collection exists independently of LeetCode data.
 
 **University Email Verification:**
 - `universityEmail` - Verified university email (string, e.g., "misbahan@ualberta.ca")
-- `university` - University name extracted from email domain (string, e.g., "University of Alberta")
+- `university` - University name extracted from email domain during verification (string, e.g., "University of Alberta")
 - `emailVerified` - Boolean, is university email verified? (boolean)
 - `emailVerificationRequestCount` - Rate limiting counter, resets hourly (number, optional)
 - `emailVerificationLastRequest` - Timestamp of last verification request (Firestore Timestamp, optional)
@@ -63,6 +63,7 @@ This collection exists independently of LeetCode data.
 **LeetCode Verification:**
 - `leetcodeUsername` - Linked LeetCode username (string)
 - `leetcodeVerified` - Boolean, is LeetCode verified? (boolean)
+- `leetcodeAvatar` - LeetCode profile avatar URL (string, nullable, synced from API)
 
 **Visibility Settings:**
 - `publicProfile` - Boolean, show on public leaderboard? (boolean, default: false)
@@ -224,28 +225,96 @@ Firestore cannot efficiently compute aggregates; leaderboard values must be mate
 - `displayName` - Display name for leaderboard (string)
 - `avatar` - Profile avatar URL (string, nullable)
 - `totalSolved` - Total problems solved (number)
-- `solvedLast30` - Problems solved in last 30 days (number, computed)
+- `solvedLast30` - Problems solved in current calendar month (number, computed)
 - `currentStreak` - Current streak days (number, computed)
 - `longestStreak` - Longest streak days (number, computed)
 - `graduationYear` - Graduation year from user profile (number, nullable)
 - `program` - Program from user profile (string, nullable)
+- `degreeLevel` - Degree level from user profile (string: "bachelors" | "masters" | "phd" | "other", nullable)
+- `university` - University name from user profile (string, nullable)
 - `publicProfile` - Is profile public? (boolean, synced from users collection)
+- `leetcodeProfilePublic` - Show LeetCode username publicly? (boolean, synced from users collection)
 - `lastUpdatedAt` - Last update timestamp (Firestore Timestamp)
 
 **Document key:** LeetCode username (lowercase)
 
 **Computed fields:**
-- `solvedLast30`: Calculated from submission calendar, counts submissions within last 30 days
-- `currentStreak`: Calculated from submission calendar, consecutive days ending today
-- `longestStreak`: Calculated from submission calendar, longest consecutive streak
+- `solvedLast30`: Calculated from submission calendar, counts submissions in current calendar month (not rolling 30 days)
+- `currentStreak`: Calculated from submission calendar, consecutive days ending today or yesterday
+- `longestStreak`: Calculated from submission calendar, longest consecutive streak ever
 
 **Visibility:**
-- Only profiles with `publicProfile: true` should be displayed on public leaderboards
-- `updateUserSettings` Cloud Function syncs `publicProfile` changes to this collection
+- Only profiles with `publicProfile: true` are displayed on public leaderboards
+- Only profiles with `leetcodeProfilePublic: true` show LeetCode username publicly
+- `updateUserSettings` Cloud Function syncs visibility changes to this collection
+- Cache is automatically rebuilt when visibility settings change to reflect updates immediately
 
 ---
 
-## 6. `rooms` collection
+## 6. `leaderboardCache` collection
+
+### Purpose
+
+Pre-sorted, pre-filtered leaderboard data for instant loading without querying and sorting the full `leaderboards` collection.
+
+This collection stores 8 cache documents (4 sort metrics × 2 visibility levels) that are rebuilt whenever leaderboard data changes.
+
+### Used by
+
+- Leaderboard page (main and public views)
+- Fast sorting and filtering
+- University-specific leaderboards
+
+### Derived from
+
+- `leaderboards` collection
+- Rebuilt by `rebuildLeaderboardCache` Cloud Function
+
+### Stored data (actual schema)
+
+**Document keys:**
+- `main-currentStreak` - All users sorted by current streak
+- `main-totalSolved` - All users sorted by total solved
+- `main-solvedLast30` - All users sorted by solved this month
+- `main-longestStreak` - All users sorted by longest streak
+- `public-currentStreak` - Public users only sorted by current streak
+- `public-totalSolved` - Public users only sorted by total solved
+- `public-solvedLast30` - Public users only sorted by solved this month
+- `public-longestStreak` - Public users only sorted by longest streak
+
+**Document structure:**
+- `users` - Array of leaderboard user objects (array)
+- `lastUpdated` - Timestamp when cache was built (Firestore Timestamp)
+- `totalUsers` - Total number of users in this cache (number)
+
+**User object structure in array:**
+- `uid` - Firebase Auth user ID (string)
+- `displayName` - Display name (string)
+- `avatar` - Avatar URL (string, nullable)
+- `university` - University name (string, nullable)
+- `totalSolved` - Total problems solved (number)
+- `solvedLast30` - Solved this month (number)
+- `currentStreak` - Current streak (number)
+- `longestStreak` - Longest streak (number)
+- `graduationYear` - Graduation year (number, nullable)
+- `program` - Program (string, nullable)
+- `degreeLevel` - Degree level (string, nullable)
+- `leetcodeUsername` - LeetCode username (string, nullable if leetcodeProfilePublic is false)
+- `rank` - Computed rank based on sort metric (number)
+
+**Cache Rebuild Triggers:**
+- Hourly scheduled refresh (`refreshLeaderboardData`)
+- Visibility setting changes (`updateUserSettings`)
+- Manual cache rebuild (`rebuildLeaderboardCache` callable function)
+
+**Performance:**
+- Eliminates need to query, sort, and rank 75+ users on every page load
+- Frontend reads single document based on selected metric and visibility
+- Ranks are pre-computed during cache build
+
+---
+
+## 7. `rooms` collection
 
 ### Purpose
 
@@ -506,21 +575,29 @@ This collection is **never accessed by the client** - only Cloud Functions read/
 
 ### Onboarding Flow
 1. **Google Sign-in** → Creates `users` document with basic auth data
-2. **Email Verification** → `emailVerifications` document created → magic link sent via `mail` → user clicks link → `verifyEmailToken` updates `users.emailVerified` and `users.university`
+2. **Email Verification** → `emailVerifications` document created → magic link sent via `mail` → user clicks link → `verifyEmailToken` extracts university name from domain and updates `users.emailVerified` and `users.university`
 3. **Profile Info** → `saveProfileInfo` updates `users` with name, degree, program, graduation year, and visibility settings
-4. **LeetCode Verification** → `generateLeetCodeVerificationCode` creates `leetcodeVerifications` document → user adds code to LeetCode → `verifyLeetCodeProfile` checks code → updates `users.leetcodeVerified`
+4. **LeetCode Verification** → `generateLeetCodeVerificationCode` creates `leetcodeVerifications` document → user adds code to LeetCode → `verifyLeetCodeProfile` checks code → updates `users.leetcodeVerified` and creates initial `leaderboards` entry
 
 ### Dashboard Data Flow
 1. User navigates to dashboard
-2. Frontend calls `ingestLeetCodeProfile` Cloud Function
-3. Function fetches data from Render API
-4. Function updates `userProfiles`, `userCalendars`, `userBadges` collections
-5. Function updates `leaderboards` collection with computed aggregates
-6. Frontend reads cached data from Firestore collections
+2. Frontend calls `getDashboardData` Cloud Function
+3. Function fetches data from Render API (profile, calendar, badges)
+4. Function computes aggregates (solvedLast30 from current calendar month, currentStreak, longestStreak)
+5. Function returns cached data directly to frontend (no Firestore write for dashboard-only data)
+6. Leaderboard data is updated separately during LeetCode verification or manual refresh
+
+### Leaderboard Data Flow
+1. Hourly scheduled function `refreshLeaderboardData` runs automatically
+2. Function fetches all verified users from `users` collection
+3. For each user, fetches data from Render API
+4. Computes aggregates and updates `leaderboards` collection
+5. Function also updates `users.leetcodeAvatar` field for avatar consistency
+6. After all updates, rebuilds `leaderboardCache` collection for fast reads
 
 ### Settings Updates
-1. **Profile Updates** → `updateProfileInfo` Cloud Function updates `users` document
-2. **Visibility Toggles** → `updateUserSettings` Cloud Function updates `users` document and syncs `publicProfile` to `leaderboards` collection
+1. **Profile Updates** → `updateProfileInfo` Cloud Function updates `users` document with name, degree, program, graduation year
+2. **Visibility Toggles** → `updateUserSettings` Cloud Function updates `users` document and syncs `publicProfile`/`leetcodeProfilePublic` to `leaderboards` collection, then rebuilds cache immediately
 
 ---
 
@@ -528,16 +605,21 @@ This collection is **never accessed by the client** - only Cloud Functions read/
 
 ### Authentication & Onboarding
 - `sendUniversityEmailVerification` - Creates verification token, sends email
-- `verifyEmailToken` - Validates token, marks email as verified, extracts university name
+- `verifyEmailToken` - Validates token, marks email as verified, extracts and saves university name from domain
 - `saveProfileInfo` - Saves profile data, marks onboarding complete
 - `generateLeetCodeVerificationCode` - Generates unique verification code
-- `verifyLeetCodeProfile` - Verifies LeetCode ownership via profile code
+- `verifyLeetCodeProfile` - Verifies LeetCode ownership via profile code, creates initial leaderboard entry
 
-### Data Ingestion
-- `ingestLeetCodeProfile` - Fetches and caches LeetCode data from Render API
+### Dashboard & Data
+- `getDashboardData` - Fetches LeetCode data from Render API, computes aggregates, returns to frontend
+
+### Leaderboard
+- `refreshLeaderboardData` - Scheduled hourly function that updates all verified users' leaderboard data
+- `rebuildLeaderboardCache` - Callable function that rebuilds the 8 cache documents from leaderboards collection
+- `onUserProfileUpdate` - Firestore trigger that updates leaderboard when user profile changes
 
 ### User Settings
-- `updateUserSettings` - Updates visibility settings (publicProfile, leetcodeProfilePublic)
+- `updateUserSettings` - Updates visibility settings (publicProfile, leetcodeProfilePublic), syncs to leaderboards, rebuilds cache
 - `updateProfileInfo` - Updates profile information (name, degree, program, graduation year)
 
 ---
