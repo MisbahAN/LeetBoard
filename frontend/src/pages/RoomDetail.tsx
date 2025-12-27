@@ -24,15 +24,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import AppLayout from "@/components/layout/AppLayout";
-
-// Mock user data for layout
-const mockLayoutUser = {
-  displayName: "Alex Chen",
-  firstName: "Alex",
-  lastName: "Chen",
-  leetcodeAvatar: null,
-  googleAvatar: null,
-};
+import { useAuth } from "@/contexts/AuthContext";
 
 // Generate mock calendar data
 const generateMockCalendar = (): Record<string, number> => {
@@ -190,8 +182,19 @@ const RoomDetail = () => {
     navigate("/rooms");
   };
 
+  const { user, userProfile } = useAuth();
+
   return (
-    <AppLayout isLoggedIn user={mockLayoutUser}>
+    <AppLayout
+      isLoggedIn={!!user}
+      user={userProfile ? {
+        displayName: userProfile.displayName,
+        firstName: userProfile.firstName || '',
+        lastName: userProfile.lastName || '',
+        leetcodeAvatar: userProfile.leetcodeAvatar ?? null,
+        googleAvatar: userProfile.photoURL ?? null,
+      } : undefined}
+    >
       {/* Room Header */}
       <div className="max-w-4xl mx-auto px-4 py-4">
         {/* Back button and title row */}

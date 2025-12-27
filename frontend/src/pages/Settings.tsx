@@ -208,7 +208,16 @@ const Settings = () => {
   };
 
   return (
-    <AppLayout isLoggedIn user={mockUserData}>
+    <AppLayout
+      isLoggedIn={!!user}
+      user={userProfile ? {
+        displayName: userProfile.displayName,
+        firstName: userProfile.firstName || '',
+        lastName: userProfile.lastName || '',
+        leetcodeAvatar: userProfile.leetcodeAvatar ?? null,
+        googleAvatar: userProfile.photoURL ?? null,
+      } : undefined}
+    >
       {/* Header */}
       <div className="max-w-2xl mx-auto px-4 py-4">
         <h1 className="text-xl font-bold">Settings</h1>
