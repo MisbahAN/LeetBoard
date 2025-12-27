@@ -39,6 +39,7 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
           publicProfile: data.publicProfile ?? false,
           degreeLevel: data.degreeLevel,
           program: data.program,
+          graduationYear: data.graduationYear,
         };
       });
 
