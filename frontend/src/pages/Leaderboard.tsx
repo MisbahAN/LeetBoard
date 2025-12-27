@@ -33,11 +33,11 @@ interface LeaderboardUser {
   graduationYear?: number;
 }
 
-const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: "currentStreak", label: "Current streak" },
-  { value: "totalSolved", label: "Total solved" },
-  { value: "solvedLast30", label: "Solved this month" },
-  { value: "longestStreak", label: "Longest streak" },
+const SORT_OPTIONS: { value: SortOption; label: string; shortLabel: string }[] = [
+  { value: "currentStreak", label: "Current streak", shortLabel: "Current Streak" },
+  { value: "totalSolved", label: "Total solved", shortLabel: "Total Solved" },
+  { value: "solvedLast30", label: "Solved this month", shortLabel: "Solved This Month" },
+  { value: "longestStreak", label: "Longest streak", shortLabel: "Longest Streak" },
 ];
 
 const UNIVERSITIES = [
@@ -223,12 +223,33 @@ const Leaderboard = () => {
   const renderRow = (userData: LeaderboardUser, isCurrentUser: boolean) => {
     const isClickable = userData.leetcodeUsername !== null;
 
+    // Get the current metric value
+    const getMetricValue = () => {
+      switch (sortBy) {
+        case "currentStreak":
+          return userData.currentStreak;
+        case "totalSolved":
+          return userData.totalSolved;
+        case "solvedLast30":
+          return userData.solvedLast30;
+        case "longestStreak":
+          return userData.longestStreak;
+        default:
+          return 0;
+      }
+    };
+
+    // Dynamic grid based on filter
+    const gridCols = isFiltered
+      ? "grid-cols-[60px_minmax(200px,2fr)_minmax(120px,1fr)_minmax(120px,1fr)_110px_130px]" // Filtered: Rank, User, Degree, Program, Grad Year, Metric
+      : "grid-cols-[60px_minmax(200px,2fr)_minmax(180px,1.5fr)_minmax(150px,1fr)_110px_130px]"; // All: Rank, User, University, Program, Grad Year, Metric
+
     return (
       <div
         key={userData.uid}
         id={`user-${userData.uid}`}
         onClick={() => handleRowClick(userData.leetcodeUsername)}
-        className={`grid gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors grid-cols-[48px_1fr_minmax(140px,1fr)_100px_100px_120px_100px_120px] ${
+        className={`grid gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors ${gridCols} ${
           isClickable ? "cursor-pointer hover:bg-card-hover group" : ""
         } ${isCurrentUser ? "bg-primary/10" : ""}`}
       >
@@ -269,16 +290,26 @@ const Leaderboard = () => {
           )}
         </div>
 
-        {/* University / Program column */}
-        <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground min-w-0">
-          {isFiltered ? (
-            <span className="truncate">
-              {userData.degreeLevel && userData.program
-                ? `${userData.degreeLevel.charAt(0).toUpperCase() + userData.degreeLevel.slice(1)} in ${userData.program}`
-                : userData.program || userData.degreeLevel || "—"}
-            </span>
-          ) : (
-            <>
+        {isFiltered ? (
+          <>
+            {/* Degree Level (filtered view only) */}
+            <div className="hidden md:flex items-center text-sm text-muted-foreground min-w-0">
+              <span className="truncate">
+                {userData.degreeLevel
+                  ? userData.degreeLevel.charAt(0).toUpperCase() + userData.degreeLevel.slice(1)
+                  : "—"}
+              </span>
+            </div>
+
+            {/* Program (filtered view) */}
+            <div className="hidden md:flex items-center text-sm text-muted-foreground min-w-0">
+              <span className="truncate">{userData.program || "—"}</span>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* University (all universities view) */}
+            <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground min-w-0">
               {userData.universityLogo && (
                 <img
                   src={userData.universityLogo}
@@ -287,33 +318,23 @@ const Leaderboard = () => {
                 />
               )}
               <span className="truncate">{userData.university}</span>
-            </>
-          )}
-        </div>
+            </div>
+
+            {/* Program (all universities view) */}
+            <div className="hidden md:flex items-center text-sm text-muted-foreground min-w-0">
+              <span className="truncate">{userData.program || "—"}</span>
+            </div>
+          </>
+        )}
 
         {/* Graduation Year */}
         <div className="hidden md:flex items-center justify-end text-sm text-muted-foreground">
           {userData.graduationYear || "—"}
         </div>
 
-        {/* Total Solved */}
-        <div className="flex items-center justify-end font-medium">
-          {userData.totalSolved}
-        </div>
-
-        {/* Solved This Month */}
-        <div className="hidden sm:flex items-center justify-end text-muted-foreground whitespace-nowrap">
-          {userData.solvedLast30}
-        </div>
-
-        {/* Current Streak */}
-        <div className="flex items-center justify-end gap-1 text-primary font-medium">
-          {userData.currentStreak}
-        </div>
-
-        {/* Longest Streak */}
-        <div className="hidden sm:flex items-center justify-end text-muted-foreground">
-          {userData.longestStreak}
+        {/* Dynamic Metric based on sortBy */}
+        <div className={`flex items-center justify-end font-medium ${sortBy === "currentStreak" ? "text-primary" : ""}`}>
+          {getMetricValue()}
         </div>
       </div>
     );
@@ -331,7 +352,7 @@ const Leaderboard = () => {
       } : undefined}
     >
       {/* Header */}
-      <div className="max-w-5xl mx-auto px-4 py-4">
+      <div className="max-w-7xl mx-auto px-4 py-4">
         <h1 className="text-2xl font-bold">leaderboard</h1>
         <p className="text-sm text-muted-foreground">
           verified LeetCode students only
@@ -339,7 +360,7 @@ const Leaderboard = () => {
       </div>
 
       {/* Controls */}
-      <div className="max-w-5xl mx-auto px-4 py-4">
+      <div className="max-w-7xl mx-auto px-4 py-4">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             {/* Sort dropdown */}
@@ -424,7 +445,7 @@ const Leaderboard = () => {
 
       {/* Loading state */}
       {loading && (
-        <div className="max-w-5xl mx-auto px-4 pb-8">
+        <div className="max-w-7xl mx-auto px-4 pb-8">
           <div className="bg-card rounded-xl border border-border p-12 text-center">
             <p className="text-muted-foreground">Loading leaderboard...</p>
           </div>
@@ -433,7 +454,7 @@ const Leaderboard = () => {
 
       {/* Error state */}
       {error && (
-        <div className="max-w-5xl mx-auto px-4 pb-8">
+        <div className="max-w-7xl mx-auto px-4 pb-8">
           <div className="bg-card rounded-xl border border-border p-12 text-center">
             <p className="text-destructive">{error}</p>
           </div>
@@ -442,23 +463,33 @@ const Leaderboard = () => {
 
       {/* Leaderboard Table */}
       {!loading && !error && (
-        <div className="max-w-5xl mx-auto px-4 pb-8">
+        <div className="max-w-7xl mx-auto px-4 pb-8">
           <div className="bg-card rounded-xl border border-border overflow-hidden">
             {/* Table Header */}
             <div
-              className="grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground grid-cols-[48px_1fr_minmax(140px,1fr)_100px_100px_120px_100px_120px]"
+              className={`grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground ${
+                isFiltered
+                  ? "grid-cols-[60px_minmax(200px,2fr)_minmax(120px,1fr)_minmax(120px,1fr)_110px_130px]"
+                  : "grid-cols-[60px_minmax(200px,2fr)_minmax(180px,1.5fr)_minmax(150px,1fr)_110px_130px]"
+              }`}
             >
               <div>#</div>
               <div>User</div>
-              <div className="hidden md:block">{isFiltered ? "Degree & Program" : "University"}</div>
+              {isFiltered ? (
+                <>
+                  <div className="hidden md:block">Degree</div>
+                  <div className="hidden md:block">Program</div>
+                </>
+              ) : (
+                <>
+                  <div className="hidden md:block">University</div>
+                  <div className="hidden md:block">Program</div>
+                </>
+              )}
               <div className="text-right hidden md:block">Grad Year</div>
-              <div className="text-right">Total Solved</div>
-              <div className="text-right hidden sm:block whitespace-nowrap">Solved This Month</div>
               <div className="text-right">
-                <Flame className="w-4 h-4 inline" />
-              </div>
-              <div className="text-right hidden sm:block">
-                Longest <Flame className="w-3 h-3 inline ml-1" />
+                {SORT_OPTIONS.find(opt => opt.value === sortBy)?.shortLabel || "Metric"}
+                {sortBy === "currentStreak" && <Flame className="w-4 h-4 inline ml-1" />}
               </div>
             </div>
 

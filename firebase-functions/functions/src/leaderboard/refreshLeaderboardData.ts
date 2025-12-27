@@ -163,11 +163,9 @@ async function refreshUserData(user: User) {
     const now = new Date();
     const parsedCalendar = parseSubmissionCalendar(calendarData.submissionCalendar ?? null);
 
-    // Compute aggregates
+    // Compute aggregates - always compute from calendar data, don't trust API streak value
     const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
-    const computedCurrentStreak = typeof calendarData.streak === "number"
-      ? calendarData.streak
-      : computeCurrentStreak(parsedCalendar);
+    const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
     const longestStreak = computeLongestStreak(parsedCalendar);
 
     // Get user data for graduation year and program
