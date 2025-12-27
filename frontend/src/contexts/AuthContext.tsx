@@ -8,6 +8,7 @@ interface UserProfile {
   email: string;
   displayName: string;
   photoURL: string;
+  leetcodeAvatar?: string;
   universityEmail?: string;
   emailVerified: boolean;
   university?: string;

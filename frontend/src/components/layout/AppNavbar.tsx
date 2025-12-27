@@ -16,7 +16,8 @@ interface AppNavbarProps {
     displayName: string;
     firstName: string;
     lastName: string;
-    avatarUrl?: string | null;
+    leetcodeAvatar?: string | null;
+    googleAvatar?: string | null;
   };
 }
 
@@ -84,6 +85,9 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const initials = user
     ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.trim() || user.displayName?.[0] || '?'
     : "";
+
+  // Avatar priority: LeetCode → Google → Initials
+  const avatarUrl = user?.leetcodeAvatar || user?.googleAvatar || null;
 
   const LogoButton = () => (
     <button
@@ -180,9 +184,9 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="ml-2 w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-semibold text-primary hover:ring-2 hover:ring-primary/50 transition-all overflow-hidden">
-              {user?.avatarUrl ? (
+              {avatarUrl ? (
                 <img
-                  src={user.avatarUrl}
+                  src={avatarUrl}
                   alt={user.displayName}
                   className="w-full h-full object-cover"
                 />

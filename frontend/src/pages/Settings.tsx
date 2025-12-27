@@ -52,7 +52,8 @@ const mockUserData = {
   leetcodeUsername: "alexchen",
   leetcodeVerified: true,
   displayName: "Alex Chen",
-  avatarUrl: null,
+  leetcodeAvatar: null,
+  googleAvatar: null,
   leetcodeProfilePublic: true,
 };
 

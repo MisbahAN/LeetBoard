@@ -15,6 +15,8 @@ export interface RawLeaderboardUser {
   longestStreak?: number;
   leetcodeProfilePublic?: boolean;
   username?: string;
+  degreeLevel?: string;
+  program?: string;
   [key: string]: any; // Allow additional properties from Firestore
 }
 
@@ -30,6 +32,8 @@ export interface LeaderboardUser {
   currentStreak: number;
   longestStreak: number;
   leetcodeUsername: string | null; // null if leetcodeProfilePublic is false
+  degreeLevel?: string;
+  program?: string;
 }
 
 export const UNIVERSITY_LOGOS: Record<string, string> = {
@@ -100,6 +104,8 @@ export function buildSortedLeaderboard(
       currentStreak: user.currentStreak || 0,
       longestStreak: user.longestStreak || 0,
       leetcodeUsername: user.leetcodeProfilePublic ? (user.username || null) : null,
+      degreeLevel: user.degreeLevel,
+      program: user.program,
     });
   }
 

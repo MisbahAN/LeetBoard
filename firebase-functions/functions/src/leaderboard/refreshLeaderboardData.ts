@@ -174,6 +174,13 @@ async function refreshUserData(user: User) {
     const userDoc = await db.collection("users").doc(uid).get();
     const userData = userDoc.data();
 
+    // Update user document with LeetCode avatar if it changed
+    if (profileData.avatar && profileData.avatar !== userData?.leetcodeAvatar) {
+      await db.collection("users").doc(uid).update({
+        leetcodeAvatar: profileData.avatar,
+      });
+    }
+
     // Prepare documents
     const leaderboardDoc = {
       uid,
@@ -243,8 +250,18 @@ function computeSolvedWithinDays(calendar: SubmissionCalendarMap, days: number):
 function computeCurrentStreak(calendar: SubmissionCalendarMap): number {
   const activeDays = buildActiveDaySet(calendar);
   const todayDay = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+  const yesterdayDay = todayDay - 1;
+
+  // If no activity today or yesterday, streak is 0
+  if (!activeDays.has(todayDay) && !activeDays.has(yesterdayDay)) {
+    return 0;
+  }
+
+  // Start from today if active, otherwise from yesterday
+  const startDay = activeDays.has(todayDay) ? todayDay : yesterdayDay;
+
   let streak = 0;
-  for (let day = todayDay; activeDays.has(day); day -= 1) {
+  for (let day = startDay; activeDays.has(day); day -= 1) {
     streak += 1;
   }
   return streak;
@@ -304,6 +321,8 @@ async function rebuildCache(): Promise<void> {
       leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
       username: data.username,
       publicProfile: data.publicProfile ?? false,
+      degreeLevel: data.degreeLevel,
+      program: data.program,
     };
   });
 
