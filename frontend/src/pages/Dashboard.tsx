@@ -245,7 +245,7 @@ const Dashboard = () => {
               </Button>
               {profileData.lastSyncedAt && (
                 <p className="text-xs text-muted-foreground mt-1">
-                  {formatTimeAgo(new Date(profileData.lastSyncedAt.seconds * 1000))}
+                  {formatTimeAgo(new Date((profileData.lastSyncedAt.seconds || (profileData.lastSyncedAt as any)._seconds) * 1000))}
                 </p>
               )}
               {refreshError && (
