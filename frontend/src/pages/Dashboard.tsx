@@ -420,8 +420,12 @@ const Dashboard = () => {
                       key={badge.id}
                       className="flex items-center gap-3 p-3 rounded-lg bg-background-secondary"
                     >
-                      <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center text-xl">
-                        {badge.icon}
+                      <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center overflow-hidden">
+                        <img
+                          src={badge.icon}
+                          alt={badge.name}
+                          className="w-full h-full object-contain"
+                        />
                       </div>
                       <div className="min-w-0">
                         <p className="font-medium text-sm truncate">{badge.name}</p>
