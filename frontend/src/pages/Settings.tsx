@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Lock, ExternalLink, Loader2, AlertTriangle } from "lucide-react";
+import { Lock, ExternalLink, Loader2, AlertTriangle, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,6 +25,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/layout/AppLayout";
+import { functions } from "@/lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import { useAuth } from "@/contexts/AuthContext";
+import { FirebaseError } from "firebase/app";
 
 const DEGREE_LEVELS = [
   { value: "bachelors", label: "Bachelor's" },
@@ -49,23 +53,29 @@ const mockUserData = {
   leetcodeVerified: true,
   displayName: "Alex Chen",
   avatarUrl: null,
+  leetcodeProfilePublic: true,
 };
 
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { userProfile } = useAuth();
 
-  // Profile form state
-  const [firstName, setFirstName] = useState(mockUserData.firstName);
-  const [lastName, setLastName] = useState(mockUserData.lastName);
-  const [degreeLevel, setDegreeLevel] = useState(mockUserData.degreeLevel);
-  const [program, setProgram] = useState(mockUserData.program);
-  const [graduationYear, setGraduationYear] = useState(mockUserData.graduationYear);
+  // Profile form state - use real data from Firestore or fallback to mock
+  const [firstName, setFirstName] = useState(userProfile?.firstName || mockUserData.firstName);
+  const [lastName, setLastName] = useState(userProfile?.lastName || mockUserData.lastName);
+  const [degreeLevel, setDegreeLevel] = useState(userProfile?.degreeLevel || mockUserData.degreeLevel);
+  const [program, setProgram] = useState(userProfile?.program || mockUserData.program);
+  const [graduationYear, setGraduationYear] = useState(userProfile?.graduationYear?.toString() || mockUserData.graduationYear);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-  // Public profile toggle
-  const [isPublic, setIsPublic] = useState(mockUserData.isPublic);
+  // Public profile toggle - use real data from Firestore
+  const [isPublic, setIsPublic] = useState(userProfile?.publicProfile ?? false);
   const [isTogglingPublic, setIsTogglingPublic] = useState(false);
+  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(
+    userProfile?.leetcodeProfilePublic ?? false
+  );
+  const [isTogglingLeetcodePublic, setIsTogglingLeetcodePublic] = useState(false);
 
   // LeetCode state
   const [isUnlinking, setIsUnlinking] = useState(false);
@@ -73,38 +83,106 @@ const Settings = () => {
   // Delete account state
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Update state when userProfile loads from Firestore
+  useEffect(() => {
+    if (userProfile) {
+      setFirstName(userProfile.firstName || mockUserData.firstName);
+      setLastName(userProfile.lastName || mockUserData.lastName);
+      setDegreeLevel(userProfile.degreeLevel || mockUserData.degreeLevel);
+      setProgram(userProfile.program || mockUserData.program);
+      setGraduationYear(userProfile.graduationYear?.toString() || mockUserData.graduationYear);
+      setIsPublic(userProfile.publicProfile ?? false);
+      setLeetcodeProfilePublic(userProfile.leetcodeProfilePublic ?? false);
+    }
+  }, [userProfile]);
+
   const hasProfileChanges =
-    firstName !== mockUserData.firstName ||
-    lastName !== mockUserData.lastName ||
-    degreeLevel !== mockUserData.degreeLevel ||
-    program !== mockUserData.program ||
-    graduationYear !== mockUserData.graduationYear;
+    firstName !== (userProfile?.firstName || "") ||
+    lastName !== (userProfile?.lastName || "") ||
+    degreeLevel !== (userProfile?.degreeLevel || "") ||
+    program !== (userProfile?.program || "") ||
+    graduationYear !== (userProfile?.graduationYear?.toString() || "");
 
   const handleSaveProfile = async () => {
-    setIsSavingProfile(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsSavingProfile(false);
+    if (!userProfile) return;
 
-    toast({
-      title: "Profile saved",
-      description: "Your profile has been updated.",
-    });
+    setIsSavingProfile(true);
+    try {
+      const updateProfile = httpsCallable(functions, "updateProfileInfo");
+      await updateProfile({
+        firstName,
+        lastName,
+        degreeLevel,
+        program,
+        graduationYear: parseInt(graduationYear, 10),
+      });
+
+      toast({
+        title: "Profile saved",
+        description: "Your profile has been updated.",
+      });
+    } catch (err: unknown) {
+      console.error("Error saving profile:", err);
+      const error = err instanceof FirebaseError ? err : undefined;
+
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to save profile. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSavingProfile(false);
+    }
   };
 
   const handleTogglePublic = async (checked: boolean) => {
     setIsTogglingPublic(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500));
-    setIsPublic(checked);
-    setIsTogglingPublic(false);
+    try {
+      const updateSettings = httpsCallable(functions, "updateUserSettings");
+      await updateSettings({ publicProfile: checked });
+      setIsPublic(checked);
 
-    toast({
-      title: checked ? "Profile is now public" : "Profile is now private",
-      description: checked
-        ? "You will appear on the public leaderboard."
-        : "You will not appear on the public leaderboard.",
-    });
+      toast({
+        title: checked ? "Profile is now public" : "Profile is now private",
+        description: checked
+          ? "You will appear on the public leaderboard."
+          : "You will not appear on the public leaderboard.",
+      });
+    } catch (error) {
+      console.error("Error updating public profile setting:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update profile visibility. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsTogglingPublic(false);
+    }
+  };
+
+  const handleToggleLeetcodePublic = async (checked: boolean) => {
+    setIsTogglingLeetcodePublic(true);
+    try {
+      const updateSettings = httpsCallable(functions, "updateUserSettings");
+      await updateSettings({ leetcodeProfilePublic: checked });
+      setLeetcodeProfilePublic(checked);
+
+      toast({
+        title: checked ? "LeetCode profile is now public" : "LeetCode profile is now private",
+        description: checked
+          ? "Your LeetCode profile is visible to other users."
+          : "Your LeetCode profile is hidden from other users.",
+      });
+    } catch (error) {
+      console.error("Error updating LeetCode visibility setting:", error);
+      toast({
+        title: "Error",
+        description: "Failed to update LeetCode visibility. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsTogglingLeetcodePublic(false);
+    }
   };
 
   const handleUnlinkLeetCode = async () => {
@@ -132,9 +210,9 @@ const Settings = () => {
     <AppLayout isLoggedIn user={mockUserData}>
       {/* Header */}
       <div className="max-w-2xl mx-auto px-4 py-4">
-        <h1 className="text-xl font-bold">settings</h1>
+        <h1 className="text-xl font-bold">Settings</h1>
         <p className="text-sm text-muted-foreground">
-          manage your profile and preferences
+          Manage your profile and preferences
         </p>
       </div>
 
@@ -142,8 +220,13 @@ const Settings = () => {
       <main className="max-w-2xl mx-auto px-4 py-6 space-y-8">
         {/* Profile Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">Profile</h2>
-          
+          <div className="space-y-1 mb-6">
+            <h2 className="text-lg font-semibold">Profile</h2>
+            <p className="text-xs text-muted-foreground">
+              Update your personal information
+            </p>
+          </div>
+
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -227,13 +310,18 @@ const Settings = () => {
 
         {/* University Verification Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">University Verification</h2>
-          
+          <div className="space-y-1 mb-6">
+            <h2 className="text-lg font-semibold">University Verification</h2>
+            <p className="text-xs text-muted-foreground">
+              Your verified university email
+            </p>
+          </div>
+
           <div className="space-y-2">
             <Label>Verified email</Label>
             <div className="flex items-center gap-3">
               <div className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-muted-foreground">
-                {mockUserData.universityEmail}
+                {userProfile?.universityEmail || "Not verified"}
               </div>
               <span className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1.5 rounded-full">
                 <Lock className="w-3 h-3" />
@@ -246,44 +334,103 @@ const Settings = () => {
           </div>
         </section>
 
-        {/* Public Profile Section */}
+        {/* Privacy Settings Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">Public Profile</h2>
-          
-          <div className="flex items-center justify-between">
-            <div className="space-y-1">
-              <Label htmlFor="publicToggle" className="text-base cursor-pointer">
-                Show me on the public landing leaderboard
-              </Label>
-              <p className="text-sm text-muted-foreground">
-                If off, your profile will not appear on the public landing leaderboard.
-              </p>
+          <h2 className="text-lg font-semibold mb-6">Privacy Settings</h2>
+
+          <div className="space-y-6">
+            {/* Profile Visibility Toggle */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1 flex-1">
+                <div className="flex items-center gap-2">
+                  {isPublic ? (
+                    <Globe className="w-4 h-4 text-primary" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                  )}
+                  <Label htmlFor="publicToggle" className="text-sm font-medium cursor-pointer">
+                    Profile visibility
+                  </Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {isPublic ? (
+                    <>
+                      <span className="text-primary font-medium">Public:</span> Your profile appears on the public leaderboard
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-muted-foreground font-medium">Private:</span> Hidden from public leaderboard
+                    </>
+                  )}
+                </p>
+              </div>
+              <Switch
+                id="publicToggle"
+                checked={isPublic}
+                onCheckedChange={handleTogglePublic}
+                disabled={isTogglingPublic}
+              />
             </div>
-            <Switch
-              id="publicToggle"
-              checked={isPublic}
-              onCheckedChange={handleTogglePublic}
-              disabled={isTogglingPublic}
-            />
+
+            {/* Divider */}
+            <div className="border-t border-border" />
+
+            {/* LeetCode Visibility Toggle */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1 flex-1">
+                <div className="flex items-center gap-2">
+                  {leetcodeProfilePublic ? (
+                    <Globe className="w-4 h-4 text-primary" />
+                  ) : (
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                  )}
+                  <Label htmlFor="leetcodePublicToggle" className="text-sm font-medium cursor-pointer">
+                    LeetCode visibility
+                  </Label>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {leetcodeProfilePublic ? (
+                    <>
+                      <span className="text-primary font-medium">Public:</span> Your LeetCode profile is visible to others
+                    </>
+                  ) : (
+                    <>
+                      <span className="text-muted-foreground font-medium">Private:</span> Your LeetCode profile is hidden from others
+                    </>
+                  )}
+                </p>
+              </div>
+              <Switch
+                id="leetcodePublicToggle"
+                checked={leetcodeProfilePublic}
+                onCheckedChange={handleToggleLeetcodePublic}
+                disabled={isTogglingLeetcodePublic}
+              />
+            </div>
           </div>
         </section>
 
         {/* LeetCode Section */}
         <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-4">LeetCode</h2>
-          
-          {mockUserData.leetcodeVerified ? (
+          <div className="space-y-1 mb-6">
+            <h2 className="text-lg font-semibold">LeetCode</h2>
+            <p className="text-xs text-muted-foreground">
+              Manage your linked LeetCode account
+            </p>
+          </div>
+
+          {userProfile?.leetcodeVerified ? (
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Linked account</Label>
                 <div className="flex items-center gap-3">
                   <a
-                    href={`https://leetcode.com/${mockUserData.leetcodeUsername}`}
+                    href={`https://leetcode.com/${userProfile?.leetcodeUsername}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-primary hover:underline inline-flex items-center gap-2"
                   >
-                    @{mockUserData.leetcodeUsername}
+                    @{userProfile?.leetcodeUsername}
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
@@ -320,8 +467,8 @@ const Settings = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-muted-foreground">
-                No LeetCode account linked.
+              <p className="text-sm text-muted-foreground">
+                No LeetCode account linked. Link your account to unlock your dashboard.
               </p>
               <Button onClick={() => navigate("/verify-leetcode")}>
                 Link LeetCode
@@ -332,14 +479,15 @@ const Settings = () => {
 
         {/* Danger Zone */}
         <section className="bg-card rounded-xl border border-destructive/30 p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <AlertTriangle className="w-5 h-5 text-destructive" />
-            <h2 className="text-lg font-semibold text-destructive">Danger Zone</h2>
+          <div className="space-y-1 mb-6">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+              <h2 className="text-lg font-semibold text-destructive">Danger Zone</h2>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Permanently delete your account and all associated data.
+            </p>
           </div>
-          
-          <p className="text-sm text-muted-foreground mb-4">
-            Permanently delete your account and all associated data.
-          </p>
 
           <AlertDialog>
             <AlertDialogTrigger asChild>

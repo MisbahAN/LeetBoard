@@ -7,6 +7,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { functions } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
 import { convertCalendarData } from "@/lib/calendarUtils";
+import { LockedOverlay } from "@/components/dashboard/LockedOverlay";
 
 // Types for Firestore data
 interface UserProfile {
@@ -282,111 +283,73 @@ const Dashboard = () => {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6">
-        {!isVerified ? (
-          /* Unverified State - Single Verification Card */
-          <div className="flex items-center justify-center min-h-[60vh]">
-            <div className="w-full max-w-md">
-              <div className="bg-card rounded-xl border border-border p-8 text-center">
-                <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mx-auto mb-6">
-                  <Code2 className="w-8 h-8 text-primary" />
-                </div>
-                
-                <h2 className="text-xl font-bold mb-4">
-                  connect your LeetCode to unlock your dashboard
-                </h2>
-                
-                <div className="text-muted-foreground text-sm space-y-3 mb-8">
-                  <p>
-                    To show your streaks, heatmap, and solved stats, you must verify ownership of your LeetCode profile.
-                  </p>
-                  <p>
-                    You will paste a short code into your LeetCode "About Me" and then click verify.
-                  </p>
-                </div>
-                
-                <div className="space-y-3">
-                  <Button
-                    onClick={() => window.location.href = '/verify-leetcode'}
-                    className="w-full"
-                    size="lg"
-                  >
-                    Verify LeetCode
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    className="w-full"
-                  >
-                    Not now
-                  </Button>
+        <div className="space-y-6 relative">
+          {/* Single Overlay - covers everything when not verified */}
+          {!isVerified && <LockedOverlay isVisible={true} rounded={false} />}
+
+          {/* Stats Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Solved Card */}
+            <div className="relative bg-card rounded-xl border border-border p-5">
+              <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
+              <div className="flex items-start justify-between">
+                <span className="text-4xl font-bold">{profileData?.totalSolved || 0}</span>
+                <div className="flex gap-3">
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy min-w-[3rem] text-center">
+                      {profileData?.easySolved || 0}
+                    </span>
+                    <span className="text-xs text-muted-foreground">easy</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium min-w-[3rem] text-center">
+                      {profileData?.mediumSolved || 0}
+                    </span>
+                    <span className="text-xs text-muted-foreground">medium</span>
+                  </div>
+                  <div className="flex flex-col items-center gap-1">
+                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard min-w-[3rem] text-center">
+                      {profileData?.hardSolved || 0}
+                    </span>
+                    <span className="text-xs text-muted-foreground">hard</span>
+                  </div>
                 </div>
               </div>
+            </div>
+
+            {/* Badges Card */}
+            <div className="relative bg-card rounded-xl border border-border p-5">
+              <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
+              {badgesData?.badges && badgesData.badges.length > 0 ? (
+                <div className="grid grid-cols-2 gap-3">
+                  {badgesData.badges.slice(0, 4).map((badge) => (
+                    <div
+                      key={badge.id}
+                      className="flex items-center gap-2 p-2 rounded-lg bg-background-secondary"
+                    >
+                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center overflow-hidden flex-shrink-0">
+                        <img
+                          src={badge.icon}
+                          alt={badge.name}
+                          className="w-full h-full object-contain"
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-medium text-xs truncate">{badge.name}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
+                  0 badges
+                </div>
+              )}
             </div>
           </div>
-        ) : (
-          /* Verified State - Full Dashboard */
-          <div className="space-y-6">
-            {/* Stats Row */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Solved Card */}
-              <div className="bg-card rounded-xl border border-border p-5">
-                <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
-                <div className="flex items-start justify-between">
-                  <span className="text-4xl font-bold">{profileData?.totalSolved || 0}</span>
-                  <div className="flex gap-3">
-                    <div className="flex flex-col items-center gap-1">
-                      <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy min-w-[3rem] text-center">
-                        {profileData?.easySolved || 0}
-                      </span>
-                      <span className="text-xs text-muted-foreground">easy</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1">
-                      <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium min-w-[3rem] text-center">
-                        {profileData?.mediumSolved || 0}
-                      </span>
-                      <span className="text-xs text-muted-foreground">medium</span>
-                    </div>
-                    <div className="flex flex-col items-center gap-1">
-                      <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard min-w-[3rem] text-center">
-                        {profileData?.hardSolved || 0}
-                      </span>
-                      <span className="text-xs text-muted-foreground">hard</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
 
-              {/* Badges Card */}
-              <div className="bg-card rounded-xl border border-border p-5">
-                <h2 className="text-sm text-muted-foreground mb-4">badges</h2>
-                {badgesData?.badges && badgesData.badges.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    {badgesData.badges.slice(0, 4).map((badge) => (
-                      <div
-                        key={badge.id}
-                        className="flex items-center gap-2 p-2 rounded-lg bg-background-secondary"
-                      >
-                        <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center overflow-hidden flex-shrink-0">
-                          <img
-                            src={badge.icon}
-                            alt={badge.name}
-                            className="w-full h-full object-contain"
-                          />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="font-medium text-xs truncate">{badge.name}</p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
-                    0 badges
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Activity Heatmap - using the new reusable component */}
+          {/* Activity Heatmap */}
+          <div className="relative">
             <SubmissionHeatmap
               submissionCalendar={convertCalendarData(calendarData?.submissionCalendar)}
               year={currentYear}
@@ -395,36 +358,36 @@ const Dashboard = () => {
                 longestStreak: calendarData?.streak?.longestStreak || 0,
               }}
             />
-
-            {/* Recent Submissions */}
-            {profileData?.recentSubmissions && profileData.recentSubmissions.length > 0 && (
-              <div className="bg-card rounded-xl border border-border p-5">
-                <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
-                <div className="space-y-3">
-                  {profileData.recentSubmissions.slice(0, 5).map((submission, index) => (
-                    <a
-                      key={index}
-                      href={`https://leetcode.com/problems/${submission.titleSlug}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between p-3 rounded-lg hover:bg-card-hover transition-colors group"
-                    >
-                      <div className="flex items-center gap-3">
-                        <div className="w-2 h-2 rounded-full bg-primary" />
-                        <span className="font-medium group-hover:text-primary transition-colors">
-                          {submission.title}
-                        </span>
-                      </div>
-                      <span className="text-sm text-muted-foreground">
-                        {formatTimestamp(submission.timestamp)}
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
-        )}
+
+          {/* Recent Submissions */}
+          {profileData?.recentSubmissions && profileData.recentSubmissions.length > 0 && (
+            <div className="relative bg-card rounded-xl border border-border p-5">
+              <h2 className="text-sm text-muted-foreground mb-4">recent accepted</h2>
+              <div className="space-y-3">
+                {profileData.recentSubmissions.slice(0, 5).map((submission, index) => (
+                  <a
+                    key={index}
+                    href={`https://leetcode.com/problems/${submission.titleSlug}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center justify-between p-3 rounded-lg hover:bg-card-hover transition-colors group"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-2 h-2 rounded-full bg-primary" />
+                      <span className="font-medium group-hover:text-primary transition-colors">
+                        {submission.title}
+                      </span>
+                    </div>
+                    <span className="text-sm text-muted-foreground">
+                      {formatTimestamp(submission.timestamp)}
+                    </span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </main>
     </AppLayout>
   );

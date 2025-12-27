@@ -41,7 +41,7 @@ const AuthCallback = () => {
             emailVerified: false,
             leetcodeVerified: false,
             onboardingComplete: false,
-            publicProfile: false,
+            // publicProfile and leetcodeProfilePublic will be set during onboarding
             createdAt: serverTimestamp(),
           });
 
