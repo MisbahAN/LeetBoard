@@ -317,7 +317,7 @@ const Leaderboard = () => {
                   className="w-6 h-6 flex-shrink-0 object-contain"
                 />
               )}
-              <span className="truncate">{userData.university}</span>
+              <span className="truncate" title={userData.university || undefined}>{userData.university}</span>
             </div>
 
             {/* Program (all universities view) */}

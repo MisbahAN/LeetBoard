@@ -219,7 +219,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     ]);
 
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-    const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
     const computedCurrentStreak = typeof calendar.streak === "number"
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
@@ -444,22 +444,30 @@ function sanitizeCalendarMap(map: Record<string, unknown>): SubmissionCalendarMa
   return result;
 }
 
-function computeSolvedWithinDays(
-  calendar: SubmissionCalendarMap,
-  days: number
-): number {
-  if (days <= 0) {
-    return 0;
-  }
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  const cutoff = nowSeconds - days * 24 * 60 * 60;
+function computeSolvedCurrentMonth(calendar: SubmissionCalendarMap): number {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth(); // 0-11
+
+  // Get start of current month (timestamp in seconds)
+  const monthStart = new Date(currentYear, currentMonth, 1);
+  const monthStartSeconds = Math.floor(monthStart.getTime() / 1000);
+
   let total = 0;
   for (const [timestamp, submissions] of Object.entries(calendar)) {
     const ts = Number(timestamp);
-    if (!Number.isFinite(ts) || ts < cutoff) {
+    if (!Number.isFinite(ts) || ts < monthStartSeconds) {
       continue;
     }
-    total += submissions;
+
+    // Check if timestamp is in current month
+    const tsDate = new Date(ts * 1000);
+    if (
+      tsDate.getFullYear() === currentYear &&
+      tsDate.getMonth() === currentMonth
+    ) {
+      total += submissions;
+    }
   }
   return total;
 }
@@ -1070,7 +1078,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
 
     // Parse and compute calendar stats
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-    const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
     const computedCurrentStreak = typeof calendar.streak === "number"
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
@@ -1272,7 +1280,7 @@ async function syncUserProfile(
   ]);
 
   const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-  const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+  const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
   const computedCurrentStreak = typeof calendar.streak === "number"
     ? calendar.streak
     : computeCurrentStreak(parsedCalendar);

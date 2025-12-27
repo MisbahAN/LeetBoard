@@ -66,11 +66,11 @@ function generateStats(index) {
     { totalSolved: [700, 900], currentStreak: [80, 150], solvedLast30: [40, 60], longestStreak: [100, 200] },
     // Very strong users (20 users) - rank 11-30
     { totalSolved: [500, 700], currentStreak: [50, 80], solvedLast30: [30, 45], longestStreak: [60, 100] },
-    // Strong users (34 users) - rank 31-64 (just above misbahan)
+    // Strong users (29 users) - rank 31-59 (just above misbahan)
     { totalSolved: [350, 500], currentStreak: [25, 50], solvedLast30: [20, 35], longestStreak: [40, 70] },
-    // Around misbahan's level (6 users) - rank 65-70
+    // Around misbahan's level (6 users) - rank 60-65
     { totalSolved: [300, 350], currentStreak: [15, 25], solvedLast30: [15, 25], longestStreak: [30, 45] },
-    // Below misbahan (10 users) - rank 71-80
+    // Below misbahan (10 users) - rank 66-75
     { totalSolved: [100, 300], currentStreak: [5, 20], solvedLast30: [5, 20], longestStreak: [10, 35] },
   ];
 
@@ -79,9 +79,9 @@ function generateStats(index) {
     profile = profiles[0];
   } else if (index < 30) {
     profile = profiles[1];
-  } else if (index < 64) {
+  } else if (index < 59) {
     profile = profiles[2];
-  } else if (index < 70) {
+  } else if (index < 65) {
     profile = profiles[3];
   } else {
     profile = profiles[4];
@@ -98,13 +98,13 @@ function generateStats(index) {
 }
 
 async function seedUsers() {
-  console.log('Starting to seed 80 users...');
+  console.log('Starting to seed 75 users...');
 
   const batch = db.batch();
   const users = [];
   const leaderboards = [];
 
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 75; i++) {
     const firstName = FIRST_NAMES[i % FIRST_NAMES.length];
     const lastName = LAST_NAMES[Math.floor(i / FIRST_NAMES.length) % LAST_NAMES.length];
     const username = generateUsername(firstName, lastName, i);
@@ -166,25 +166,25 @@ async function seedUsers() {
     batch.set(db.collection('users').doc(uid), userDoc);
     batch.set(db.collection('leaderboards').doc(username), leaderboardDoc);
 
-    console.log(`Prepared user ${i + 1}/80: ${username} (totalSolved: ${stats.totalSolved})`);
+    console.log(`Prepared user ${i + 1}/75: ${username} (totalSolved: ${stats.totalSolved})`);
   }
 
   // Commit batch
   console.log('\nCommitting batch write...');
   await batch.commit();
-  console.log('✅ Successfully seeded 80 users to Firestore!');
+  console.log('✅ Successfully seeded 75 users to Firestore!');
 
   // Show some stats
   console.log('\n📊 Seed Summary:');
-  console.log(`Total users created: 80`);
+  console.log(`Total users created: 75`);
   console.log(`Universities: ${UNIVERSITIES.join(', ')}`);
   console.log(`Stats range:`);
   console.log(`  - Total Solved: 100-900`);
   console.log(`  - Current Streak: 5-150`);
   console.log(`  - Solved Last 30: 5-60`);
   console.log(`  - Longest Streak: 10-200`);
-  console.log('\n💡 Your "misbahan" account should now rank around 65th');
-  console.log('   (64 users have better stats in at least one category)');
+  console.log('\n💡 Your "misbahan" account should now rank around 60th');
+  console.log('   (59 users have better stats in at least one category)');
 
   process.exit(0);
 }
