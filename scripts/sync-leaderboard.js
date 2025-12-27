@@ -1,43 +1,112 @@
 #!/usr/bin/env node
 
 const { getAdmin, getFirestore } = require('./firebaseAdmin');
+const { FieldValue } = require('firebase-admin/firestore');
+
+// Import the buildSortedLeaderboard function from the cloud functions
+// We'll implement a simplified version here
+function buildSortedLeaderboard(users, metric) {
+  return users
+    .sort((a, b) => {
+      const aValue = a[metric] ?? 0;
+      const bValue = b[metric] ?? 0;
+      return bValue - aValue;
+    })
+    .map((user, index) => ({
+      ...user,
+      rank: index + 1,
+    }));
+}
 
 async function syncLeaderboard() {
   try {
     console.log('🔄 Syncing leaderboard cache...');
 
-    const admin = getAdmin();
     const db = getFirestore();
 
-    // Get the rebuildLeaderboardCache cloud function URL
-    const projectId = 'leetboard-misbahan';
-    const region = 'us-central1';
-    const functionName = 'rebuildLeaderboardCache';
+    // 1. Read ALL users from leaderboards collection
+    const leaderboardsSnapshot = await db.collection("leaderboards").get();
 
-    const url = `https://${region}-${projectId}.cloudfunctions.net/${functionName}`;
-
-    console.log(`📡 Calling cloud function: ${url}`);
-
-    // Use Firebase Admin to authenticate the request
-    const { GoogleAuth } = require('google-auth-library');
-    const auth = new GoogleAuth();
-    const client = await auth.getIdTokenClient(url);
-
-    const response = await client.request({
-      url,
-      method: 'POST',
-      data: {},
+    // Validate and parse Firestore documents
+    const allUsers = leaderboardsSnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        uid: data.uid,
+        displayName: data.displayName,
+        avatar: data.avatar ?? null,
+        university: data.university,
+        totalSolved: data.totalSolved ?? 0,
+        solvedLast30: data.solvedLast30 ?? 0,
+        currentStreak: data.currentStreak ?? 0,
+        longestStreak: data.longestStreak ?? 0,
+        leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
+        username: data.username,
+        publicProfile: data.publicProfile ?? false,
+        degreeLevel: data.degreeLevel,
+        program: data.program,
+        graduationYear: data.graduationYear,
+      };
     });
 
+    console.log(`Found ${allUsers.length} users in leaderboards collection`);
+
+    if (allUsers.length === 0) {
+      console.warn("⚠️  No users found - creating empty cache documents");
+    }
+
+    const sortMetrics = [
+      'currentStreak',
+      'totalSolved',
+      'solvedLast30',
+      'longestStreak'
+    ];
+
+    const cacheWrites = [];
+
+    // 2. For each sort metric, build main and public caches
+    for (const metric of sortMetrics) {
+      // Build main leaderboard (all verified users)
+      const mainUsers = buildSortedLeaderboard(allUsers, metric);
+
+      cacheWrites.push(
+        db.collection("leaderboardCache").doc(`main-${metric}`).set({
+          users: mainUsers,
+          lastUpdated: new Date(),
+          totalUsers: mainUsers.length,
+        })
+      );
+
+      // Build public leaderboard (only publicProfile: true)
+      const publicUsersData = allUsers.filter(u => u.publicProfile === true);
+      const publicUsers = buildSortedLeaderboard(publicUsersData, metric);
+
+      cacheWrites.push(
+        db.collection("leaderboardCache").doc(`public-${metric}`).set({
+          users: publicUsers,
+          lastUpdated: new Date(),
+          totalUsers: publicUsers.length,
+        })
+      );
+    }
+
+    // Write all cache documents with failure handling
+    const results = await Promise.allSettled(cacheWrites);
+
+    const failures = results.filter(r => r.status === 'rejected');
+    if (failures.length > 0) {
+      console.error(`${failures.length} cache writes failed`);
+      throw new Error(
+        `Failed to write ${failures.length}/${results.length} cache documents`
+      );
+    }
+
     console.log('✅ Leaderboard cache synced successfully!');
-    console.log('Response:', response.data);
+    console.log(`   - Processed ${allUsers.length} users`);
+    console.log(`   - Created 8 cache documents (4 metrics × 2 visibility levels)`);
 
     process.exit(0);
   } catch (error) {
     console.error('❌ Error syncing leaderboard:', error.message);
-    if (error.response) {
-      console.error('Response data:', error.response.data);
-    }
     process.exit(1);
   }
 }
