@@ -61,7 +61,31 @@ const formatTimeAgo = (date: Date) => {
   return `${diffDays}d ago`;
 };
 
-const formatTimestamp = (date: Date) => {
+const formatTimestamp = (timestamp: string | number) => {
+  // Handle different timestamp formats
+  let date: Date;
+
+  if (typeof timestamp === 'number') {
+    // Unix timestamp - check if in seconds or milliseconds
+    // If less than a reasonable millisecond timestamp (year 2000), assume seconds
+    date = timestamp < 10000000000 ? new Date(timestamp * 1000) : new Date(timestamp);
+  } else {
+    // String timestamp
+    const parsed = parseInt(timestamp);
+    if (!isNaN(parsed)) {
+      // Numeric string - treat as unix timestamp
+      date = parsed < 10000000000 ? new Date(parsed * 1000) : new Date(parsed);
+    } else {
+      // ISO date string or other format
+      date = new Date(timestamp);
+    }
+  }
+
+  // Check if date is valid
+  if (isNaN(date.getTime())) {
+    return "Invalid Date";
+  }
+
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
@@ -378,7 +402,7 @@ const Dashboard = () => {
                         </span>
                       </div>
                       <span className="text-sm text-muted-foreground">
-                        {formatTimestamp(new Date(submission.timestamp))}
+                        {formatTimestamp(submission.timestamp)}
                       </span>
                     </a>
                   ))}
