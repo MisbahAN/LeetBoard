@@ -1,0 +1,11 @@
+{
+  "name": "leetboard",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "sync-leaderboard": "node scripts/sync-leaderboard.js"
+  },
+  "dependencies": {
+    "google-auth-library": "^9.15.1"
+  }
+}
