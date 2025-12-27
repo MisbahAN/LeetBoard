@@ -28,6 +28,8 @@ interface LeaderboardUser {
   currentStreak: number;
   longestStreak: number;
   leetcodeUsername: string | null;
+  degreeLevel?: string;
+  program?: string;
 }
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
@@ -225,13 +227,9 @@ const Leaderboard = () => {
         key={userData.uid}
         id={`user-${userData.uid}`}
         onClick={() => handleRowClick(userData.leetcodeUsername)}
-        className={`grid gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors ${
+        className={`grid gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px] ${
           isClickable ? "cursor-pointer hover:bg-card-hover group" : ""
-        } ${isCurrentUser ? "bg-primary/10" : ""} ${
-          isFiltered
-            ? "grid-cols-[48px_1fr_80px_80px_80px_80px]"
-            : "grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px]"
-        }`}
+        } ${isCurrentUser ? "bg-primary/10" : ""}`}
       >
         {/* Rank */}
         <div className="flex items-center">
@@ -270,19 +268,27 @@ const Leaderboard = () => {
           )}
         </div>
 
-        {/* University (only in global view) */}
-        {!isFiltered && (
-          <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground min-w-0">
-            {userData.universityLogo && (
-              <img
-                src={userData.universityLogo}
-                alt={userData.university}
-                className="w-6 h-6 flex-shrink-0 object-contain"
-              />
-            )}
-            <span className="truncate">{userData.university}</span>
-          </div>
-        )}
+        {/* University / Program column */}
+        <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground min-w-0">
+          {isFiltered ? (
+            <span className="truncate">
+              {userData.degreeLevel && userData.program
+                ? `${userData.degreeLevel.charAt(0).toUpperCase() + userData.degreeLevel.slice(1)} in ${userData.program}`
+                : userData.program || userData.degreeLevel || "—"}
+            </span>
+          ) : (
+            <>
+              {userData.universityLogo && (
+                <img
+                  src={userData.universityLogo}
+                  alt={userData.university}
+                  className="w-6 h-6 flex-shrink-0 object-contain"
+                />
+              )}
+              <span className="truncate">{userData.university}</span>
+            </>
+          )}
+        </div>
 
         {/* Total Solved */}
         <div className="flex items-center justify-end font-medium">
@@ -314,7 +320,8 @@ const Leaderboard = () => {
         displayName: userProfile.displayName,
         firstName: userProfile.firstName || '',
         lastName: userProfile.lastName || '',
-        avatarUrl: userProfile.photoURL
+        leetcodeAvatar: userProfile.leetcodeAvatar ?? null,
+        googleAvatar: userProfile.photoURL ?? null
       } : undefined}
     >
       {/* Header */}
@@ -433,15 +440,11 @@ const Leaderboard = () => {
           <div className="bg-card rounded-xl border border-border overflow-hidden">
             {/* Table Header */}
             <div
-              className={`grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground ${
-                isFiltered
-                  ? "grid-cols-[48px_1fr_80px_80px_80px_80px]"
-                  : "grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px]"
-              }`}
+              className="grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px]"
             >
               <div>#</div>
               <div>User</div>
-              {!isFiltered && <div className="hidden md:block">University</div>}
+              <div className="hidden md:block">{isFiltered ? "Program" : "University"}</div>
               <div className="text-right">Total Solved</div>
               <div className="text-right hidden sm:block">Solved This Month</div>
               <div className="text-right">

@@ -10,7 +10,8 @@ const mockUser = {
   displayName: "Alex Chen",
   firstName: "Alex",
   lastName: "Chen",
-  avatarUrl: null,
+  leetcodeAvatar: null,
+  googleAvatar: null,
   university: "University of Waterloo",
   leetcodeVerified: true, // Toggle this to test verified/unverified states
   leetcodeUsername: null,

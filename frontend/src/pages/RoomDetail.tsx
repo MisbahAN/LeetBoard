@@ -30,7 +30,8 @@ const mockLayoutUser = {
   displayName: "Alex Chen",
   firstName: "Alex",
   lastName: "Chen",
-  avatarUrl: null,
+  leetcodeAvatar: null,
+  googleAvatar: null,
 };
 
 // Generate mock calendar data

@@ -6,7 +6,8 @@ const mockUser = {
   displayName: "Alex Chen",
   firstName: "Alex",
   lastName: "Chen",
-  avatarUrl: null,
+  leetcodeAvatar: null,
+  googleAvatar: null,
 };
 
 const Rooms = () => {

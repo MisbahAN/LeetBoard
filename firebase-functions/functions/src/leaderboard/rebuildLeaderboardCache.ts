@@ -37,6 +37,8 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
           leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
           username: data.username,
           publicProfile: data.publicProfile ?? false,
+          degreeLevel: data.degreeLevel,
+          program: data.program,
         };
       });
 
