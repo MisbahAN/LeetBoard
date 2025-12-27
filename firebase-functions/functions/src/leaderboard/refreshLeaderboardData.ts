@@ -185,7 +185,7 @@ async function refreshUserData(user: User) {
     const leaderboardDoc = {
       uid,
       username: leetcodeUsername,
-      displayName: profileData.name ?? profileData.username ?? leetcodeUsername,
+      displayName: userData?.fullName ?? profileData.name ?? leetcodeUsername, // Use users.fullName first
       avatar: profileData.avatar ?? null,
       university: userData?.university ?? null,
       totalSolved: profileData.totalSolved ?? 0,
