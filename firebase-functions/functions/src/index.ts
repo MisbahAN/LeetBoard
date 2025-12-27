@@ -693,6 +693,13 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
       throw new HttpsError("deadline-exceeded", "Verification link has expired.");
     }
 
+    // Extract university name from email domain
+    const domain = email.split("@")[1];
+    const university = SUPPORTED_UNIVERSITIES.find((u) => u.domain === domain);
+    if (!university) {
+      throw new HttpsError("internal", "Could not determine university from email domain.");
+    }
+
     // Update verification document and user document atomically
     const batch = db.batch();
 
@@ -703,6 +710,7 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
 
     batch.update(db.collection("users").doc(uid), {
       universityEmail: email,
+      university: university.name,
       emailVerified: true,
       updatedAt: FieldValue.serverTimestamp(),
     });
