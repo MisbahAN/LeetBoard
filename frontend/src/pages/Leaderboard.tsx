@@ -303,7 +303,7 @@ const Leaderboard = () => {
 
             {/* Program (filtered view) */}
             <div className="hidden md:flex items-center text-sm text-muted-foreground min-w-0">
-              <span className="truncate">{userData.program || "—"}</span>
+              <span className="truncate" title={userData.program || undefined}>{userData.program || "—"}</span>
             </div>
           </>
         ) : (
@@ -322,7 +322,7 @@ const Leaderboard = () => {
 
             {/* Program (all universities view) */}
             <div className="hidden md:flex items-center text-sm text-muted-foreground min-w-0">
-              <span className="truncate">{userData.program || "—"}</span>
+              <span className="truncate" title={userData.program || undefined}>{userData.program || "—"}</span>
             </div>
           </>
         )}
