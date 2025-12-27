@@ -221,12 +221,12 @@ const Dashboard = () => {
     : displayName.substring(0, 2).toUpperCase();
 
   // Prepare user data for AppLayout (always provide a valid object)
-  // Priority: LeetCode avatar > Google photo > null
+  // Priority: LeetCode avatar from API > LeetCode avatar from Firestore > Google photo > null
   const layoutUser = {
     displayName: displayName,
     firstName: firstName,
     lastName: lastName,
-    leetcodeAvatar: profileData?.avatar || null,
+    leetcodeAvatar: profileData?.avatar || userProfile?.leetcodeAvatar || null,
     googleAvatar: userProfile?.photoURL || user?.photoURL || null,
   };
   const lastSyncedSeconds = getTimestampSeconds(profileData?.lastSyncedAt);

@@ -29,7 +29,7 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
           uid: data.uid, // Use uid from document data, not document ID
           displayName: data.displayName,
           avatar: data.avatar ?? null,
-          university: data.university,
+          university: data.university ?? null,
           totalSolved: data.totalSolved ?? 0,
           solvedLast30: data.solvedLast30 ?? 0,
           currentStreak: data.currentStreak ?? 0,
@@ -37,9 +37,9 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
           leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
           username: data.username,
           publicProfile: data.publicProfile ?? false,
-          degreeLevel: data.degreeLevel,
-          program: data.program,
-          graduationYear: data.graduationYear,
+          degreeLevel: data.degreeLevel ?? null,
+          program: data.program ?? null,
+          graduationYear: data.graduationYear ?? null,
         };
       });
 
