@@ -3,7 +3,7 @@ import {HttpsError, onCall} from "firebase-functions/v2/https";
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
-import {getFirestore, FieldValue} from "firebase-admin/firestore";
+import {getFirestore, FieldValue, Timestamp} from "firebase-admin/firestore";
 
 setGlobalOptions({maxInstances: 10});
 
@@ -182,7 +182,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       const timestamps = refreshData?.refreshTimestamps || [];
 
       // Filter timestamps to only include those within the last hour
-      const recentRefreshes = timestamps.filter((ts: admin.firestore.Timestamp) => {
+      const recentRefreshes = timestamps.filter((ts: Timestamp) => {
         const tsDate = ts.toDate();
         return tsDate > oneHourAgo;
       });
@@ -307,7 +307,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
         uid: authUid,
         username: linkedUsername,
         lastManualRefreshAt: FieldValue.serverTimestamp(),
-        refreshTimestamps: FieldValue.arrayUnion(admin.firestore.Timestamp.now()),
+        refreshTimestamps: FieldValue.arrayUnion(Timestamp.now()),
         updatedByUid: authUid,
       },
       {merge: true}
