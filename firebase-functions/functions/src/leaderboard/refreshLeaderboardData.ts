@@ -293,7 +293,7 @@ async function rebuildCache(): Promise<void> {
   const allUsers = leaderboardsSnapshot.docs.map(doc => {
     const data = doc.data();
     return {
-      uid: doc.id,
+      uid: data.uid, // Use uid from document data, not document ID
       displayName: data.displayName,
       avatar: data.avatar ?? null,
       university: data.university,
