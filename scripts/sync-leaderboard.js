@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-const { getAdmin, getFirestore } = require('./firebaseAdmin');
-const { FieldValue } = require('firebase-admin/firestore');
+const { getAdmin, getFirestore } = require("./firebaseAdmin");
+const { FieldValue } = require("firebase-admin/firestore");
 
 // Import the buildSortedLeaderboard function from the cloud functions
 // We'll implement a simplified version here
@@ -20,7 +20,7 @@ function buildSortedLeaderboard(users, metric) {
 
 async function syncLeaderboard() {
   try {
-    console.log('🔄 Syncing leaderboard cache...');
+    console.log("🔄 Syncing leaderboard cache...");
 
     const db = getFirestore();
 
@@ -28,24 +28,29 @@ async function syncLeaderboard() {
     const leaderboardsSnapshot = await db.collection("leaderboards").get();
 
     // Validate and parse Firestore documents
-    const allUsers = leaderboardsSnapshot.docs.map(doc => {
+    const allUsers = leaderboardsSnapshot.docs.map((doc) => {
       const data = doc.data();
-      return {
+      const user = {
         uid: data.uid,
         displayName: data.displayName,
         avatar: data.avatar ?? null,
-        university: data.university,
+        university: data.university ?? 'Unknown',
         totalSolved: data.totalSolved ?? 0,
         solvedLast30: data.solvedLast30 ?? 0,
         currentStreak: data.currentStreak ?? 0,
         longestStreak: data.longestStreak ?? 0,
         leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
-        username: data.username,
+        username: data.username ?? null,
         publicProfile: data.publicProfile ?? false,
-        degreeLevel: data.degreeLevel,
-        program: data.program,
-        graduationYear: data.graduationYear,
       };
+
+      // Only include optional fields if they have defined values
+      if (data.degreeLevel !== undefined) user.degreeLevel = data.degreeLevel;
+      if (data.program !== undefined) user.program = data.program;
+      if (data.graduationYear !== undefined)
+        user.graduationYear = data.graduationYear;
+
+      return user;
     });
 
     console.log(`Found ${allUsers.length} users in leaderboards collection`);
@@ -55,10 +60,10 @@ async function syncLeaderboard() {
     }
 
     const sortMetrics = [
-      'currentStreak',
-      'totalSolved',
-      'solvedLast30',
-      'longestStreak'
+      "currentStreak",
+      "totalSolved",
+      "solvedLast30",
+      "longestStreak",
     ];
 
     const cacheWrites = [];
@@ -77,7 +82,7 @@ async function syncLeaderboard() {
       );
 
       // Build public leaderboard (only publicProfile: true)
-      const publicUsersData = allUsers.filter(u => u.publicProfile === true);
+      const publicUsersData = allUsers.filter((u) => u.publicProfile === true);
       const publicUsers = buildSortedLeaderboard(publicUsersData, metric);
 
       cacheWrites.push(
@@ -92,7 +97,7 @@ async function syncLeaderboard() {
     // Write all cache documents with failure handling
     const results = await Promise.allSettled(cacheWrites);
 
-    const failures = results.filter(r => r.status === 'rejected');
+    const failures = results.filter((r) => r.status === "rejected");
     if (failures.length > 0) {
       console.error(`${failures.length} cache writes failed`);
       throw new Error(
@@ -100,13 +105,15 @@ async function syncLeaderboard() {
       );
     }
 
-    console.log('✅ Leaderboard cache synced successfully!');
+    console.log("✅ Leaderboard cache synced successfully!");
     console.log(`   - Processed ${allUsers.length} users`);
-    console.log(`   - Created 8 cache documents (4 metrics × 2 visibility levels)`);
+    console.log(
+      `   - Created 8 cache documents (4 metrics × 2 visibility levels)`
+    );
 
     process.exit(0);
   } catch (error) {
-    console.error('❌ Error syncing leaderboard:', error.message);
+    console.error("❌ Error syncing leaderboard:", error.message);
     process.exit(1);
   }
 }
