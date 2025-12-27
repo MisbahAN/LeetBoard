@@ -228,7 +228,7 @@ const Leaderboard = () => {
         key={userData.uid}
         id={`user-${userData.uid}`}
         onClick={() => handleRowClick(userData.leetcodeUsername)}
-        className={`grid gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px] ${
+        className={`grid gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors grid-cols-[48px_1fr_minmax(140px,1fr)_100px_100px_120px_100px_120px] ${
           isClickable ? "cursor-pointer hover:bg-card-hover group" : ""
         } ${isCurrentUser ? "bg-primary/10" : ""}`}
       >
@@ -291,13 +291,18 @@ const Leaderboard = () => {
           )}
         </div>
 
+        {/* Graduation Year */}
+        <div className="hidden md:flex items-center justify-end text-sm text-muted-foreground">
+          {userData.graduationYear || "—"}
+        </div>
+
         {/* Total Solved */}
         <div className="flex items-center justify-end font-medium">
           {userData.totalSolved}
         </div>
 
         {/* Solved This Month */}
-        <div className="hidden sm:flex items-center justify-end text-muted-foreground">
+        <div className="hidden sm:flex items-center justify-end text-muted-foreground whitespace-nowrap">
           {userData.solvedLast30}
         </div>
 
@@ -441,13 +446,14 @@ const Leaderboard = () => {
           <div className="bg-card rounded-xl border border-border overflow-hidden">
             {/* Table Header */}
             <div
-              className="grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px]"
+              className="grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground grid-cols-[48px_1fr_minmax(140px,1fr)_100px_100px_120px_100px_120px]"
             >
               <div>#</div>
               <div>User</div>
-              <div className="hidden md:block">{isFiltered ? "Program" : "University"}</div>
+              <div className="hidden md:block">{isFiltered ? "Degree & Program" : "University"}</div>
+              <div className="text-right hidden md:block">Grad Year</div>
               <div className="text-right">Total Solved</div>
-              <div className="text-right hidden sm:block">Solved This Month</div>
+              <div className="text-right hidden sm:block whitespace-nowrap">Solved This Month</div>
               <div className="text-right">
                 <Flame className="w-4 h-4 inline" />
               </div>
