@@ -224,7 +224,7 @@ const Leaderboard = () => {
             />
           ) : (
             <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-medium flex-shrink-0">
-              {userData.displayName[0]}
+              {userData.displayName?.[0] || '?'}
             </div>
           )}
           <div className="min-w-0 flex-1">
@@ -360,7 +360,7 @@ const Leaderboard = () => {
                       />
                     ) : (
                       <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-medium flex-shrink-0">
-                        {result.displayName[0]}
+                        {result.displayName?.[0] || '?'}
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
