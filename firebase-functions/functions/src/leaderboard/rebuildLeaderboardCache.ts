@@ -10,15 +10,14 @@ import {
 const db = getFirestore();
 
 /**
- * Rebuild leaderboard cache from leaderboards collection
- * Creates 8 cache documents (4 sort metrics × 2 visibility levels)
- * Can be called manually or triggered after batch refresh
+ * Internal function to rebuild leaderboard cache
+ * Used by both the onCall function and Firestore triggers
  */
-export const rebuildLeaderboardCache = onCall(
-  {region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
-  async (request) => {
-    try {
-      logger.info("Starting leaderboard cache rebuild");
+export async function rebuildLeaderboardCacheInternal(): Promise<{
+  totalUsers: number;
+  cacheDocuments: number;
+}> {
+  logger.info("Starting leaderboard cache rebuild");
 
       // 1. Read ALL users from leaderboards collection
       const leaderboardsSnapshot = await db.collection("leaderboards").get();
@@ -94,14 +93,29 @@ export const rebuildLeaderboardCache = onCall(
         );
       }
 
-      logger.info(
-        `Rebuilt leaderboard cache for ${allUsers.length} users (8 documents created)`
-      );
+  logger.info(
+    `Rebuilt leaderboard cache for ${allUsers.length} users (8 documents created)`
+  );
 
+  return {
+    totalUsers: allUsers.length,
+    cacheDocuments: sortMetrics.length * 2,
+  };
+}
+
+/**
+ * Rebuild leaderboard cache from leaderboards collection
+ * Creates 8 cache documents (4 sort metrics × 2 visibility levels)
+ * Can be called manually or triggered after batch refresh
+ */
+export const rebuildLeaderboardCache = onCall(
+  {region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
+  async (request) => {
+    try {
+      const result = await rebuildLeaderboardCacheInternal();
       return {
         success: true,
-        totalUsers: allUsers.length,
-        cacheDocuments: sortMetrics.length * 2,
+        ...result,
       };
     } catch (error) {
       logger.error("Failed to rebuild leaderboard cache", {
