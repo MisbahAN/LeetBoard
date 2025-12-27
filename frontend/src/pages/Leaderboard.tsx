@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { ExternalLink, Flame, Trophy, Search } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -58,12 +58,7 @@ const Leaderboard = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch leaderboard data on mount or sort change
-  useEffect(() => {
-    fetchLeaderboardData();
-  }, [sortBy]);
-
-  async function fetchLeaderboardData() {
+  const fetchLeaderboardData = useCallback(async () => {
     setLoading(true);
     setError(null);
 
@@ -84,7 +79,12 @@ const Leaderboard = () => {
     } finally {
       setLoading(false);
     }
-  }
+  }, [sortBy]);
+
+  // Fetch leaderboard data on mount or sort change
+  useEffect(() => {
+    fetchLeaderboardData();
+  }, [fetchLeaderboardData]);
 
   const isFiltered = universityFilter !== "all";
 
@@ -112,7 +112,7 @@ const Leaderboard = () => {
     }
 
     return filtered;
-  }, [leaderboardData, universityFilter]);
+  }, [leaderboardData, universityFilter, currentPage]);
 
   // Search autocomplete
   const searchResults = useMemo(() => {
@@ -163,8 +163,6 @@ const Leaderboard = () => {
       }
     }, 100);
   };
-
-  const isFiltered = universityFilter !== "all";
 
   const getRankDisplay = (rank: number) => {
     if (rank === 1) {
