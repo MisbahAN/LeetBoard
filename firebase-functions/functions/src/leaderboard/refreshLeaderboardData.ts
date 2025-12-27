@@ -186,6 +186,7 @@ async function refreshUserData(user: User) {
       displayName: userData?.fullName ?? profileData.name ?? leetcodeUsername, // Use users.fullName first
       avatar: profileData.avatar ?? null,
       university: userData?.university ?? null,
+      degreeLevel: userData?.degreeLevel ?? null,
       totalSolved: profileData.totalSolved ?? 0,
       solvedLast30,
       currentStreak: computedCurrentStreak,
