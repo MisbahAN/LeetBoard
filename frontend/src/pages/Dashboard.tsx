@@ -330,18 +330,27 @@ const Dashboard = () => {
               {/* Solved Card */}
               <div className="bg-card rounded-xl border border-border p-5">
                 <h2 className="text-sm text-muted-foreground mb-3">solved</h2>
-                <div className="flex items-end justify-between">
+                <div className="flex items-start justify-between">
                   <span className="text-4xl font-bold">{profileData?.totalSolved || 0}</span>
-                  <div className="flex gap-2">
-                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy">
-                      {profileData?.easySolved || 0}
-                    </span>
-                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium">
-                      {profileData?.mediumSolved || 0}
-                    </span>
-                    <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard">
-                      {profileData?.hardSolved || 0}
-                    </span>
+                  <div className="flex gap-3">
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="px-3 py-1 rounded-full text-sm font-medium bg-easy/20 text-easy min-w-[3rem] text-center">
+                        {profileData?.easySolved || 0}
+                      </span>
+                      <span className="text-xs text-muted-foreground">easy</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="px-3 py-1 rounded-full text-sm font-medium bg-medium/20 text-medium min-w-[3rem] text-center">
+                        {profileData?.mediumSolved || 0}
+                      </span>
+                      <span className="text-xs text-muted-foreground">medium</span>
+                    </div>
+                    <div className="flex flex-col items-center gap-1">
+                      <span className="px-3 py-1 rounded-full text-sm font-medium bg-hard/20 text-hard min-w-[3rem] text-center">
+                        {profileData?.hardSolved || 0}
+                      </span>
+                      <span className="text-xs text-muted-foreground">hard</span>
+                    </div>
                   </div>
                 </div>
               </div>
