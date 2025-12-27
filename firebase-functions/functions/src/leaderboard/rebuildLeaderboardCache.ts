@@ -1,4 +1,4 @@
-import {onCall} from "firebase-functions/v2/https";
+import {onCall, HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import {getFirestore} from "firebase-admin/firestore";
@@ -16,66 +16,105 @@ const db = getFirestore();
  * Can be called manually or triggered after batch refresh
  */
 export const rebuildLeaderboardCache = onCall(
-  {region: "us-central1", timeoutSeconds: 300},
+  {region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
   async (request) => {
-    logger.info("Starting leaderboard cache rebuild");
+    try {
+      logger.info("Starting leaderboard cache rebuild");
 
-    // 1. Read ALL users from leaderboards collection
-    const leaderboardsSnapshot = await db.collection("leaderboards").get();
+      // 1. Read ALL users from leaderboards collection
+      const leaderboardsSnapshot = await db.collection("leaderboards").get();
 
-    const allUsers: RawLeaderboardUser[] = leaderboardsSnapshot.docs.map(doc => ({
-      uid: doc.id,
-      ...doc.data(),
-    } as RawLeaderboardUser));
+      // Validate and parse Firestore documents
+      const allUsers: RawLeaderboardUser[] = leaderboardsSnapshot.docs.map(doc => {
+        const data = doc.data();
+        return {
+          uid: doc.id,
+          displayName: data.displayName,
+          avatar: data.avatar ?? null,
+          university: data.university,
+          totalSolved: data.totalSolved ?? 0,
+          solvedLast30: data.solvedLast30 ?? 0,
+          currentStreak: data.currentStreak ?? 0,
+          longestStreak: data.longestStreak ?? 0,
+          leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
+          username: data.username,
+          publicProfile: data.publicProfile ?? false,
+        };
+      });
 
-    logger.info(`Found ${allUsers.length} users in leaderboards collection`);
+      logger.info(`Found ${allUsers.length} users in leaderboards collection`);
 
-    const sortMetrics: SortMetric[] = [
-      'currentStreak',
-      'totalSolved',
-      'solvedLast30',
-      'longestStreak'
-    ];
+      if (allUsers.length === 0) {
+        logger.warn("No users found - creating empty cache documents");
+      }
 
-    const cacheWrites: Promise<any>[] = [];
+      const sortMetrics: SortMetric[] = [
+        'currentStreak',
+        'totalSolved',
+        'solvedLast30',
+        'longestStreak'
+      ];
 
-    // 2. For each sort metric, build main and public caches
-    for (const metric of sortMetrics) {
-      // Build main leaderboard (all verified users)
-      const mainUsers = buildSortedLeaderboard(allUsers, metric);
+      const cacheWrites: Promise<FirebaseFirestore.WriteResult>[] = [];
 
-      cacheWrites.push(
-        db.collection("leaderboardCache").doc(`main-${metric}`).set({
-          users: mainUsers,
-          lastUpdated: admin.firestore.Timestamp.now(),
-          totalUsers: mainUsers.length,
-        })
+      // 2. For each sort metric, build main and public caches
+      for (const metric of sortMetrics) {
+        // Build main leaderboard (all verified users)
+        const mainUsers = buildSortedLeaderboard(allUsers, metric);
+
+        cacheWrites.push(
+          db.collection("leaderboardCache").doc(`main-${metric}`).set({
+            users: mainUsers,
+            lastUpdated: admin.firestore.Timestamp.now(),
+            totalUsers: mainUsers.length,
+          })
+        );
+
+        // Build public leaderboard (only publicProfile: true)
+        const publicUsersData = allUsers.filter(u => u.publicProfile === true);
+        const publicUsers = buildSortedLeaderboard(publicUsersData, metric);
+
+        cacheWrites.push(
+          db.collection("leaderboardCache").doc(`public-${metric}`).set({
+            users: publicUsers,
+            lastUpdated: admin.firestore.Timestamp.now(),
+            totalUsers: publicUsers.length,
+          })
+        );
+      }
+
+      // Write all cache documents with failure handling
+      const results = await Promise.allSettled(cacheWrites);
+
+      const failures = results.filter(r => r.status === 'rejected');
+      if (failures.length > 0) {
+        logger.error(`${failures.length} cache writes failed`, {failures});
+        throw new HttpsError(
+          "internal",
+          `Failed to write ${failures.length}/${results.length} cache documents`
+        );
+      }
+
+      logger.info(
+        `Rebuilt leaderboard cache for ${allUsers.length} users (8 documents created)`
       );
 
-      // Build public leaderboard (only publicProfile: true)
-      const publicUsersData = allUsers.filter(u => u.publicProfile === true);
-      const publicUsers = buildSortedLeaderboard(publicUsersData, metric);
+      return {
+        success: true,
+        totalUsers: allUsers.length,
+        cacheDocuments: sortMetrics.length * 2,
+      };
+    } catch (error) {
+      logger.error("Failed to rebuild leaderboard cache", {error});
 
-      cacheWrites.push(
-        db.collection("leaderboardCache").doc(`public-${metric}`).set({
-          users: publicUsers,
-          lastUpdated: admin.firestore.Timestamp.now(),
-          totalUsers: publicUsers.length,
-        })
+      if (error instanceof HttpsError) {
+        throw error;
+      }
+
+      throw new HttpsError(
+        "internal",
+        "Failed to rebuild cache. Please try again later."
       );
     }
-
-    // Write all cache documents in parallel
-    await Promise.all(cacheWrites);
-
-    logger.info(
-      `Rebuilt leaderboard cache for ${allUsers.length} users (8 documents created)`
-    );
-
-    return {
-      success: true,
-      totalUsers: allUsers.length,
-      cacheDocuments: sortMetrics.length * 2,
-    };
   }
 );
