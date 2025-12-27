@@ -164,7 +164,7 @@ async function refreshUserData(user: User) {
     const parsedCalendar = parseSubmissionCalendar(calendarData.submissionCalendar ?? null);
 
     // Compute aggregates - always compute from calendar data, don't trust API streak value
-    const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month, not rolling 30 days
     const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
     const longestStreak = computeLongestStreak(parsedCalendar);
 
@@ -172,8 +172,9 @@ async function refreshUserData(user: User) {
     const userDoc = await db.collection("users").doc(uid).get();
     const userData = userDoc.data();
 
-    // Update user document with LeetCode avatar if it changed
-    if (profileData.avatar && profileData.avatar !== userData?.leetcodeAvatar) {
+    // Update user document with LeetCode avatar
+    // Always update to ensure consistency, even if avatar hasn't changed
+    if (profileData.avatar) {
       await db.collection("users").doc(uid).update({
         leetcodeAvatar: profileData.avatar,
       });
@@ -233,15 +234,25 @@ function parseSubmissionCalendar(raw: string | SubmissionCalendarMap | null): Su
   return raw;
 }
 
-function computeSolvedWithinDays(calendar: SubmissionCalendarMap, days: number): number {
-  if (days <= 0) return 0;
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  const cutoff = nowSeconds - days * 24 * 60 * 60;
+function computeSolvedCurrentMonth(calendar: SubmissionCalendarMap): number {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth(); // 0-11
+
+  // Get start of current month (timestamp in seconds)
+  const monthStart = new Date(currentYear, currentMonth, 1);
+  const monthStartSeconds = Math.floor(monthStart.getTime() / 1000);
+
   let total = 0;
   for (const [timestamp, submissions] of Object.entries(calendar)) {
     const ts = Number(timestamp);
-    if (!Number.isFinite(ts) || ts < cutoff) continue;
-    total += submissions;
+    if (!Number.isFinite(ts) || ts < monthStartSeconds) continue;
+
+    // Check if timestamp is in current month
+    const tsDate = new Date(ts * 1000);
+    if (tsDate.getFullYear() === currentYear && tsDate.getMonth() === currentMonth) {
+      total += submissions;
+    }
   }
   return total;
 }
