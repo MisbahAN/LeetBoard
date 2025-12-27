@@ -323,6 +323,7 @@ async function rebuildCache(): Promise<void> {
       publicProfile: data.publicProfile ?? false,
       degreeLevel: data.degreeLevel,
       program: data.program,
+      graduationYear: data.graduationYear,
     };
   });
 
