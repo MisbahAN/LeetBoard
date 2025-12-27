@@ -287,7 +287,8 @@ function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
     if (submissions <= 0) continue;
     const ts = Number(timestamp);
     if (!Number.isFinite(ts)) continue;
-    const dayNumber = Math.floor(ts / (24 * 60 * 60));
+    // timestamp is in seconds from API, convert to milliseconds then to day number
+    const dayNumber = Math.floor((ts * 1000) / (24 * 60 * 60 * 1000));
     days.add(dayNumber);
   }
   return days;
