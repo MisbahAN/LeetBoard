@@ -60,7 +60,7 @@ const mockUserData = {
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { userProfile } = useAuth();
+  const { user, userProfile } = useAuth();
 
   // Profile form state - use real data from Firestore or fallback to mock
   const [firstName, setFirstName] = useState(userProfile?.firstName || mockUserData.firstName);
