@@ -88,33 +88,61 @@ const Leaderboard = () => {
 
   const isFiltered = universityFilter !== "all";
 
-  // Filter and sort data
-  const sortedData = useMemo(() => {
-    let filtered = [...mockLeaderboardData];
+  // Client-side university filtering
+  const filteredData = useMemo(() => {
+    let filtered = [...leaderboardData];
 
     // Apply university filter
     if (universityFilter !== "all") {
-      filtered = filtered.filter((user) => user.university === universityFilter);
+      filtered = filtered.filter(u => u.university === universityFilter);
+
+      // Recalculate ranks for filtered data
+      let currentRank = 1;
+      filtered = filtered.map((user, index) => {
+        if (index > 0 && user.currentStreak !== filtered[index - 1].currentStreak) {
+          currentRank = index + 1;
+        }
+        return { ...user, rank: currentRank };
+      });
     }
 
-    // Sort by selected option
-    filtered.sort((a, b) => {
-      switch (sortBy) {
-        case "currentStreak":
-          return b.currentStreak - a.currentStreak;
-        case "totalSolved":
-          return b.totalSolved - a.totalSolved;
-        case "solvedThisMonth":
-          return b.solvedThisMonth - a.solvedThisMonth;
-        case "longestStreak":
-          return b.longestStreak - a.longestStreak;
-        default:
-          return 0;
-      }
-    });
+    // Reset to page 1 when filter changes
+    if (currentPage > 1 && filtered.length <= USERS_PER_PAGE) {
+      setCurrentPage(1);
+    }
 
     return filtered;
-  }, [sortBy, universityFilter]);
+  }, [leaderboardData, universityFilter]);
+
+  // Search autocomplete
+  const searchResults = useMemo(() => {
+    if (!searchQuery || searchQuery.length < 2) return [];
+
+    const query = searchQuery.toLowerCase();
+    return filteredData
+      .filter(u => {
+        const nameMatch = u.displayName.toLowerCase().includes(query);
+        const usernameMatch = u.leetcodeUsername?.toLowerCase().includes(query);
+        return nameMatch || (usernameMatch && u.leetcodeUsername !== null);
+      })
+      .slice(0, 10); // Max 10 suggestions
+  }, [filteredData, searchQuery]);
+
+  // Pagination
+  const totalPages = Math.ceil(filteredData.length / USERS_PER_PAGE);
+  const paginatedData = useMemo(() => {
+    const start = (currentPage - 1) * USERS_PER_PAGE;
+    return filteredData.slice(start, start + USERS_PER_PAGE);
+  }, [filteredData, currentPage]);
+
+  // Current user detection
+  const currentUserData = useMemo(() => {
+    if (!user) return null;
+    return filteredData.find(u => u.uid === user.uid);
+  }, [filteredData, user]);
+
+  const isCurrentUserInTopN = currentUserData && currentUserData.rank <= USERS_PER_PAGE;
+  const isCurrentUserOnCurrentPage = paginatedData.some(u => u.uid === user?.uid);
 
   const handleRowClick = (leetcodeUsername: string) => {
     window.open(`https://leetcode.com/${leetcodeUsername}`, "_blank");
