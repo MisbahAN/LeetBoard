@@ -96,10 +96,10 @@ const Leaderboard = () => {
     if (universityFilter !== "all") {
       filtered = filtered.filter(u => u.university === universityFilter);
 
-      // Recalculate ranks for filtered data
+      // Recalculate ranks for filtered data based on current sort option
       let currentRank = 1;
       filtered = filtered.map((user, index) => {
-        if (index > 0 && user.currentStreak !== filtered[index - 1].currentStreak) {
+        if (index > 0 && user[sortBy] !== filtered[index - 1][sortBy]) {
           currentRank = index + 1;
         }
         return { ...user, rank: currentRank };
@@ -112,7 +112,7 @@ const Leaderboard = () => {
     }
 
     return filtered;
-  }, [leaderboardData, universityFilter, currentPage]);
+  }, [leaderboardData, universityFilter, currentPage, sortBy]);
 
   // Search autocomplete
   const searchResults = useMemo(() => {
