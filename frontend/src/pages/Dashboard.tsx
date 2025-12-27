@@ -10,6 +10,10 @@ import { convertCalendarData } from "@/lib/calendarUtils";
 import { LockedOverlay } from "@/components/dashboard/LockedOverlay";
 
 // Types for Firestore data
+type FirestoreTimestamp =
+  | { seconds: number; nanoseconds: number }
+  | { _seconds: number; _nanoseconds: number };
+
 interface UserProfile {
   username: string;
   totalSolved: number;
@@ -24,7 +28,7 @@ interface UserProfile {
     titleSlug: string;
     timestamp: string;
   }>;
-  lastSyncedAt?: { seconds: number; nanoseconds: number };
+  lastSyncedAt?: FirestoreTimestamp;
 }
 
 interface UserCalendar {
@@ -35,7 +39,7 @@ interface UserCalendar {
     currentStreak: number;
     longestStreak: number;
   };
-  lastSyncedAt?: { seconds: number; nanoseconds: number };
+  lastSyncedAt?: FirestoreTimestamp;
 }
 
 interface UserBadge {
@@ -47,7 +51,7 @@ interface UserBadge {
     creationDate?: string;
     category?: string;
   }>;
-  lastSyncedAt?: { seconds: number; nanoseconds: number };
+  lastSyncedAt?: FirestoreTimestamp;
 }
 
 const formatTimeAgo = (date: Date) => {
@@ -95,6 +99,24 @@ const formatTimestamp = (timestamp: string | number) => {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
+};
+
+const getTimestampSeconds = (timestamp?: FirestoreTimestamp) => {
+  if (!timestamp) return null;
+  if ("seconds" in timestamp && typeof timestamp.seconds === "number") {
+    return timestamp.seconds;
+  }
+  if ("_seconds" in timestamp && typeof timestamp._seconds === "number") {
+    return timestamp._seconds;
+  }
+  return null;
+};
+
+const isFunctionsError = (
+  error: unknown
+): error is { code?: string; message?: string } => {
+  if (!error || typeof error !== "object") return false;
+  return "code" in error || "message" in error;
 };
 
 const Dashboard = () => {
@@ -164,14 +186,17 @@ const Dashboard = () => {
       setProfileData(data.profile);
       setCalendarData(data.calendar);
       setBadgesData(data.badges);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Error refreshing data:", error);
 
-      if (error.code === "functions/resource-exhausted") {
-        setRefreshError(error.message || "Rate limit reached. Try again later.");
-      } else if (error.code === "functions/unauthenticated") {
+      const code = isFunctionsError(error) ? error.code : undefined;
+      const message = isFunctionsError(error) ? error.message : undefined;
+
+      if (code === "functions/resource-exhausted") {
+        setRefreshError(message || "Rate limit reached. Try again later.");
+      } else if (code === "functions/unauthenticated") {
         setRefreshError("Authentication required. Please sign in again.");
-      } else if (error.code === "functions/permission-denied") {
+      } else if (code === "functions/permission-denied") {
         setRefreshError("Permission denied. Please verify your account.");
       } else {
         setRefreshError("Failed to refresh. Please try again later.");
@@ -203,6 +228,7 @@ const Dashboard = () => {
     lastName: lastName,
     avatarUrl: profileData?.avatar || userProfile?.photoURL || user?.photoURL || null,
   };
+  const lastSyncedSeconds = getTimestampSeconds(profileData?.lastSyncedAt);
 
   // Show loading state
   if (loading) {
@@ -268,9 +294,9 @@ const Dashboard = () => {
                   className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
               </Button>
-              {profileData.lastSyncedAt && (
+              {lastSyncedSeconds !== null && (
                 <p className="text-xs text-muted-foreground mt-1">
-                  {formatTimeAgo(new Date((profileData.lastSyncedAt.seconds || (profileData.lastSyncedAt as any)._seconds) * 1000))}
+                  {formatTimeAgo(new Date(lastSyncedSeconds * 1000))}
                 </p>
               )}
               {refreshError && (
