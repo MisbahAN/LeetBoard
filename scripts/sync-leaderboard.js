@@ -27,9 +27,18 @@ async function syncLeaderboard() {
     // 1. Read ALL users from leaderboards collection
     const leaderboardsSnapshot = await db.collection("leaderboards").get();
 
+    // Also fetch all users for backfilling missing fields
+    const usersSnapshot = await db.collection("users").get();
+    const usersMap = new Map();
+    usersSnapshot.docs.forEach((doc) => {
+      usersMap.set(doc.id, doc.data());
+    });
+
     // Validate and parse Firestore documents
     const allUsers = leaderboardsSnapshot.docs.map((doc) => {
       const data = doc.data();
+      const userData = usersMap.get(data.uid);
+
       const user = {
         uid: data.uid,
         displayName: data.displayName,
@@ -44,11 +53,24 @@ async function syncLeaderboard() {
         publicProfile: data.publicProfile ?? false,
       };
 
-      // Only include optional fields if they have defined values
-      if (data.degreeLevel !== undefined) user.degreeLevel = data.degreeLevel;
-      if (data.program !== undefined) user.program = data.program;
-      if (data.graduationYear !== undefined)
+      // Backfill optional fields from users collection if missing in leaderboards
+      if (data.degreeLevel !== undefined) {
+        user.degreeLevel = data.degreeLevel;
+      } else if (userData?.degreeLevel !== undefined) {
+        user.degreeLevel = userData.degreeLevel;
+      }
+
+      if (data.program !== undefined) {
+        user.program = data.program;
+      } else if (userData?.program !== undefined) {
+        user.program = userData.program;
+      }
+
+      if (data.graduationYear !== undefined) {
         user.graduationYear = data.graduationYear;
+      } else if (userData?.graduationYear !== undefined) {
+        user.graduationYear = userData.graduationYear;
+      }
 
       return user;
     });
