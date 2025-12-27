@@ -1,6 +1,6 @@
 import {onSchedule} from "firebase-functions/v2/scheduler";
 import {logger} from "firebase-functions/logger";
-import {getFirestore} from "firebase-admin/firestore";
+import {getFirestore, FieldValue} from "firebase-admin/firestore";
 import {chunkArray, sleep} from "./utils";
 
 const db = getFirestore();
@@ -284,7 +284,6 @@ function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
  */
 async function rebuildCache(): Promise<void> {
   const {buildSortedLeaderboard} = await import("./utils.js");
-  const admin = await import("firebase-admin");
 
   logger.info("Starting leaderboard cache rebuild");
 
@@ -331,7 +330,7 @@ async function rebuildCache(): Promise<void> {
     cacheWrites.push(
       db.collection("leaderboardCache").doc(`main-${metric}`).set({
         users: mainUsers,
-        lastUpdated: admin.firestore.Timestamp.now(),
+        lastUpdated: FieldValue.serverTimestamp(),
         totalUsers: mainUsers.length,
       })
     );
@@ -343,7 +342,7 @@ async function rebuildCache(): Promise<void> {
     cacheWrites.push(
       db.collection("leaderboardCache").doc(`public-${metric}`).set({
         users: publicUsers,
-        lastUpdated: admin.firestore.Timestamp.now(),
+        lastUpdated: FieldValue.serverTimestamp(),
         totalUsers: publicUsers.length,
       })
     );

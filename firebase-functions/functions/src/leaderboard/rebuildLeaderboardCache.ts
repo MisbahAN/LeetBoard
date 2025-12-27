@@ -1,6 +1,6 @@
 import {onCall, HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/logger";
-import {getFirestore} from "firebase-admin/firestore";
+import {getFirestore, FieldValue} from "firebase-admin/firestore";
 import {
   buildSortedLeaderboard,
   SortMetric,
@@ -64,7 +64,7 @@ export const rebuildLeaderboardCache = onCall(
         cacheWrites.push(
           db.collection("leaderboardCache").doc(`main-${metric}`).set({
             users: mainUsers,
-            lastUpdated: new Date(),
+            lastUpdated: FieldValue.serverTimestamp(),
             totalUsers: mainUsers.length,
           })
         );
@@ -76,7 +76,7 @@ export const rebuildLeaderboardCache = onCall(
         cacheWrites.push(
           db.collection("leaderboardCache").doc(`public-${metric}`).set({
             users: publicUsers,
-            lastUpdated: new Date(),
+            lastUpdated: FieldValue.serverTimestamp(),
             totalUsers: publicUsers.length,
           })
         );
