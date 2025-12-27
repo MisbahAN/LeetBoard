@@ -147,6 +147,7 @@ async function seedUsers() {
       displayName: `${firstName} ${lastName}`,
       avatar,
       university,
+      degreeLevel,
       totalSolved: stats.totalSolved,
       solvedLast30: stats.solvedLast30,
       currentStreak: stats.currentStreak,
