@@ -30,6 +30,7 @@ interface LeaderboardUser {
   leetcodeUsername: string | null;
   degreeLevel?: string;
   program?: string;
+  graduationYear?: number;
 }
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
