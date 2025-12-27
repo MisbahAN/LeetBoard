@@ -69,13 +69,24 @@ const Leaderboard = () => {
 
       if (cacheDoc.exists()) {
         const data = cacheDoc.data();
-        setLeaderboardData(data.users || []);
+        const users = data?.users;
+
+        // Validate that users is an array
+        if (Array.isArray(users)) {
+          setLeaderboardData(users);
+        } else {
+          console.error("Invalid leaderboard data format:", data);
+          setError("Leaderboard data is malformed. Please try again later.");
+          setLeaderboardData([]);
+        }
       } else {
         setError("Leaderboard data not available. Please try again later.");
+        setLeaderboardData([]);
       }
     } catch (err) {
       console.error("Error fetching leaderboard:", err);
       setError("Failed to load leaderboard. Please try again later.");
+      setLeaderboardData([]);
     } finally {
       setLoading(false);
     }
@@ -90,16 +101,23 @@ const Leaderboard = () => {
 
   // Client-side university filtering
   const filteredData = useMemo(() => {
+    // Ensure leaderboardData is always an array
+    if (!Array.isArray(leaderboardData)) {
+      return [];
+    }
+
     let filtered = [...leaderboardData];
 
     // Apply university filter
     if (universityFilter !== "all") {
-      filtered = filtered.filter(u => u.university === universityFilter);
+      filtered = filtered.filter(u => u?.university === universityFilter);
 
       // Recalculate ranks for filtered data based on current sort option
       let currentRank = 1;
       filtered = filtered.map((user, index) => {
-        if (index > 0 && user[sortBy] !== filtered[index - 1][sortBy]) {
+        // Defensive: ensure previous user and current user have the sort field
+        const prevUser = filtered[index - 1];
+        if (index > 0 && prevUser && user[sortBy] !== prevUser[sortBy]) {
           currentRank = index + 1;
         }
         return { ...user, rank: currentRank };
