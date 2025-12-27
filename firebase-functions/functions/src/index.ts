@@ -107,6 +107,7 @@ interface UsersDoc {
   leetcodeVerified?: boolean;
   graduationYear?: number;
   program?: string;
+  fullName?: string;
 }
 
 interface IngestRequest {
@@ -200,7 +201,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     const leaderboardDoc = {
       uid: authUid,
       username: linkedUsername,
-      displayName: summary.name ?? summary.username ?? linkedUsername,
+      displayName: userData?.fullName ?? summary.name ?? linkedUsername, // Use users.fullName first
       avatar: summary.avatar ?? null,
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
@@ -1087,7 +1088,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     const leaderboardDoc = {
       uid: authUid,
       username: leetcodeUsername,
-      displayName: summary.name ?? summary.username ?? leetcodeUsername,
+      displayName: userData?.fullName ?? summary.name ?? leetcodeUsername, // Use users.fullName first
       avatar: summary.avatar ?? null,
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
