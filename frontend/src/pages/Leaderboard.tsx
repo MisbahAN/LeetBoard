@@ -1,5 +1,8 @@
-import { useState, useMemo } from "react";
-import { ExternalLink, Flame, Trophy } from "lucide-react";
+import { useState, useMemo, useEffect } from "react";
+import { ExternalLink, Flame, Trophy, Search } from "lucide-react";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { useAuth } from "@/contexts/AuthContext";
 import {
   Select,
   SelectContent,
@@ -7,149 +10,81 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import AppLayout from "@/components/layout/AppLayout";
 
-type SortOption = "currentStreak" | "totalSolved" | "solvedThisMonth" | "longestStreak";
+type SortOption = "currentStreak" | "totalSolved" | "solvedLast30" | "longestStreak";
+
+interface LeaderboardUser {
+  rank: number;
+  uid: string;
+  displayName: string;
+  avatar: string | null;
+  university: string;
+  universityLogo: string | null;
+  totalSolved: number;
+  solvedLast30: number;
+  currentStreak: number;
+  longestStreak: number;
+  leetcodeUsername: string | null;
+}
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "currentStreak", label: "Current streak" },
   { value: "totalSolved", label: "Total solved" },
-  { value: "solvedThisMonth", label: "Solved this month" },
+  { value: "solvedLast30", label: "Solved this month" },
   { value: "longestStreak", label: "Longest streak" },
 ];
 
 const UNIVERSITIES = [
   { value: "all", label: "All universities" },
-  { value: "ualberta", label: "University of Alberta" },
-  { value: "ucalgary", label: "University of Calgary" },
-  { value: "uwaterloo", label: "University of Waterloo" },
-  { value: "utoronto", label: "University of Toronto" },
-  { value: "ubc", label: "University of British Columbia" },
+  { value: "University of Alberta", label: "University of Alberta" },
+  { value: "University of Calgary", label: "University of Calgary" },
+  { value: "University of Waterloo", label: "University of Waterloo" },
+  { value: "University of Toronto", label: "University of Toronto" },
+  { value: "University of British Columbia", label: "University of British Columbia" },
 ];
 
-// Mock user data for layout
-const mockUser = {
-  displayName: "Alex Chen",
-  firstName: "Alex",
-  lastName: "Chen",
-  avatarUrl: null,
-};
-
-// Mock leaderboard data - would come from Firestore leaderboards collection
-const mockLeaderboardData = [
-  {
-    uid: "1",
-    displayName: "Alex Chen",
-    avatarUrl: null,
-    leetcodeUsername: "alexchen",
-    university: "uwaterloo",
-    universityName: "University of Waterloo",
-    totalSolved: 847,
-    solvedThisMonth: 42,
-    currentStreak: 142,
-    longestStreak: 142,
-  },
-  {
-    uid: "2",
-    displayName: "Sarah Kim",
-    avatarUrl: null,
-    leetcodeUsername: "sarahkim",
-    university: "utoronto",
-    universityName: "University of Toronto",
-    totalSolved: 723,
-    solvedThisMonth: 38,
-    currentStreak: 98,
-    longestStreak: 120,
-  },
-  {
-    uid: "3",
-    displayName: "Michael Zhang",
-    avatarUrl: null,
-    leetcodeUsername: "michaelzhang",
-    university: "ubc",
-    universityName: "University of British Columbia",
-    totalSolved: 695,
-    solvedThisMonth: 51,
-    currentStreak: 87,
-    longestStreak: 95,
-  },
-  {
-    uid: "4",
-    displayName: "Emily Wang",
-    avatarUrl: null,
-    leetcodeUsername: "emilywang",
-    university: "ualberta",
-    universityName: "University of Alberta",
-    totalSolved: 612,
-    solvedThisMonth: 29,
-    currentStreak: 65,
-    longestStreak: 78,
-  },
-  {
-    uid: "5",
-    displayName: "David Liu",
-    avatarUrl: null,
-    leetcodeUsername: "davidliu",
-    university: "ucalgary",
-    universityName: "University of Calgary",
-    totalSolved: 589,
-    solvedThisMonth: 45,
-    currentStreak: 54,
-    longestStreak: 67,
-  },
-  {
-    uid: "6",
-    displayName: "Jessica Lee",
-    avatarUrl: null,
-    leetcodeUsername: "jessicalee",
-    university: "uwaterloo",
-    universityName: "University of Waterloo",
-    totalSolved: 534,
-    solvedThisMonth: 33,
-    currentStreak: 41,
-    longestStreak: 89,
-  },
-  {
-    uid: "7",
-    displayName: "Ryan Park",
-    avatarUrl: null,
-    leetcodeUsername: "ryanpark",
-    university: "utoronto",
-    universityName: "University of Toronto",
-    totalSolved: 498,
-    solvedThisMonth: 27,
-    currentStreak: 33,
-    longestStreak: 45,
-  },
-  {
-    uid: "8",
-    displayName: "Amanda Chen",
-    avatarUrl: null,
-    leetcodeUsername: "amandachen",
-    university: "uwaterloo",
-    universityName: "University of Waterloo",
-    totalSolved: 467,
-    solvedThisMonth: 22,
-    currentStreak: 28,
-    longestStreak: 52,
-  },
-  {
-    uid: "9",
-    displayName: "Michelle Tan",
-    avatarUrl: null,
-    leetcodeUsername: "michellet",
-    university: "ucalgary",
-    universityName: "University of Calgary",
-    totalSolved: 398,
-    solvedThisMonth: 31,
-    currentStreak: 15,
-    longestStreak: 29,
-  },
-];
+const USERS_PER_PAGE = 50;
 
 const Leaderboard = () => {
+  const { user } = useAuth();
   const [sortBy, setSortBy] = useState<SortOption>("currentStreak");
   const [universityFilter, setUniversityFilter] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [leaderboardData, setLeaderboardData] = useState<LeaderboardUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  // Fetch leaderboard data on mount or sort change
+  useEffect(() => {
+    fetchLeaderboardData();
+  }, [sortBy]);
+
+  async function fetchLeaderboardData() {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const cacheDoc = await getDoc(
+        doc(db, "leaderboardCache", `main-${sortBy}`)
+      );
+
+      if (cacheDoc.exists()) {
+        const data = cacheDoc.data();
+        setLeaderboardData(data.users || []);
+      } else {
+        setError("Leaderboard data not available. Please try again later.");
+      }
+    } catch (err) {
+      console.error("Error fetching leaderboard:", err);
+      setError("Failed to load leaderboard. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   const isFiltered = universityFilter !== "all";
 
