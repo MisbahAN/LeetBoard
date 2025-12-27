@@ -286,7 +286,7 @@ const Leaderboard = () => {
   };
 
   return (
-    <AppLayout isLoggedIn user={mockUser}>
+    <AppLayout isLoggedIn={!!user} user={user}>
       {/* Header */}
       <div className="max-w-5xl mx-auto px-4 py-4">
         <h1 className="text-2xl font-bold">leaderboard</h1>
@@ -297,141 +297,214 @@ const Leaderboard = () => {
 
       {/* Controls */}
       <div className="max-w-5xl mx-auto px-4 py-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          {/* Sort dropdown */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Sort by:</span>
-            <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-              <SelectTrigger className="w-[180px] bg-card">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-popover border-border z-50">
-                {SORT_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            {/* Sort dropdown */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Sort by:</span>
+              <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                <SelectTrigger className="w-[180px] bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-border z-50">
+                  {SORT_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* University filter */}
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Filter:</span>
+              <Select value={universityFilter} onValueChange={setUniversityFilter}>
+                <SelectTrigger className="w-[220px] bg-card">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-popover border-border z-50">
+                  {UNIVERSITIES.map((uni) => (
+                    <SelectItem key={uni.value} value={uni.value}>
+                      {uni.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
-          {/* University filter */}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Filter:</span>
-            <Select value={universityFilter} onValueChange={setUniversityFilter}>
-              <SelectTrigger className="w-[220px] bg-card">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="bg-popover border-border z-50">
-                {UNIVERSITIES.map((uni) => (
-                  <SelectItem key={uni.value} value={uni.value}>
-                    {uni.label}
-                  </SelectItem>
+          {/* Search bar */}
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              type="text"
+              placeholder="Search by name or LeetCode username..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 bg-card"
+            />
+
+            {/* Search autocomplete dropdown */}
+            {searchResults.length > 0 && (
+              <div className="absolute top-full mt-2 w-full bg-popover border border-border rounded-lg shadow-lg z-50 max-h-[300px] overflow-y-auto">
+                {searchResults.map((result) => (
+                  <button
+                    key={result.uid}
+                    onClick={() => handleSearchSelect(result)}
+                    className="w-full px-4 py-3 text-left hover:bg-card-hover transition-colors flex items-center gap-3 border-b border-border last:border-0"
+                  >
+                    {result.avatar ? (
+                      <img
+                        src={result.avatar}
+                        alt={result.displayName}
+                        className="w-8 h-8 rounded-full flex-shrink-0"
+                      />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-medium flex-shrink-0">
+                        {result.displayName[0]}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-medium truncate">{result.displayName}</p>
+                      <p className="text-xs text-muted-foreground truncate">
+                        {result.leetcodeUsername ? `@${result.leetcodeUsername}` : "Private profile"} • Rank #{result.rank}
+                      </p>
+                    </div>
+                  </button>
                 ))}
-              </SelectContent>
-            </Select>
+              </div>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Loading state */}
+      {loading && (
+        <div className="max-w-5xl mx-auto px-4 pb-8">
+          <div className="bg-card rounded-xl border border-border p-12 text-center">
+            <p className="text-muted-foreground">Loading leaderboard...</p>
+          </div>
+        </div>
+      )}
+
+      {/* Error state */}
+      {error && (
+        <div className="max-w-5xl mx-auto px-4 pb-8">
+          <div className="bg-card rounded-xl border border-border p-12 text-center">
+            <p className="text-destructive">{error}</p>
+          </div>
+        </div>
+      )}
 
       {/* Leaderboard Table */}
-      <div className="max-w-5xl mx-auto px-4 pb-8">
-        <div className="bg-card rounded-xl border border-border overflow-hidden">
-          {/* Table Header */}
-          <div
-            className={`grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground ${
-              isFiltered
-                ? "grid-cols-[48px_1fr_80px_80px_80px_80px]"
-                : "grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px]"
-            }`}
-          >
-            <div>#</div>
-            <div>User</div>
-            {!isFiltered && <div className="hidden md:block">University</div>}
-            <div className="text-right">Total</div>
-            <div className="text-right hidden sm:block">Month</div>
-            <div className="text-right">
-              <Flame className="w-4 h-4 inline" />
+      {!loading && !error && (
+        <div className="max-w-5xl mx-auto px-4 pb-8">
+          <div className="bg-card rounded-xl border border-border overflow-hidden">
+            {/* Table Header */}
+            <div
+              className={`grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground ${
+                isFiltered
+                  ? "grid-cols-[48px_1fr_80px_80px_80px_80px]"
+                  : "grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px]"
+              }`}
+            >
+              <div>#</div>
+              <div>User</div>
+              {!isFiltered && <div className="hidden md:block">University</div>}
+              <div className="text-right">Total Solved</div>
+              <div className="text-right hidden sm:block">Solved This Month</div>
+              <div className="text-right">
+                <Flame className="w-4 h-4 inline" />
+              </div>
+              <div className="text-right hidden sm:block">
+                Longest <Flame className="w-3 h-3 inline ml-1" />
+              </div>
             </div>
-            <div className="text-right hidden sm:block">Best</div>
-          </div>
 
-          {/* Table Body */}
-          {sortedData.length === 0 ? (
-            <div className="px-4 py-12 text-center text-muted-foreground">
-              No verified users found for this university.
-            </div>
-          ) : (
-            sortedData.map((user, index) => (
-              <div
-                key={user.uid}
-                onClick={() => handleRowClick(user.leetcodeUsername)}
-                className={`grid gap-4 px-4 py-4 border-b border-border last:border-0 hover:bg-card-hover transition-colors cursor-pointer group ${
-                  isFiltered
-                    ? "grid-cols-[48px_1fr_80px_80px_80px_80px]"
-                    : "grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px]"
-                }`}
-              >
-                {/* Rank */}
-                <div className="flex items-center">
-                  {getRankDisplay(index + 1)}
-                </div>
-
-                {/* User */}
-                <div className="flex items-center gap-3 min-w-0">
-                  {user.avatarUrl ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.displayName}
-                      className="w-8 h-8 rounded-full flex-shrink-0"
-                    />
-                  ) : (
-                    <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-medium flex-shrink-0">
-                      {user.displayName[0]}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium truncate group-hover:text-primary transition-colors">
-                      {user.displayName}
-                    </p>
-                    <p className="text-xs text-muted-foreground truncate">
-                      @{user.leetcodeUsername}
-                    </p>
-                  </div>
-                  <ExternalLink className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-                </div>
-
-                {/* University (only in global view) */}
-                {!isFiltered && (
-                  <div className="hidden md:flex items-center text-sm text-muted-foreground truncate">
-                    {user.universityName}
-                  </div>
+            {/* Table Body */}
+            {filteredData.length === 0 ? (
+              <div className="px-4 py-12 text-center text-muted-foreground">
+                No verified users found{universityFilter !== "all" ? " for this university" : ""}.
+              </div>
+            ) : (
+              <>
+                {paginatedData.map((userData) =>
+                  renderRow(userData, userData.uid === user?.uid)
                 )}
 
-                {/* Total Solved */}
-                <div className="flex items-center justify-end font-medium">
-                  {user.totalSolved}
-                </div>
+                {/* Current user pinned row (only on page 1 if outside top N) */}
+                {currentPage === 1 &&
+                  currentUserData &&
+                  !isCurrentUserInTopN &&
+                  !isCurrentUserOnCurrentPage && (
+                    <>
+                      {/* Separator */}
+                      <div className="px-4 py-2 bg-background-secondary border-b border-border">
+                        <p className="text-xs text-muted-foreground text-center">
+                          {currentUserData.rank - USERS_PER_PAGE} users between ranks
+                        </p>
+                      </div>
 
-                {/* Solved This Month */}
-                <div className="hidden sm:flex items-center justify-end text-muted-foreground">
-                  {user.solvedThisMonth}
-                </div>
+                      {/* Current user row */}
+                      {renderRow(currentUserData, true)}
+                    </>
+                  )}
+              </>
+            )}
+          </div>
 
-                {/* Current Streak */}
-                <div className="flex items-center justify-end gap-1 text-primary font-medium">
-                  {user.currentStreak}
-                </div>
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="mt-4 flex items-center justify-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+              >
+                Previous
+              </Button>
 
-                {/* Longest Streak */}
-                <div className="hidden sm:flex items-center justify-end text-muted-foreground">
-                  {user.longestStreak}
-                </div>
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+                  let pageNum: number;
+                  if (totalPages <= 5) {
+                    pageNum = i + 1;
+                  } else if (currentPage <= 3) {
+                    pageNum = i + 1;
+                  } else if (currentPage >= totalPages - 2) {
+                    pageNum = totalPages - 4 + i;
+                  } else {
+                    pageNum = currentPage - 2 + i;
+                  }
+
+                  return (
+                    <Button
+                      key={pageNum}
+                      variant={currentPage === pageNum ? "default" : "outline"}
+                      size="sm"
+                      onClick={() => setCurrentPage(pageNum)}
+                      className="w-10"
+                    >
+                      {pageNum}
+                    </Button>
+                  );
+                })}
               </div>
-            ))
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+              >
+                Next
+              </Button>
+            </div>
           )}
         </div>
-      </div>
+      )}
     </AppLayout>
   );
 };
