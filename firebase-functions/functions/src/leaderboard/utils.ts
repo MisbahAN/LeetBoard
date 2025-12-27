@@ -94,12 +94,12 @@ export function buildSortedLeaderboard(
       displayName: user.displayName || 'Unknown',
       avatar: user.avatar || null,
       university: user.university || 'Unknown',
-      universityLogo: UNIVERSITY_LOGOS[user.university] || null,
+      universityLogo: user.university ? (UNIVERSITY_LOGOS[user.university] || null) : null,
       totalSolved: user.totalSolved || 0,
       solvedLast30: user.solvedLast30 || 0,
       currentStreak: user.currentStreak || 0,
       longestStreak: user.longestStreak || 0,
-      leetcodeUsername: user.leetcodeProfilePublic ? user.username : null,
+      leetcodeUsername: user.leetcodeProfilePublic ? (user.username || null) : null,
     });
   }
 
