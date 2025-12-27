@@ -352,7 +352,7 @@ const Leaderboard = () => {
       } : undefined}
     >
       {/* Header */}
-      <div className="max-w-7xl mx-auto px-4 py-4">
+      <div className="max-w-5xl mx-auto px-4 py-4">
         <h1 className="text-2xl font-bold">leaderboard</h1>
         <p className="text-sm text-muted-foreground">
           verified LeetCode students only
@@ -360,7 +360,7 @@ const Leaderboard = () => {
       </div>
 
       {/* Controls */}
-      <div className="max-w-7xl mx-auto px-4 py-4">
+      <div className="max-w-5xl mx-auto px-4 py-4">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             {/* Sort dropdown */}
@@ -445,7 +445,7 @@ const Leaderboard = () => {
 
       {/* Loading state */}
       {loading && (
-        <div className="max-w-7xl mx-auto px-4 pb-8">
+        <div className="max-w-5xl mx-auto px-4 pb-8">
           <div className="bg-card rounded-xl border border-border p-12 text-center">
             <p className="text-muted-foreground">Loading leaderboard...</p>
           </div>
@@ -454,7 +454,7 @@ const Leaderboard = () => {
 
       {/* Error state */}
       {error && (
-        <div className="max-w-7xl mx-auto px-4 pb-8">
+        <div className="max-w-5xl mx-auto px-4 pb-8">
           <div className="bg-card rounded-xl border border-border p-12 text-center">
             <p className="text-destructive">{error}</p>
           </div>
@@ -463,7 +463,7 @@ const Leaderboard = () => {
 
       {/* Leaderboard Table */}
       {!loading && !error && (
-        <div className="max-w-7xl mx-auto px-4 pb-8">
+        <div className="max-w-5xl mx-auto px-4 pb-8">
           <div className="bg-card rounded-xl border border-border overflow-hidden">
             {/* Table Header */}
             <div
