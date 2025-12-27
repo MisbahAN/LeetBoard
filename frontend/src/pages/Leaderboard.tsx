@@ -144,9 +144,27 @@ const Leaderboard = () => {
   const isCurrentUserInTopN = currentUserData && currentUserData.rank <= USERS_PER_PAGE;
   const isCurrentUserOnCurrentPage = paginatedData.some(u => u.uid === user?.uid);
 
-  const handleRowClick = (leetcodeUsername: string) => {
-    window.open(`https://leetcode.com/${leetcodeUsername}`, "_blank");
+  const handleRowClick = (leetcodeUsername: string | null) => {
+    if (leetcodeUsername) {
+      window.open(`https://leetcode.com/${leetcodeUsername}`, "_blank");
+    }
   };
+
+  const handleSearchSelect = (selectedUser: LeaderboardUser) => {
+    const pageNumber = Math.ceil(selectedUser.rank / USERS_PER_PAGE);
+    setCurrentPage(pageNumber);
+    setSearchQuery("");
+
+    // Scroll to top and highlight the user row
+    setTimeout(() => {
+      const element = document.getElementById(`user-${selectedUser.uid}`);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    }, 100);
+  };
+
+  const isFiltered = universityFilter !== "all";
 
   const getRankDisplay = (rank: number) => {
     if (rank === 1) {
@@ -173,6 +191,96 @@ const Leaderboard = () => {
     return (
       <div className="w-8 h-8 flex items-center justify-center text-muted-foreground">
         {rank}
+      </div>
+    );
+  };
+
+  const renderRow = (userData: LeaderboardUser, isCurrentUser: boolean) => {
+    const isClickable = userData.leetcodeUsername !== null;
+
+    return (
+      <div
+        key={userData.uid}
+        id={`user-${userData.uid}`}
+        onClick={() => handleRowClick(userData.leetcodeUsername)}
+        className={`grid gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors ${
+          isClickable ? "cursor-pointer hover:bg-card-hover group" : ""
+        } ${isCurrentUser ? "bg-primary/10" : ""} ${
+          isFiltered
+            ? "grid-cols-[48px_1fr_80px_80px_80px_80px]"
+            : "grid-cols-[48px_1fr_minmax(120px,1fr)_80px_80px_80px_80px]"
+        }`}
+      >
+        {/* Rank */}
+        <div className="flex items-center">
+          {getRankDisplay(userData.rank)}
+        </div>
+
+        {/* User */}
+        <div className="flex items-center gap-3 min-w-0">
+          {userData.avatar ? (
+            <img
+              src={userData.avatar}
+              alt={userData.displayName}
+              className="w-8 h-8 rounded-full flex-shrink-0"
+            />
+          ) : (
+            <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-medium flex-shrink-0">
+              {userData.displayName[0]}
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
+            <p className={`font-medium truncate ${isClickable ? "group-hover:text-primary" : ""} transition-colors`}>
+              {userData.displayName}
+            </p>
+            {userData.leetcodeUsername ? (
+              <p className="text-xs text-muted-foreground truncate">
+                @{userData.leetcodeUsername}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground truncate italic">
+                Private profile
+              </p>
+            )}
+          </div>
+          {isClickable && (
+            <ExternalLink className="w-4 h-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+          )}
+        </div>
+
+        {/* University (only in global view) */}
+        {!isFiltered && (
+          <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground min-w-0">
+            {userData.universityLogo && (
+              <img
+                src={userData.universityLogo}
+                alt={userData.university}
+                className="w-6 h-6 flex-shrink-0 object-contain"
+              />
+            )}
+            <span className="truncate">{userData.university}</span>
+          </div>
+        )}
+
+        {/* Total Solved */}
+        <div className="flex items-center justify-end font-medium">
+          {userData.totalSolved}
+        </div>
+
+        {/* Solved This Month */}
+        <div className="hidden sm:flex items-center justify-end text-muted-foreground">
+          {userData.solvedLast30}
+        </div>
+
+        {/* Current Streak */}
+        <div className="flex items-center justify-end gap-1 text-primary font-medium">
+          {userData.currentStreak}
+        </div>
+
+        {/* Longest Streak */}
+        <div className="hidden sm:flex items-center justify-end text-muted-foreground">
+          {userData.longestStreak}
+        </div>
       </div>
     );
   };
