@@ -4,6 +4,20 @@
 
 export type SortMetric = 'currentStreak' | 'totalSolved' | 'solvedLast30' | 'longestStreak';
 
+export interface RawLeaderboardUser {
+  uid: string;
+  displayName?: string;
+  avatar?: string | null;
+  university?: string;
+  totalSolved?: number;
+  solvedLast30?: number;
+  currentStreak?: number;
+  longestStreak?: number;
+  leetcodeProfilePublic?: boolean;
+  username?: string;
+  [key: string]: any; // Allow additional properties from Firestore
+}
+
 export interface LeaderboardUser {
   rank: number;
   uid: string;
@@ -52,7 +66,7 @@ export function sleep(ms: number): Promise<void> {
  * Assigns ranks with tie-breaking (same metric = same rank)
  */
 export function buildSortedLeaderboard(
-  users: any[],
+  users: RawLeaderboardUser[],
   metric: SortMetric
 ): LeaderboardUser[] {
   // Sort by metric (descending), then by displayName (ascending) for ties
