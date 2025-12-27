@@ -1339,3 +1339,5 @@ export const updateProfileInfo = onCall<UpdateProfileInfoRequest>(
     };
   }
 );
+
+export {rebuildLeaderboardCache} from "./leaderboard/rebuildLeaderboardCache";
