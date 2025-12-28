@@ -56,6 +56,8 @@ interface SaveProfileInfoRequest {
   degreeLevel: string;
   program: string;
   graduationYear: number;
+  publicProfile?: boolean;
+  leetcodeProfilePublic?: boolean;
 }
 
 interface RenderProfileSummary {
@@ -104,9 +106,13 @@ interface RenderBadgesResponse {
 interface UsersDoc {
   leetcodeUsername?: string;
   leetcodeVerified?: boolean;
+  university?: string;
+  degreeLevel?: string;
   graduationYear?: number;
   program?: string;
   fullName?: string;
+  publicProfile?: boolean;
+  leetcodeProfilePublic?: boolean;
 }
 
 interface IngestRequest {
@@ -738,7 +744,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
     }
 
     // Validate required fields
-    const { firstName, lastName, degreeLevel, program, graduationYear } = request.data;
+    const { firstName, lastName, degreeLevel, program, graduationYear, publicProfile, leetcodeProfilePublic } = request.data;
 
     if (!firstName || !lastName || !degreeLevel || !program || !graduationYear) {
       throw new HttpsError(
@@ -785,7 +791,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
     // Save profile info and mark onboarding as complete
     const fullName = `${firstName.trim()} ${lastName.trim()}`;
 
-    await db.collection("users").doc(authUid).update({
+    const updates: Record<string, unknown> = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       fullName,
@@ -794,7 +800,17 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       graduationYear,
       onboardingComplete: true,
       updatedAt: FieldValue.serverTimestamp(),
-    });
+    };
+
+    // Add visibility settings if provided
+    if (publicProfile !== undefined) {
+      updates.publicProfile = publicProfile;
+    }
+    if (leetcodeProfilePublic !== undefined) {
+      updates.leetcodeProfilePublic = leetcodeProfilePublic;
+    }
+
+    await db.collection("users").doc(authUid).update(updates);
 
     logger.info("Profile info saved", { uid: authUid, fullName });
 
@@ -1104,8 +1120,12 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       solvedLast30,
       currentStreak: computedCurrentStreak,
       longestStreak,
+      university: userData.university ?? null,
+      degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
       program: userData.program ?? null,
+      publicProfile: userData.publicProfile ?? false,
+      leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
       lastUpdatedAt: syncedAt,
     };
 
@@ -1174,9 +1194,10 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     );
     batch.set(db.collection("userBadges").doc(leetcodeUsername), badgesDoc);
 
-    // Update users/{uid}: set leetcodeVerified to true
+    // Update users/{uid}: set leetcodeVerified to true and save avatar
     batch.update(userDocRef, {
       leetcodeVerified: true,
+      leetcodeAvatar: summary.avatar ?? null,
       updatedAt: FieldValue.serverTimestamp(),
     });
 
