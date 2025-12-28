@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -41,6 +41,7 @@ type FlowSection = {
   description?: ReactNode;
   details?: DetailItem[];
   customContent?: ReactNode;
+  groupLabel?: string; // New: section grouping
 };
 
 const FLOW_SECTIONS: FlowSection[] = [
@@ -48,37 +49,32 @@ const FLOW_SECTIONS: FlowSection[] = [
     number: "01",
     icon: Trophy,
     title: "What LeetBoard is",
+    groupLabel: "Overview",
     description: (
       <>
-        LeetBoard is a university-only LeetCode leaderboard and competition platform. It keeps the
-        experience exclusive to students so you can benchmark progress against classmates, friends,
-        and rival schools on a fair playing field.
+        LeetBoard is a university-only LeetCode leaderboard. Benchmark against classmates and rival schools on a fair, student-verified platform.
       </>
     ),
   },
   {
     number: "02",
     icon: LogIn,
-    title: "Step 1: Continue with Google",
-    description: (
-      <>Start with Google OAuth using a personal account-no university credentials required.</>
-    ),
+    title: "Continue with Google",
+    groupLabel: "Onboarding",
+    description: <>Sign in with Google OAuth using a personal account.</>,
     details: [
-      { text: "Sign in using Google OAuth with a personal account." },
-      { text: "We use your Google session to start onboarding securely." },
+      { text: "Your Google session starts onboarding securely." },
     ],
   },
   {
     number: "03",
     icon: Mail,
-    title: "Step 2: Verify your university email",
+    title: "Verify your university email",
     details: [
-      { text: "Enter your university email from a supported university." },
+      { text: "Enter your .edu email from a supported university." },
+      { text: "Confirm with a 6-digit OTP sent to your inbox." },
       {
-        text: "We email you a 6-digit OTP. Enter it to confirm you are a student.",
-      },
-      {
-        text: "After verification, the university email is locked so the community stays student-only.",
+        text: "After verification, your email is locked to keep the community student-only.",
         icon: Lock,
         muted: true,
       },
@@ -87,81 +83,52 @@ const FLOW_SECTIONS: FlowSection[] = [
   {
     number: "04",
     icon: Code2,
-    title: "Step 3: Link and verify LeetCode",
+    title: "Link and verify LeetCode",
+    groupLabel: "Unlocking Data",
     subtitle: "Optional, but required for dashboard stats",
     details: [
       { text: "Enter your LeetCode username." },
-      { text: "We generate a short verification code just for you." },
-      {
-        text: "Paste it into your LeetCode “About Me”, then click Verify so we can check it exists.",
-      },
-      {
-        text: "Once verified, you can remove the code from your profile.",
-        icon: Lock,
-        muted: true,
-      },
+      { text: "Copy the generated verification code into your LeetCode 'About Me' section." },
+      { text: "Click Verify. Once confirmed, remove the code from your profile.", icon: Lock, muted: true },
     ],
   },
   {
     number: "05",
     icon: LayoutDashboard,
-    title: "Step 4: See your dashboard",
+    title: "View your dashboard",
     details: [
-      {
-        text: "With LeetCode verified you unlock solved totals, a difficulty breakdown, streak tracking, yearly heatmap, recent accepted submissions, and badges.",
-      },
-      {
-        text: "If LeetCode is not verified, the dashboard stays empty and shows a connect card.",
-        icon: Lock,
-        muted: true,
-      },
+      { text: "With LeetCode verified, unlock solved totals, difficulty breakdown, streak tracking, yearly heatmap, recent submissions, and badges." },
+      { text: "Without verification, the dashboard shows a connect prompt.", icon: Lock, muted: true },
     ],
   },
   {
     number: "06",
     icon: Trophy,
-    title: "Step 5: Leaderboards",
+    title: "Leaderboards",
+    groupLabel: "Competition",
     details: [
-      {
-        text: "The logged-in leaderboard shows every user with verified LeetCode so you can compare across schools or rooms.",
-        icon: Eye,
-      },
-      {
-        text: "The landing page public leaderboard lists only users who enabled public visibility.",
-        icon: EyeOff,
-        muted: true,
-      },
+      { text: "The logged-in leaderboard shows every verified user across schools and rooms.", icon: Eye },
+      { text: "The public landing page leaderboard shows only users with public visibility enabled.", icon: EyeOff, muted: true },
     ],
   },
   {
     number: "07",
-    icon: RefreshCw,
-    title: "Step 6: Refresh behavior",
+    icon: Users,
+    title: "Private rooms",
     details: [
-      {
-        text: "LeetBoard refreshes active users hourly in the backend.",
-      },
-      {
-        text: "You can manually refresh your own dashboard, but there is a short cooldown to prevent abuse.",
-        icon: RefreshCw,
-        muted: true,
-      },
+      { text: "Create invite-only rooms and share a code with friends." },
+      { text: "Room owners can regenerate codes and manage members." },
+      { text: "Each room has its own leaderboard, heatmaps, and 7-day activity snapshot." },
     ],
   },
   {
     number: "08",
-    icon: Users,
-    title: "Step 7: Private rooms",
+    icon: RefreshCw,
+    title: "Refresh behavior",
+    groupLabel: "Platform Behavior",
     details: [
-      {
-        text: "Rooms are invite-only-create one and share an invite code to get friends in.",
-      },
-      {
-        text: "Room owners can regenerate invite codes and remove members whenever needed.",
-      },
-      {
-        text: "Each room shows its own leaderboard, member heatmaps, and 7-day activity snapshot for internal competitions.",
-      },
+      { text: "LeetBoard auto-refreshes active users hourly." },
+      { text: "Manual refresh available with a short cooldown.", icon: RefreshCw, muted: true },
     ],
   },
   {
@@ -174,9 +141,9 @@ const FLOW_SECTIONS: FlowSection[] = [
         {SUPPORTED_UNIVERSITIES.map((university) => (
           <li
             key={university}
-            className="px-4 py-2 rounded-xl border border-border/70 text-sm text-foreground flex items-center gap-2 bg-card"
+            className="px-4 py-2.5 rounded-xl border border-border/50 text-sm text-foreground flex items-center gap-2 bg-background/40"
           >
-            <CheckCircle2 className="w-4 h-4 text-primary" />
+            <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
             {university}
           </li>
         ))}
@@ -218,76 +185,140 @@ const HowItWorks = () => {
     navigate("/auth/callback");
   };
 
+  // Intersection observer for active step tracking
+  const [activeStep, setActiveStep] = useState<string | null>(null);
+  const sectionRefs = useRef<{ [key: string]: HTMLElement | null }>({});
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting && entry.intersectionRatio > 0.5) {
+            setActiveStep(entry.target.getAttribute("data-step") || null);
+          }
+        });
+      },
+      { threshold: [0.5], rootMargin: "-20% 0px -20% 0px" }
+    );
+
+    Object.values(sectionRefs.current).forEach((ref) => {
+      if (ref) observer.observe(ref);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <AppLayout isLoggedIn={isLoggedIn} user={navUser}>
       <div className="px-4 py-12">
-        <div className="max-w-3xl mx-auto text-center space-y-3 mb-12">
-          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground">inside look</p>
+        {/* Header */}
+        <div className="max-w-3xl mx-auto text-center space-y-3 mb-16">
+          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground/80">inside look</p>
           <h1 className="text-3xl md:text-4xl font-bold">how it works</h1>
-          <p className="text-muted-foreground">
-            Follow the same flow students take-from sign in, to verification, to competing in rooms.
+          <p className="text-muted-foreground leading-relaxed">
+            The student journey from sign-in to competition.
           </p>
         </div>
 
-        <div className="max-w-4xl mx-auto space-y-8">
+        {/* Flow sections */}
+        <div className="max-w-4xl mx-auto space-y-6">
           {FLOW_SECTIONS.map(
-            ({ number, icon: Icon, title, subtitle, description, details, customContent }) => (
-              <section
-                key={title}
-                className="rounded-2xl border border-border/70 bg-card/90 p-6 md:p-8 space-y-5 shadow-sm"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-[0.6rem] uppercase tracking-[0.45em] text-muted-foreground">
-                        step {number}
+            ({ number, icon: Icon, title, subtitle, description, details, customContent, groupLabel }, index) => {
+              const isActive = activeStep === number;
+              const showGroupLabel = groupLabel && (index === 0 || FLOW_SECTIONS[index - 1]?.groupLabel !== groupLabel);
+
+              return (
+                <div key={title}>
+                  {/* Group label */}
+                  {showGroupLabel && (
+                    <div className="mb-6 mt-12 first:mt-0">
+                      <p className="text-[0.65rem] uppercase tracking-[0.3em] text-muted-foreground/70 font-medium">
+                        {groupLabel}
                       </p>
-                      <h2 className="text-xl font-semibold text-foreground">{title}</h2>
-                      {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
                     </div>
-                  </div>
-                  <span className="text-3xl font-black text-primary/20">{number}</span>
-                </div>
+                  )}
 
-                {description && (
-                  <p className="text-muted-foreground leading-relaxed">{description}</p>
-                )}
-
-                {details && (
-                  <div className="space-y-3">
-                    {details.map((detail, index) => {
-                      const DetailIcon = detail.icon ?? CheckCircle2;
-                      const iconClasses = detail.muted
-                        ? "text-muted-foreground"
-                        : "text-primary";
-                      const textClasses = detail.muted
-                        ? "text-muted-foreground"
-                        : "text-foreground";
-
-                      return (
-                        <div
-                          key={`${title}-${index}`}
-                          className="flex items-start gap-3 leading-relaxed text-sm sm:text-base"
-                        >
-                          <DetailIcon className={`w-5 h-5 mt-0.5 ${iconClasses}`} />
-                          <p className={textClasses}>{detail.text}</p>
+                  {/* Card */}
+                  <section
+                    ref={(el) => (sectionRefs.current[number] = el)}
+                    data-step={number}
+                    className="rounded-2xl border border-border/50 bg-card/60 backdrop-blur-sm p-6 md:p-7 space-y-4 shadow-sm transition-all duration-500"
+                    style={{
+                      boxShadow: isActive
+                        ? '0 4px 20px rgba(0, 0, 0, 0.15), 0 0 0 1px rgba(255, 255, 255, 0.03)'
+                        : '0 2px 10px rgba(0, 0, 0, 0.08)',
+                    }}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="flex items-center gap-4">
+                        <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center flex-shrink-0">
+                          <Icon className="w-5 h-5" />
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        <div>
+                          <p
+                            className="text-[0.6rem] uppercase tracking-[0.4em] transition-opacity duration-300"
+                            style={{ opacity: isActive ? 0.9 : 0.5 }}
+                          >
+                            <span className="text-muted-foreground">step </span>
+                            <span className="text-primary font-semibold">{number}</span>
+                          </p>
+                          <h2 className="text-lg md:text-xl font-semibold text-foreground mt-0.5">{title}</h2>
+                          {subtitle && <p className="text-xs md:text-sm text-muted-foreground mt-0.5">{subtitle}</p>}
+                        </div>
+                      </div>
+                      <span
+                        className="text-3xl font-black transition-opacity duration-300"
+                        style={{
+                          opacity: isActive ? 0.25 : 0.12,
+                          color: 'hsl(var(--primary))',
+                        }}
+                      >
+                        {number}
+                      </span>
+                    </div>
 
-                {customContent}
-              </section>
-            )
+                    {description && (
+                      <p className="text-muted-foreground leading-relaxed text-sm md:text-base">{description}</p>
+                    )}
+
+                    {details && (
+                      <div className="space-y-2.5">
+                        {details.map((detail, idx) => {
+                          const DetailIcon = detail.icon ?? CheckCircle2;
+                          const iconClasses = detail.muted ? "text-muted-foreground/60" : "text-primary";
+                          const textClasses = detail.muted ? "text-muted-foreground/80" : "text-foreground/90";
+
+                          return (
+                            <div
+                              key={`${title}-${idx}`}
+                              className="flex items-start gap-3 leading-relaxed text-sm"
+                            >
+                              <DetailIcon className={`w-4 h-4 mt-0.5 flex-shrink-0 ${iconClasses}`} />
+                              <p className={textClasses}>{detail.text}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    {customContent}
+                  </section>
+                </div>
+              );
+            }
           )}
 
+          {/* CTA */}
           {!isLoggedIn && (
-            <div className="text-center pt-4">
-              <Button size="lg" onClick={handleGetStarted}>
+            <div className="text-center pt-16 pb-4 space-y-4">
+              <p className="text-sm text-muted-foreground/80 max-w-md mx-auto">
+                Join verified students competing across universities.
+              </p>
+              <Button
+                size="lg"
+                onClick={handleGetStarted}
+                className="shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-shadow"
+              >
                 Get started
               </Button>
             </div>
