@@ -221,12 +221,13 @@ const Dashboard = () => {
     : displayName.substring(0, 2).toUpperCase();
 
   // Prepare user data for AppLayout (always provide a valid object)
-  // Priority: LeetCode avatar > Firebase Auth photo > null
+  // Priority: LeetCode avatar from API > LeetCode avatar from Firestore > Google photo > null
   const layoutUser = {
     displayName: displayName,
     firstName: firstName,
     lastName: lastName,
-    avatarUrl: profileData?.avatar || userProfile?.photoURL || user?.photoURL || null,
+    leetcodeAvatar: profileData?.avatar || userProfile?.leetcodeAvatar || null,
+    googleAvatar: userProfile?.photoURL || user?.photoURL || null,
   };
   const lastSyncedSeconds = getTimestampSeconds(profileData?.lastSyncedAt);
 
@@ -250,10 +251,10 @@ const Dashboard = () => {
       <div className="max-w-4xl mx-auto px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
-            {/* Avatar */}
-            {layoutUser.avatarUrl ? (
+            {/* Avatar - Priority: LeetCode > Google > Initials */}
+            {layoutUser.leetcodeAvatar || layoutUser.googleAvatar ? (
               <img
-                src={layoutUser.avatarUrl}
+                src={layoutUser.leetcodeAvatar || layoutUser.googleAvatar || ''}
                 alt={displayName}
                 className="w-12 h-12 rounded-full"
               />

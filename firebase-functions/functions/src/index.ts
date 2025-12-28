@@ -106,6 +106,7 @@ interface UsersDoc {
   leetcodeVerified?: boolean;
   graduationYear?: number;
   program?: string;
+  fullName?: string;
 }
 
 interface IngestRequest {
@@ -218,7 +219,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     ]);
 
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-    const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
     const computedCurrentStreak = typeof calendar.streak === "number"
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
@@ -227,7 +228,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     const leaderboardDoc = {
       uid: authUid,
       username: linkedUsername,
-      displayName: summary.name ?? summary.username ?? linkedUsername,
+      displayName: userData?.fullName ?? summary.name ?? linkedUsername, // Use users.fullName first
       avatar: summary.avatar ?? null,
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
@@ -443,22 +444,30 @@ function sanitizeCalendarMap(map: Record<string, unknown>): SubmissionCalendarMa
   return result;
 }
 
-function computeSolvedWithinDays(
-  calendar: SubmissionCalendarMap,
-  days: number
-): number {
-  if (days <= 0) {
-    return 0;
-  }
-  const nowSeconds = Math.floor(Date.now() / 1000);
-  const cutoff = nowSeconds - days * 24 * 60 * 60;
+function computeSolvedCurrentMonth(calendar: SubmissionCalendarMap): number {
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth(); // 0-11
+
+  // Get start of current month (timestamp in seconds)
+  const monthStart = new Date(currentYear, currentMonth, 1);
+  const monthStartSeconds = Math.floor(monthStart.getTime() / 1000);
+
   let total = 0;
   for (const [timestamp, submissions] of Object.entries(calendar)) {
     const ts = Number(timestamp);
-    if (!Number.isFinite(ts) || ts < cutoff) {
+    if (!Number.isFinite(ts) || ts < monthStartSeconds) {
       continue;
     }
-    total += submissions;
+
+    // Check if timestamp is in current month
+    const tsDate = new Date(ts * 1000);
+    if (
+      tsDate.getFullYear() === currentYear &&
+      tsDate.getMonth() === currentMonth
+    ) {
+      total += submissions;
+    }
   }
   return total;
 }
@@ -684,6 +693,13 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
       throw new HttpsError("deadline-exceeded", "Verification link has expired.");
     }
 
+    // Extract university name from email domain
+    const domain = email.split("@")[1];
+    const university = SUPPORTED_UNIVERSITIES.find((u) => u.domain === domain);
+    if (!university) {
+      throw new HttpsError("internal", "Could not determine university from email domain.");
+    }
+
     // Update verification document and user document atomically
     const batch = db.batch();
 
@@ -694,6 +710,7 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
 
     batch.update(db.collection("users").doc(uid), {
       universityEmail: email,
+      university: university.name,
       emailVerified: true,
       updatedAt: FieldValue.serverTimestamp(),
     });
@@ -1069,7 +1086,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
 
     // Parse and compute calendar stats
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-    const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
     const computedCurrentStreak = typeof calendar.streak === "number"
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
@@ -1081,7 +1098,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     const leaderboardDoc = {
       uid: authUid,
       username: leetcodeUsername,
-      displayName: summary.name ?? summary.username ?? leetcodeUsername,
+      displayName: userData?.fullName ?? summary.name ?? leetcodeUsername, // Use users.fullName first
       avatar: summary.avatar ?? null,
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
@@ -1271,7 +1288,7 @@ async function syncUserProfile(
   ]);
 
   const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-  const solvedLast30 = computeSolvedWithinDays(parsedCalendar, 30);
+  const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
   const computedCurrentStreak = typeof calendar.streak === "number"
     ? calendar.streak
     : computeCurrentStreak(parsedCalendar);
@@ -1481,19 +1498,31 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
     // Update user document
     await db.collection("users").doc(authUid).update(updates);
 
-    // If publicProfile changed, also update leaderboards collection
-    if (publicProfile !== undefined) {
+    // If publicProfile or leetcodeProfilePublic changed, also update leaderboards collection
+    if (publicProfile !== undefined || leetcodeProfilePublic !== undefined) {
       const userDoc = await db.collection("users").doc(authUid).get();
       const userData = userDoc.data();
 
       if (userData?.leetcodeUsername) {
+        const leaderboardUpdates: Record<string, unknown> = {
+          lastUpdatedAt: FieldValue.serverTimestamp(),
+        };
+
+        if (publicProfile !== undefined) {
+          leaderboardUpdates.publicProfile = publicProfile;
+        }
+        if (leetcodeProfilePublic !== undefined) {
+          leaderboardUpdates.leetcodeProfilePublic = leetcodeProfilePublic;
+        }
+
         await db
           .collection("leaderboards")
           .doc(userData.leetcodeUsername)
-          .update({
-            publicProfile,
-            lastUpdatedAt: FieldValue.serverTimestamp(),
-          });
+          .update(leaderboardUpdates);
+
+        // Rebuild cache to reflect changes immediately
+        const { rebuildLeaderboardCacheInternal } = await import("./leaderboard/rebuildLeaderboardCache.js");
+        await rebuildLeaderboardCacheInternal();
       }
     }
 
@@ -1573,3 +1602,7 @@ export const updateProfileInfo = onCall<UpdateProfileInfoRequest>(
     };
   }
 );
+
+export {rebuildLeaderboardCache} from "./leaderboard/rebuildLeaderboardCache";
+export {refreshLeaderboardData} from "./leaderboard/refreshLeaderboardData";
+export {onUserProfileUpdate} from "./leaderboard/onUserProfileUpdate";
