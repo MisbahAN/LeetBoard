@@ -47,6 +47,7 @@ function buildSortedLeaderboard(users, metric) {
       currentStreak: user.currentStreak || 0,
       longestStreak: user.longestStreak || 0,
       leetcodeUsername: user.leetcodeProfilePublic ? (user.username || null) : null,
+      leetcodeProfilePublic: user.leetcodeProfilePublic || false,
       degreeLevel: user.degreeLevel,
       program: user.program,
       graduationYear: user.graduationYear,
