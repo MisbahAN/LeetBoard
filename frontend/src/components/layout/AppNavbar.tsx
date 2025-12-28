@@ -105,7 +105,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => scrollToSection("public-leaderboard")}
-            className="rounded-full px-4"
+            className="rounded-full px-4 font-medium hover:text-primary hover:underline hover:decoration-primary/40 hover:decoration-2 hover:underline-offset-4 transition-all"
           >
             Leaderboard
           </Button>
@@ -155,7 +155,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
           variant="nav"
           size="sm"
           onClick={() => navigate("/leaderboard")}
-          className={`rounded-full px-4 ${isActive("/leaderboard") ? "bg-muted" : ""}`}
+          className={`rounded-full px-4 font-medium hover:text-primary hover:underline hover:decoration-primary/40 hover:decoration-2 hover:underline-offset-4 transition-all ${isActive("/leaderboard") ? "bg-muted" : ""}`}
         >
           Leaderboard
         </Button>
