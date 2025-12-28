@@ -93,6 +93,11 @@ async function syncLeaderboard() {
       };
 
       // Backfill optional fields from users collection if missing in leaderboards
+      // Avatar: prefer leaderboards.avatar, fallback to users.leetcodeAvatar, then users.photoURL
+      if (!user.avatar && userData) {
+        user.avatar = userData.leetcodeAvatar ?? userData.photoURL ?? null;
+      }
+
       if (data.degreeLevel !== undefined) {
         user.degreeLevel = data.degreeLevel;
       } else if (userData?.degreeLevel !== undefined) {
