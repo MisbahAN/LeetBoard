@@ -626,9 +626,9 @@ This collection is **never accessed by the client** - only Cloud Functions read/
 
 ## Important Notes
 
-1. **Privacy-First Design**: All visibility settings default to `false`, requiring explicit user opt-in
-2. **Protected Fields**: Critical fields like `emailVerified`, `publicProfile`, and `leetcodeProfilePublic` can only be modified by Cloud Functions
-3. **Single Source of Truth**: Render API is the source of truth for LeetCode data; Firestore is just a cache
-4. **Rate Limiting**: Email verifications (5/hour), LeetCode code generation (5/24 hours) to prevent abuse
-5. **Security**: Sensitive collections (`emailVerifications`, `mail`, `leetcodeVerifications`) are completely inaccessible to clients
-6. **Computed Aggregates**: Leaderboard stats like `solvedLast30`, `currentStreak`, `longestStreak` are computed by Cloud Functions and materialized for performance
+1. **Privacy-First Design**: All visibility settings default to `false`, requiring explicit user opt-in.
+2. **Protected Fields**: Critical fields like `emailVerified`, `publicProfile`, and `leetcodeProfilePublic` can only be modified by Cloud Functions.
+3. **Single Source of Truth**: Render API is the source of truth for LeetCode data; Firestore is just a cache.
+4. **Rate Limiting**: Email verifications (5/hour), LeetCode code generation (5/24 hours) to prevent abuse.
+5. **Security**: Sensitive collections (`emailVerifications`, `mail`, `leetcodeVerifications`) are completely inaccessible to clients.
+6. **Computed Aggregates**: Leaderboard stats like `solvedLast30`, `currentStreak`, `longestStreak` are computed by Cloud Functions and materialized for performance.
