@@ -106,9 +106,13 @@ interface RenderBadgesResponse {
 interface UsersDoc {
   leetcodeUsername?: string;
   leetcodeVerified?: boolean;
+  university?: string;
+  degreeLevel?: string;
   graduationYear?: number;
   program?: string;
   fullName?: string;
+  publicProfile?: boolean;
+  leetcodeProfilePublic?: boolean;
 }
 
 interface IngestRequest {
@@ -1116,8 +1120,12 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       solvedLast30,
       currentStreak: computedCurrentStreak,
       longestStreak,
+      university: userData.university ?? null,
+      degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
       program: userData.program ?? null,
+      publicProfile: userData.publicProfile ?? false,
+      leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
       lastUpdatedAt: syncedAt,
     };
 
