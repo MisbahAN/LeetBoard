@@ -8,7 +8,8 @@ interface AppLayoutProps {
     displayName: string;
     firstName: string;
     lastName: string;
-    avatarUrl?: string | null;
+    leetcodeAvatar?: string | null;
+    googleAvatar?: string | null;
   };
 }
 

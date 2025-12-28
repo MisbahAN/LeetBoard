@@ -57,6 +57,10 @@ node_modules/
 
 # dotenv environment variables file
 .env
+.env.*
+.env.local
+firebase-functions/functions/.env
+firebase-functions/functions/.env.local
 
 # dataconnect generated files
 .dataconnect
