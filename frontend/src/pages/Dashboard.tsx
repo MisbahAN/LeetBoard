@@ -129,10 +129,41 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [selectedHeatmapYear, setSelectedHeatmapYear] = useState<number>(new Date().getFullYear());
   const [availableYears, setAvailableYears] = useState<number[]>([new Date().getFullYear()]);
+  const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null);
+  const [, setTick] = useState(0); // Force re-render for countdown
 
   const currentYear = new Date().getFullYear();
   const isVerified = userProfile?.leetcodeVerified || false;
   const leetcodeUsername = userProfile?.leetcodeUsername;
+
+  // Load cooldown from localStorage on mount and manage countdown timer
+  useEffect(() => {
+    const savedCooldown = localStorage.getItem('dashboardCooldown');
+    if (savedCooldown) {
+      const cooldownEnd = parseInt(savedCooldown);
+      if (Date.now() < cooldownEnd) {
+        setCooldownEndTime(cooldownEnd);
+      } else {
+        localStorage.removeItem('dashboardCooldown');
+      }
+    }
+
+    // Update countdown every second
+    const interval = setInterval(() => {
+      const savedCooldown = localStorage.getItem('dashboardCooldown');
+      if (savedCooldown) {
+        const cooldownEnd = parseInt(savedCooldown);
+        if (Date.now() >= cooldownEnd) {
+          setCooldownEndTime(null);
+          localStorage.removeItem('dashboardCooldown');
+        } else {
+          setTick(prev => prev + 1); // Force re-render to update countdown
+        }
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Fetch dashboard data via Cloud Function
   useEffect(() => {
@@ -194,6 +225,11 @@ const Dashboard = () => {
     try {
       const ingestFunction = httpsCallable(functions, "ingestLeetCodeProfile");
       await ingestFunction({ username: leetcodeUsername, year: currentYear });
+
+      // Set 1-minute cooldown after successful ingest (this is what fetches fresh LeetCode data)
+      const cooldownEnd = Date.now() + 60000; // 60 seconds
+      setCooldownEndTime(cooldownEnd);
+      localStorage.setItem('dashboardCooldown', cooldownEnd.toString());
 
       // Re-fetch data after successful sync via Cloud Function
       const getDashboard = httpsCallable(functions, "getDashboardData");
@@ -339,17 +375,21 @@ const Dashboard = () => {
                 variant="ghost"
                 size="icon"
                 onClick={handleRefresh}
-                disabled={isRefreshing}
+                disabled={isRefreshing || (cooldownEndTime !== null && Date.now() < cooldownEndTime)}
               >
                 <RefreshCw
                   className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
               </Button>
-              {lastSyncedSeconds !== null && (
+              {cooldownEndTime && Date.now() < cooldownEndTime ? (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Refresh in {Math.ceil((cooldownEndTime - Date.now()) / 1000)}s
+                </p>
+              ) : lastSyncedSeconds !== null ? (
                 <p className="text-xs text-muted-foreground mt-1">
                   {formatTimeAgo(new Date(lastSyncedSeconds * 1000))}
                 </p>
-              )}
+              ) : null}
               {refreshError && (
                 <p className="text-xs text-destructive mt-1">{refreshError}</p>
               )}
