@@ -216,13 +216,16 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       year: targetYear,
     });
 
+    // Add cache-busting timestamp to force fresh data from Render API
+    const cacheBuster = Date.now();
+
     const [summary, stats, calendar, badges] = await Promise.all([
-      fetchFromRender<RenderProfileSummary>(`${linkedUsername}`),
-      fetchFromRender<RenderProfileStats>(`${linkedUsername}/profile`),
+      fetchFromRender<RenderProfileSummary>(`${linkedUsername}?_t=${cacheBuster}`),
+      fetchFromRender<RenderProfileStats>(`${linkedUsername}/profile?_t=${cacheBuster}`),
       fetchFromRender<RenderCalendarResponse>(
-        `${linkedUsername}/calendar?year=${targetYear}`
+        `${linkedUsername}/calendar?year=${targetYear}&_t=${cacheBuster}`
       ),
-      fetchFromRender<RenderBadgesResponse>(`${linkedUsername}/badges`),
+      fetchFromRender<RenderBadgesResponse>(`${linkedUsername}/badges?_t=${cacheBuster}`),
     ]);
 
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
@@ -1482,11 +1485,14 @@ async function syncUserProfile(
 ): Promise<void> {
   logger.info("Syncing user profile", {uid, username, year});
 
+  // Add cache-busting timestamp to force fresh data from Render API
+  const cacheBuster = Date.now();
+
   const [summary, stats, calendar, badges] = await Promise.all([
-    fetchFromRender<RenderProfileSummary>(`${username}`),
-    fetchFromRender<RenderProfileStats>(`${username}/profile`),
-    fetchFromRender<RenderCalendarResponse>(`${username}/calendar?year=${year}`),
-    fetchFromRender<RenderBadgesResponse>(`${username}/badges`),
+    fetchFromRender<RenderProfileSummary>(`${username}?_t=${cacheBuster}`),
+    fetchFromRender<RenderProfileStats>(`${username}/profile?_t=${cacheBuster}`),
+    fetchFromRender<RenderCalendarResponse>(`${username}/calendar?year=${year}&_t=${cacheBuster}`),
+    fetchFromRender<RenderBadgesResponse>(`${username}/badges?_t=${cacheBuster}`),
   ]);
 
   const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
