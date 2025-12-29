@@ -25,28 +25,41 @@ const universities = [
 
 const UniversitiesSection = () => {
   return (
-    <section className="py-20 px-4 bg-background-secondary">
-      <div className="max-w-4xl mx-auto text-center">
-        <h2 className="text-2xl md:text-3xl font-bold mb-4">
-          supported universities
-        </h2>
-        
-        <div className="universities-grid mt-10">
+    <section className="universities-section">
+      <div className="universities-container">
+        <div className="universities-header">
+          <h2 className="universities-title">verified students only</h2>
+          <p className="universities-subtitle">
+            Your university email gets you in. Everyone else stays out.
+          </p>
+        </div>
+
+        <div className="universities-grid">
           {universities.map((uni) => (
             <div key={uni.name} className="university-card">
-              <img
-                src={uni.logo}
-                alt={uni.name}
-                className="university-logo"
-                loading="lazy"
-              />
-              <span className="university-name">{uni.name}</span>
+              <div className="university-card-inner">
+                <div className="university-logo-container">
+                  <img
+                    src={uni.logo}
+                    alt={`${uni.name} logo`}
+                    className="university-logo"
+                    loading="lazy"
+                  />
+                </div>
+                <h3 className="university-name">{uni.name}</h3>
+              </div>
             </div>
           ))}
         </div>
-        
-        <p className="text-muted-foreground text-sm mt-8">
-          More universities will be added later.
+
+        <div className="universities-cta-wrapper">
+          <button className="university-cta-button">
+            Request your university
+          </button>
+        </div>
+
+        <p className="universities-footer">
+          New universities added based on demand
         </p>
       </div>
     </section>
