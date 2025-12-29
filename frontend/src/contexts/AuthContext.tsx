@@ -8,6 +8,7 @@ interface UserProfile {
   email: string;
   displayName: string;
   photoURL: string;
+  leetcodeAvatar?: string;
   firstName?: string;
   lastName?: string;
   fullName?: string;
@@ -22,11 +23,6 @@ interface UserProfile {
   onboardingComplete: boolean;
   publicProfile: boolean;
   leetcodeProfilePublic?: boolean;
-  firstName?: string;
-  lastName?: string;
-  degreeLevel?: string;
-  program?: string;
-  graduationYear?: number;
   createdAt: Timestamp | null;
 }
 

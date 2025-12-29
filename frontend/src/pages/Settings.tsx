@@ -52,14 +52,15 @@ const mockUserData = {
   leetcodeUsername: "alexchen",
   leetcodeVerified: true,
   displayName: "Alex Chen",
-  avatarUrl: null,
+  leetcodeAvatar: null,
+  googleAvatar: null,
   leetcodeProfilePublic: true,
 };
 
 const Settings = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { userProfile } = useAuth();
+  const { user, userProfile } = useAuth();
 
   // Profile form state - use real data from Firestore or fallback to mock
   const [firstName, setFirstName] = useState(userProfile?.firstName || mockUserData.firstName);
@@ -207,7 +208,16 @@ const Settings = () => {
   };
 
   return (
-    <AppLayout isLoggedIn user={mockUserData}>
+    <AppLayout
+      isLoggedIn={!!user}
+      user={userProfile ? {
+        displayName: userProfile.displayName,
+        firstName: userProfile.firstName || '',
+        lastName: userProfile.lastName || '',
+        leetcodeAvatar: userProfile.leetcodeAvatar ?? null,
+        googleAvatar: userProfile.photoURL ?? null,
+      } : undefined}
+    >
       {/* Header */}
       <div className="max-w-2xl mx-auto px-4 py-4">
         <h1 className="text-xl font-bold">Settings</h1>

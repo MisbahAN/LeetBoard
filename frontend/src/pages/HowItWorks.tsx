@@ -177,7 +177,8 @@ const HowItWorks = () => {
         displayName: rawDisplayName || `${firstName} ${lastName}`.trim(),
         firstName,
         lastName,
-        avatarUrl: userProfile?.photoURL ?? user?.photoURL ?? null,
+        leetcodeAvatar: userProfile?.leetcodeAvatar ?? null,
+        googleAvatar: userProfile?.photoURL ?? user?.photoURL ?? null,
       }
     : undefined;
 
