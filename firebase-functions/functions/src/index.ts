@@ -1826,6 +1826,162 @@ export const updateProfileInfo = onCall<UpdateProfileInfoRequest>(
   }
 );
 
+/**
+ * Helper: Delete all Firestore documents for a user
+ * SECURITY: Only deletes documents that belong to the specified uid
+ */
+async function deleteUserFirestoreData(
+  uid: string,
+  leetcodeUsername?: string
+): Promise<void> {
+  const batches: FirebaseFirestore.WriteBatch[] = [];
+  let currentBatch = db.batch();
+  let operationCount = 0;
+
+  // Helper to manage batch operations (Firestore limit: 500 ops/batch)
+  const addToBatch = (operation: () => void) => {
+    if (operationCount >= 500) {
+      batches.push(currentBatch);
+      currentBatch = db.batch();
+      operationCount = 0;
+    }
+    operation();
+    operationCount++;
+  };
+
+  // 1. Delete main user document
+  addToBatch(() => currentBatch.delete(db.collection("users").doc(uid)));
+  logger.info("Queued deletion: users document", {uid});
+
+  // If user has linked LeetCode, delete LeetCode-related documents
+  if (leetcodeUsername) {
+    // 2. Delete leaderboard entry
+    addToBatch(() => currentBatch.delete(db.collection("leaderboards").doc(leetcodeUsername)));
+    logger.info("Queued deletion: leaderboard", {username: leetcodeUsername});
+
+    // 3. Delete user profile
+    addToBatch(() => currentBatch.delete(db.collection("userProfiles").doc(leetcodeUsername)));
+    logger.info("Queued deletion: userProfile", {username: leetcodeUsername});
+
+    // 4. Delete user badges
+    addToBatch(() => currentBatch.delete(db.collection("userBadges").doc(leetcodeUsername)));
+    logger.info("Queued deletion: userBadges", {username: leetcodeUsername});
+
+    // 5. Delete refresh metadata
+    addToBatch(() => currentBatch.delete(db.collection("refreshMeta").doc(leetcodeUsername)));
+    logger.info("Queued deletion: refreshMeta", {username: leetcodeUsername});
+
+    // 6. Delete all calendar documents (query by username)
+    const calendarDocs = await db
+      .collection("userCalendars")
+      .where("username", "==", leetcodeUsername)
+      .get();
+
+    calendarDocs.forEach((doc) => {
+      const data = doc.data();
+      // Double-check this document belongs to this user
+      if (data.uid === uid) {
+        addToBatch(() => currentBatch.delete(doc.ref));
+        logger.info("Queued deletion: userCalendar", {docId: doc.id});
+      }
+    });
+  }
+
+  // 7. Delete email verifications (query by uid)
+  const emailVerifications = await db
+    .collection("emailVerifications")
+    .where("uid", "==", uid)
+    .get();
+
+  emailVerifications.forEach((doc) => {
+    addToBatch(() => currentBatch.delete(doc.ref));
+    logger.info("Queued deletion: emailVerification", {docId: doc.id});
+  });
+
+  // 8. Delete LeetCode verifications (query by uid)
+  const leetcodeVerifications = await db
+    .collection("leetcodeVerifications")
+    .where("uid", "==", uid)
+    .get();
+
+  leetcodeVerifications.forEach((doc) => {
+    addToBatch(() => currentBatch.delete(doc.ref));
+    logger.info("Queued deletion: leetcodeVerification", {docId: doc.id});
+  });
+
+  // 9. Delete LeetCode verification attempts (query by uid)
+  const verificationAttempts = await db
+    .collection("leetcodeVerificationAttempts")
+    .where("uid", "==", uid)
+    .get();
+
+  verificationAttempts.forEach((doc) => {
+    addToBatch(() => currentBatch.delete(doc.ref));
+    logger.info("Queued deletion: verificationAttempt", {docId: doc.id});
+  });
+
+  // Add final batch if it has operations
+  if (operationCount > 0) {
+    batches.push(currentBatch);
+  }
+
+  // Commit all batches sequentially
+  for (let i = 0; i < batches.length; i++) {
+    await batches[i].commit();
+    logger.info(`Committed batch ${i + 1}/${batches.length}`, {uid});
+  }
+
+  logger.info("All Firestore data deleted", {uid, batchCount: batches.length});
+}
+
+/**
+ * Delete user account and all associated data
+ * SECURITY: Only deletes data belonging to the authenticated user
+ */
+export const deleteAccount = onCall(
+  {region: "us-central1", timeoutSeconds: 60},
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    logger.info("Starting account deletion", {uid: authUid});
+
+    // Step 1: Get user document to retrieve leetcodeUsername
+    const userDocRef = db.collection("users").doc(authUid);
+    const userSnap = await userDocRef.get();
+
+    if (!userSnap.exists) {
+      throw new HttpsError("not-found", "User profile not found.");
+    }
+
+    const userData = userSnap.data() as UsersDoc;
+    const leetcodeUsername = userData?.leetcodeUsername;
+
+    logger.info("User data retrieved", {uid: authUid, username: leetcodeUsername});
+
+    // Step 2: Delete all Firestore documents
+    await deleteUserFirestoreData(authUid, leetcodeUsername);
+
+    // Step 3: Delete Firebase Auth account
+    try {
+      await admin.auth().deleteUser(authUid);
+      logger.info("Firebase Auth user deleted", {uid: authUid});
+    } catch (error) {
+      logger.error("Failed to delete Firebase Auth user", {uid: authUid, error});
+      throw new HttpsError("internal", "Failed to delete authentication account.");
+    }
+
+    logger.info("Account deletion complete", {uid: authUid});
+
+    return {
+      success: true,
+      deletedAt: new Date().toISOString(),
+    };
+  }
+);
+
 export {rebuildLeaderboardCache} from "./leaderboard/rebuildLeaderboardCache";
 export {refreshLeaderboardData} from "./leaderboard/refreshLeaderboardData";
 export {onUserProfileUpdate} from "./leaderboard/onUserProfileUpdate";
