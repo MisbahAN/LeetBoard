@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import StepIndicator from "@/components/onboarding/StepIndicator";
 import VerifyEmailStep from "@/components/onboarding/VerifyEmailStep";
 import ProfileInfoStep from "@/components/onboarding/ProfileInfoStep";
@@ -9,8 +10,20 @@ export type OnboardingStep = 1 | 2 | 3;
 
 const Onboarding = () => {
   const navigate = useNavigate();
+  const { userProfile, loading } = useAuth();
   const [currentStep, setCurrentStep] = useState<OnboardingStep>(1);
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+
+  // Determine initial step based on user's progress
+  useEffect(() => {
+    if (loading || !userProfile) return;
+
+    // If email is verified, skip to step 2
+    if (userProfile.emailVerified) {
+      setCurrentStep(2);
+      setVerifiedEmail(userProfile.universityEmail || null);
+    }
+  }, [loading, userProfile]);
 
   const handleEmailVerified = (email: string) => {
     setVerifiedEmail(email);
