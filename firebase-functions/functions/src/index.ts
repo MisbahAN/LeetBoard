@@ -549,8 +549,18 @@ function computeSolvedCurrentMonth(
 function computeCurrentStreak(calendar: SubmissionCalendarMap): number {
   const activeDays = buildActiveDaySet(calendar);
   const todayDay = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+  const yesterdayDay = todayDay - 1;
+
+  // If no activity today or yesterday, streak is 0
+  if (!activeDays.has(todayDay) && !activeDays.has(yesterdayDay)) {
+    return 0;
+  }
+
+  // Start from today if active, otherwise from yesterday
+  const startDay = activeDays.has(todayDay) ? todayDay : yesterdayDay;
+
   let streak = 0;
-  for (let day = todayDay; activeDays.has(day); day -= 1) {
+  for (let day = startDay; activeDays.has(day); day -= 1) {
     streak += 1;
   }
   return streak;
