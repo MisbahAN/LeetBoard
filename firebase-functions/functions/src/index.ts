@@ -1224,9 +1224,8 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     );
     const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
 
-    const computedCurrentStreak = typeof calendar.streak === "number"
-      ? calendar.streak
-      : computeCurrentStreak(parsedCalendar);
+    // Always compute from calendar data - API's streak field returns longest streak, not current
+    const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
 
     // Compute longest streak across ALL years for all-time record (for leaderboard)
     const allTimeLongestStreak = await computeLongestStreakAllTime(
