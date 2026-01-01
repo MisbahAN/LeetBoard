@@ -127,6 +127,7 @@ const Dashboard = () => {
   const [calendarData, setCalendarData] = useState<UserCalendar | null>(null);
   const [badgesData, setBadgesData] = useState<UserBadge | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedHeatmapYear, setSelectedHeatmapYear] = useState<number>(new Date().getFullYear());
 
   const currentYear = new Date().getFullYear();
   const isVerified = userProfile?.leetcodeVerified || false;
@@ -204,6 +205,34 @@ const Dashboard = () => {
     } finally {
       setIsRefreshing(false);
     }
+  };
+
+  // Fetch calendar data for a specific year
+  const fetchCalendarForYear = async (year: number) => {
+    if (!userProfile) return;
+
+    try {
+      const getDashboard = httpsCallable(functions, "getDashboardData");
+      const result = await getDashboard({ year });
+      const data = result.data as {
+        profile: UserProfile | null;
+        calendar: UserCalendar | null;
+        badges: UserBadge | null;
+      };
+
+      // Only update calendar data, keep profile and badges unchanged
+      if (data.calendar) {
+        setCalendarData(data.calendar);
+      }
+    } catch (error) {
+      console.error("Error fetching calendar for year:", error);
+    }
+  };
+
+  // Handle year change from heatmap
+  const handleYearChange = async (year: number) => {
+    setSelectedHeatmapYear(year);
+    await fetchCalendarForYear(year);
   };
 
   // Generate display name and initials from user profile
@@ -384,6 +413,7 @@ const Dashboard = () => {
                 currentStreak: calendarData?.streak?.currentStreak || 0,
                 longestStreak: calendarData?.streak?.longestStreak || 0,
               }}
+              onYearChange={handleYearChange}
             />
           </div>
 
