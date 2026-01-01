@@ -128,6 +128,7 @@ const Dashboard = () => {
   const [badgesData, setBadgesData] = useState<UserBadge | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedHeatmapYear, setSelectedHeatmapYear] = useState<number>(new Date().getFullYear());
+  const [availableYears, setAvailableYears] = useState<number[]>([new Date().getFullYear()]);
 
   const currentYear = new Date().getFullYear();
   const isVerified = userProfile?.leetcodeVerified || false;
@@ -155,6 +156,25 @@ const Dashboard = () => {
         setProfileData(data.profile);
         setCalendarData(data.calendar);
         setBadgesData(data.badges);
+
+        // Extract available years from calendar data
+        if (data.calendar?.submissionCalendar) {
+          const years = new Set<number>();
+          Object.keys(data.calendar.submissionCalendar).forEach((key) => {
+            let date: Date;
+            if (/^\d{10}$/.test(key)) {
+              date = new Date(parseInt(key, 10) * 1000);
+            } else if (/^\d{13}$/.test(key)) {
+              date = new Date(parseInt(key, 10));
+            } else {
+              date = new Date(key);
+            }
+            if (!isNaN(date.getTime())) {
+              years.add(date.getFullYear());
+            }
+          });
+          setAvailableYears(Array.from(years).sort((a, b) => b - a));
+        }
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
       } finally {
@@ -220,7 +240,8 @@ const Dashboard = () => {
         badges: UserBadge | null;
       };
 
-      // Only update calendar data, keep profile and badges unchanged
+      // Only update calendar data for the selected year
+      // Profile, badges, and recent submissions always reflect current year
       if (data.calendar) {
         setCalendarData(data.calendar);
       }
@@ -409,6 +430,7 @@ const Dashboard = () => {
             <SubmissionHeatmap
               submissionCalendar={convertCalendarData(calendarData?.submissionCalendar)}
               year={currentYear}
+              availableYears={availableYears}
               streak={{
                 currentStreak: calendarData?.streak?.currentStreak || 0,
                 longestStreak: calendarData?.streak?.longestStreak || 0,
