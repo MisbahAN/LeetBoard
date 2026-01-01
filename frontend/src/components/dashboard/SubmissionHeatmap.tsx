@@ -291,7 +291,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
       </div>
 
       {/* Heatmap grid */}
-      <div className="overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-border/50 scrollbar-track-transparent hover:scrollbar-thumb-border/70">
+      <div className="overflow-x-auto md:overflow-x-visible pb-4 scrollbar-thin scrollbar-thumb-border/50 scrollbar-track-transparent hover:scrollbar-thumb-border/70">
         {/* Month labels */}
         <div className="flex mb-2">
           <div className="w-8 flex-shrink-0" /> {/* Spacer for day labels */}
