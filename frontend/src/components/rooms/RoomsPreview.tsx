@@ -1,7 +1,7 @@
 import { Crown, Lock, Users, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState, useRef } from "react";
 
-// Mock data for multiple rooms
+// Mock data for 3 rooms
 const mockRooms = [
   {
     id: 1,
@@ -39,50 +39,26 @@ const mockRooms = [
       { name: "Riley", solved: 54, streak: 16 },
     ],
   },
-  {
-    id: 4,
-    name: "Morning Hackers",
-    members: 6,
-    code: "LB-B4K9",
-    avatars: ["U", "V", "W", "X", "Y"],
-    leaderboard: [
-      { name: "Uma", solved: 41, streak: 9 },
-      { name: "Val", solved: 39, streak: 11 },
-      { name: "Wade", solved: 36, streak: 7 },
-    ],
-  },
-  {
-    id: 5,
-    name: "Weekend Warriors",
-    members: 10,
-    code: "LB-Z5P3",
-    avatars: ["C", "D", "E", "F", "G"],
-    leaderboard: [
-      { name: "Zara", solved: 55, streak: 20 },
-      { name: "Zion", solved: 51, streak: 17 },
-      { name: "Zeke", solved: 49, streak: 13 },
-    ],
-  },
 ];
 
 const RoomsPreview = () => {
-  const [startIndex, setStartIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Show 3 cards at a time
-  const visibleRooms = mockRooms.slice(startIndex, startIndex + 3);
-  const canGoBack = startIndex > 0;
-  const canGoForward = startIndex + 3 < mockRooms.length;
+  // Show 1 card at a time
+  const currentRoom = mockRooms[currentIndex];
+  const canGoBack = currentIndex > 0;
+  const canGoForward = currentIndex < mockRooms.length - 1;
 
   const handlePrevious = () => {
     if (canGoBack) {
-      setStartIndex(prev => prev - 1);
+      setCurrentIndex(prev => prev - 1);
     }
   };
 
   const handleNext = () => {
     if (canGoForward) {
-      setStartIndex(prev => prev + 1);
+      setCurrentIndex(prev => prev + 1);
     }
   };
 
@@ -105,116 +81,111 @@ const RoomsPreview = () => {
       </div>
 
       {/* Carousel Container */}
-      <div className="relative max-w-5xl mx-auto">
+      <div className="relative max-w-2xl mx-auto">
         {/* Navigation arrows */}
         {canGoBack && (
           <button
             onClick={handlePrevious}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-12 z-50 w-10 h-10 rounded-full bg-card/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-card transition-colors"
+            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-16 z-50 w-12 h-12 rounded-full bg-card/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-card transition-colors"
             aria-label="Previous room"
           >
-            <ChevronLeft className="w-5 h-5 text-foreground" />
+            <ChevronLeft className="w-6 h-6 text-foreground" />
           </button>
         )}
         {canGoForward && (
           <button
             onClick={handleNext}
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-12 z-50 w-10 h-10 rounded-full bg-card/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-card transition-colors"
+            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-16 z-50 w-12 h-12 rounded-full bg-card/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-card transition-colors"
             aria-label="Next room"
           >
-            <ChevronRight className="w-5 h-5 text-foreground" />
+            <ChevronRight className="w-6 h-6 text-foreground" />
           </button>
         )}
 
-        {/* Cards container - show exactly 3 */}
+        {/* Card container - show exactly 1 */}
         <div
           ref={containerRef}
-          className="grid grid-cols-3 gap-6 py-12 px-4"
+          className="py-12 px-4"
         >
-          {visibleRooms.map((room) => (
-            <div
-              key={room.id}
-              className="transition-all duration-300"
-            >
-              {/* Full detailed card for all 3 visible rooms */}
-              <div className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border/60 p-6 shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/20 transition-shadow">
-                {/* Header */}
-                <div className="flex items-center justify-between mb-5">
-                  <div className="flex items-center gap-3">
-                    <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center ring-1 ring-primary/20">
-                      <Users className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-base flex items-center gap-2">
-                        {room.name}
-                        <Crown className="w-4 h-4 text-primary" />
-                      </h3>
-                      <span className="text-xs text-muted-foreground">{room.members} members</span>
-                    </div>
+          <div className="transition-all duration-300">
+            {/* Full detailed card for current room */}
+            <div className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border/60 p-8 shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/20 transition-shadow">
+              {/* Header */}
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center ring-1 ring-primary/20">
+                    <Users className="w-6 h-6 text-primary" />
                   </div>
-                  <div className="flex items-center gap-1.5 px-3 py-1.5 bg-background/60 rounded-full text-xs text-muted-foreground border border-border/40">
-                    <Lock className="w-3 h-3" />
-                    {room.code}
+                  <div>
+                    <h3 className="font-semibold text-lg flex items-center gap-2">
+                      {currentRoom.name}
+                      <Crown className="w-5 h-5 text-primary" />
+                    </h3>
+                    <span className="text-sm text-muted-foreground">{currentRoom.members} members</span>
                   </div>
                 </div>
-
-                {/* Member avatars */}
-                <div className="flex items-center gap-2 mb-5">
-                  <div className="flex -space-x-2">
-                    {room.avatars.map((avatar, i) => (
-                      <div
-                        key={i}
-                        className="w-8 h-8 rounded-full bg-muted border-2 border-card flex items-center justify-center text-xs font-medium"
-                      >
-                        {avatar}
-                      </div>
-                    ))}
-                  </div>
-                  <span className="text-xs text-muted-foreground">+{room.members - 5} more</span>
+                <div className="flex items-center gap-2 px-4 py-2 bg-background/60 rounded-full text-sm text-muted-foreground border border-border/40">
+                  <Lock className="w-4 h-4" />
+                  {currentRoom.code}
                 </div>
+              </div>
 
-                {/* Leaderboard preview */}
-                <div className="bg-background/40 backdrop-blur-sm rounded-xl p-4 border border-border/30">
-                  <div className="text-xs font-medium text-muted-foreground mb-3 uppercase tracking-wide">
-                    Room leaderboard
-                  </div>
-                  <div className="space-y-2.5">
-                    {room.leaderboard.map((member, idx) => (
-                      <div key={member.name} className="flex items-center justify-between text-sm">
-                        <div className="flex items-center gap-3">
-                          <span className="text-muted-foreground w-4 font-medium">{idx + 1}</span>
-                          <span className="font-medium">{member.name}</span>
-                        </div>
-                        <div className="flex items-center gap-4 text-muted-foreground text-xs">
-                          <span className="font-medium">{member.solved} solved</span>
-                          <span className="text-primary font-semibold flex items-center gap-1">
-                            <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
-                              <path d="M12.5 2C12.5 2 6 8.5 6 13.5C6 17.09 8.91 20 12.5 20C16.09 20 19 17.09 19 13.5C19 8.5 12.5 2 12.5 2ZM12.5 18C10.01 18 8 15.99 8 13.5C8 10.91 10.5 7.43 12.5 4.85C14.5 7.43 17 10.91 17 13.5C17 15.99 14.99 18 12.5 18ZM11.5 14.5C11.5 14.5 9 11.5 9 9.5C9 7.84 10.34 6.5 12 6.5C12.83 6.5 13.5 7.17 13.5 8V14.5H11.5Z" />
-                            </svg>
-                            {member.streak}
-                          </span>
-                        </div>
+              {/* Member avatars */}
+              <div className="flex items-center gap-3 mb-6">
+                <div className="flex -space-x-2">
+                  {currentRoom.avatars.map((avatar, i) => (
+                    <div
+                      key={i}
+                      className="w-10 h-10 rounded-full bg-muted border-2 border-card flex items-center justify-center text-sm font-medium"
+                    >
+                      {avatar}
+                    </div>
+                  ))}
+                </div>
+                <span className="text-sm text-muted-foreground">+{currentRoom.members - 5} more</span>
+              </div>
+
+              {/* Leaderboard preview */}
+              <div className="bg-background/40 backdrop-blur-sm rounded-xl p-5 border border-border/30">
+                <div className="text-xs font-medium text-muted-foreground mb-4 uppercase tracking-wide">
+                  Room leaderboard
+                </div>
+                <div className="space-y-3">
+                  {currentRoom.leaderboard.map((member, idx) => (
+                    <div key={member.name} className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <span className="text-muted-foreground w-5 font-medium text-sm">{idx + 1}</span>
+                        <span className="font-medium">{member.name}</span>
                       </div>
-                    ))}
-                  </div>
+                      <div className="flex items-center gap-6 text-muted-foreground text-sm">
+                        <span className="font-medium">{member.solved} solved</span>
+                        <span className="text-primary font-semibold flex items-center gap-1.5">
+                          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12.5 2C12.5 2 6 8.5 6 13.5C6 17.09 8.91 20 12.5 20C16.09 20 19 17.09 19 13.5C19 8.5 12.5 2 12.5 2ZM12.5 18C10.01 18 8 15.99 8 13.5C8 10.91 10.5 7.43 12.5 4.85C14.5 7.43 17 10.91 17 13.5C17 15.99 14.99 18 12.5 18ZM11.5 14.5C11.5 14.5 9 11.5 9 9.5C9 7.84 10.34 6.5 12 6.5C12.83 6.5 13.5 7.17 13.5 8V14.5H11.5Z" />
+                          </svg>
+                          {member.streak}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>
-          ))}
+          </div>
         </div>
 
         {/* Dot indicators */}
-        <div className="flex items-center justify-center gap-2 mt-8">
-          {Array.from({ length: mockRooms.length - 2 }, (_, i) => (
+        <div className="flex items-center justify-center gap-2 mt-4">
+          {mockRooms.map((_, i) => (
             <button
               key={i}
-              onClick={() => setStartIndex(i)}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                i === startIndex
+              onClick={() => setCurrentIndex(i)}
+              className={`h-2 rounded-full transition-all duration-300 ${
+                i === currentIndex
                   ? "w-8 bg-primary"
-                  : "w-1.5 bg-muted-foreground/30 hover:bg-muted-foreground/50"
+                  : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/50"
               }`}
-              aria-label={`Go to page ${i + 1}`}
+              aria-label={`Go to room ${i + 1}`}
             />
           ))}
         </div>

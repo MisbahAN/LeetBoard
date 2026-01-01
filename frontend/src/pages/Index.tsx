@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import AppNavbar from "@/components/layout/AppNavbar";
 import HeroSection from "@/components/landing/HeroSection";
-import ProofStrip from "@/components/landing/ProofStrip";
 import UniversitiesSection from "@/components/landing/UniversitiesSection";
 import PublicLeaderboardSection from "@/components/landing/PublicLeaderboardSection";
 import PrivateRoomsSection from "@/components/landing/PrivateRoomsSection";
@@ -59,7 +58,6 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <AppNavbar isLoggedIn={!!user} />
       <HeroSection isLoggedIn={!!user} />
-      <ProofStrip />
       <UniversitiesSection />
       <FeaturesSection />
       <PublicLeaderboardSection />
