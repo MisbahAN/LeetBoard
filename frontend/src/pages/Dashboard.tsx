@@ -402,9 +402,9 @@ const Dashboard = () => {
                   {badgesData.badges.slice(0, 4).map((badge) => (
                     <div
                       key={badge.id}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-background-secondary"
+                      className="flex items-center gap-2 p-2 rounded-lg"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center overflow-hidden flex-shrink-0">
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
                         <img
                           src={badge.icon}
                           alt={badge.name}
