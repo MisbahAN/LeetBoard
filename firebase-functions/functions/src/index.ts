@@ -240,8 +240,12 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       solvedLast30,
       currentStreak: computedCurrentStreak,
       longestStreak,
+      university: userData.university ?? null,
+      degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
       program: userData.program ?? null,
+      publicProfile: userData.publicProfile ?? false,
+      leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
       lastUpdatedAt: now,
     };
 
@@ -1330,8 +1334,12 @@ async function syncUserProfile(
     solvedLast30,
     currentStreak: computedCurrentStreak,
     longestStreak,
+    university: userData.university ?? null,
+    degreeLevel: userData.degreeLevel ?? null,
     graduationYear: userData.graduationYear ?? null,
     program: userData.program ?? null,
+    publicProfile: userData.publicProfile ?? false,
+    leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
     lastUpdatedAt: now,
   };
 
