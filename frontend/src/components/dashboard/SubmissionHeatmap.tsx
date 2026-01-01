@@ -1,18 +1,27 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Flame, Trophy } from "lucide-react";
 
 /**
  * Props for the SubmissionHeatmap component
- * 
- * @param submissionCalendar - Record where keys are unix timestamps (in seconds) 
+ *
+ * @param submissionCalendar - Record where keys are unix timestamps (in seconds)
  *                              or date strings (YYYY-MM-DD), values are submission counts
  * @param year - The year to display
  * @param streak - Optional streak information to display alongside the heatmap
+ * @param availableYears - Optional array of years available for selection
+ * @param onYearChange - Optional callback when year is changed
  */
 interface SubmissionHeatmapProps {
   submissionCalendar?: Record<string, number>;
@@ -21,6 +30,8 @@ interface SubmissionHeatmapProps {
     currentStreak: number;
     longestStreak: number;
   };
+  availableYears?: number[];
+  onYearChange?: (year: number) => void;
 }
 
 interface DayCell {
@@ -88,7 +99,10 @@ const formatDateForTooltip = (date: Date): string => {
   });
 };
 
-const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatmapProps) => {
+const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, onYearChange }: SubmissionHeatmapProps) => {
+  // Local state for selected year
+  const [selectedYear, setSelectedYear] = useState(year);
+
   // Check if we have any data
   const hasData = submissionCalendar && Object.keys(submissionCalendar).length > 0;
 
@@ -97,6 +111,36 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
     if (!submissionCalendar) return {};
     return normalizeCalendar(submissionCalendar);
   }, [submissionCalendar]);
+
+  // Generate years to show from calendar data if not provided
+  const yearsToShow = useMemo(() => {
+    if (availableYears && availableYears.length > 0) {
+      return availableYears.sort((a, b) => b - a); // Sort descending (newest first)
+    }
+
+    // Extract years from calendar data
+    if (!hasData) return [year];
+
+    const years = new Set<number>();
+    Object.keys(normalizedCalendar).forEach((dateStr) => {
+      const yearNum = parseInt(dateStr.split("-")[0], 10);
+      if (!isNaN(yearNum)) {
+        years.add(yearNum);
+      }
+    });
+
+    return Array.from(years).sort((a, b) => b - a); // Sort descending
+  }, [availableYears, normalizedCalendar, hasData, year]);
+
+  // Handle year change
+  const handleYearChange = (newYear: string) => {
+    const yearNum = parseInt(newYear, 10);
+    setSelectedYear(yearNum);
+    onYearChange?.(yearNum);
+  };
+
+  // Use selectedYear for rendering
+  const displayYear = selectedYear;
 
   // Generate the grid for the specified year
   const { weeks, monthLabels, totalSubmissions } = useMemo(() => {
@@ -109,9 +153,9 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
     today.setHours(0, 0, 0, 0);
 
     // Start from January 1st of the year
-    const startDate = new Date(year, 0, 1);
+    const startDate = new Date(displayYear, 0, 1);
     // End at December 31st OR today, whichever is earlier
-    const endOfYear = new Date(year, 11, 31);
+    const endOfYear = new Date(displayYear, 11, 31);
     const endDate = endOfYear < today ? endOfYear : today;
 
     // Adjust start to the Sunday of that week
@@ -126,7 +170,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
     // Generate all weeks until we pass the end date
     while (currentDate <= endDate) {
       const dateStr = currentDate.toISOString().split("T")[0];
-      const isCurrentYear = currentDate.getFullYear() === year;
+      const isCurrentYear = currentDate.getFullYear() === displayYear;
       const isFutureDate = currentDate > today;
 
       // Zero out counts for future dates, mark as not current year
@@ -177,7 +221,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
     }
 
     return { weeks: result, monthLabels: labels, totalSubmissions: total };
-  }, [year, normalizedCalendar]);
+  }, [displayYear, normalizedCalendar]);
 
   // Empty state
   if (!hasData) {
@@ -201,25 +245,49 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
         <div className="flex items-center gap-4">
           <h3 className="text-sm text-muted-foreground">activity</h3>
           <span className="text-xs text-muted-foreground">
-            {totalSubmissions} submissions in {year}
+            {totalSubmissions} submissions in {displayYear}
           </span>
+          {/* Viewing label when not current year */}
+          {displayYear !== year && (
+            <span className="text-xs font-medium text-primary">
+              Viewing {displayYear}
+            </span>
+          )}
         </div>
-        
-        {/* Optional streak display */}
-        {streak && (
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5">
-              <Flame className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium">{streak.currentStreak}</span>
-              <span className="text-xs text-muted-foreground">day streak</span>
+
+        <div className="flex items-center gap-4">
+          {/* Optional streak display - only show for current year */}
+          {streak && displayYear === year && (
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <Flame className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium">{streak.currentStreak}</span>
+                <span className="text-xs text-muted-foreground">day streak</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Trophy className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm font-medium">{streak.longestStreak}</span>
+                <span className="text-xs text-muted-foreground">longest</span>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Trophy className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-medium">{streak.longestStreak}</span>
-              <span className="text-xs text-muted-foreground">longest</span>
-            </div>
-          </div>
-        )}
+          )}
+
+          {/* Year selector - only show if multiple years available */}
+          {yearsToShow.length > 1 && (
+            <Select value={displayYear.toString()} onValueChange={handleYearChange}>
+              <SelectTrigger className="w-[100px] h-8 text-xs">
+                <SelectValue placeholder={displayYear.toString()} />
+              </SelectTrigger>
+              <SelectContent>
+                {yearsToShow.map((yr) => (
+                  <SelectItem key={yr} value={yr.toString()}>
+                    {yr}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </div>
       </div>
 
       {/* Heatmap grid */}
