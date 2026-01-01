@@ -35,12 +35,13 @@ const Index = () => {
     }
   }, [location.state]);
 
-  useEffect(() => {
-    // Redirect authenticated users with complete onboarding to dashboard
-    if (!loading && user && userProfile?.onboardingComplete) {
-      navigate("/dashboard");
-    }
-  }, [loading, user, userProfile, navigate]);
+  // Removed auto-redirect to allow logged-in users to view landing page
+  // useEffect(() => {
+  //   // Redirect authenticated users with complete onboarding to dashboard
+  //   if (!loading && user && userProfile?.onboardingComplete) {
+  //     navigate("/dashboard");
+  //   }
+  // }, [loading, user, userProfile, navigate]);
 
   // Show loading state while checking auth
   if (loading) {
@@ -57,7 +58,7 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <AppNavbar isLoggedIn={!!user} />
-      <HeroSection />
+      <HeroSection isLoggedIn={!!user} />
       <ProofStrip />
       <UniversitiesSection />
       <FeaturesSection />
