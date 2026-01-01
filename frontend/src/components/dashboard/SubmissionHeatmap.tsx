@@ -103,66 +103,79 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
     const result: DayCell[][] = [];
     const labels: { month: string; weekIndex: number }[] = [];
     let total = 0;
-    
+
+    // Get today's date (normalized to midnight)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
     // Start from January 1st of the year
     const startDate = new Date(year, 0, 1);
-    // End at December 31st
-    const endDate = new Date(year, 11, 31);
-    
+    // End at December 31st OR today, whichever is earlier
+    const endOfYear = new Date(year, 11, 31);
+    const endDate = endOfYear < today ? endOfYear : today;
+
     // Adjust start to the Sunday of that week
     const startDayOfWeek = startDate.getDay();
     const adjustedStart = new Date(startDate);
     adjustedStart.setDate(adjustedStart.getDate() - startDayOfWeek);
-    
+
     let currentWeek: DayCell[] = [];
     const currentDate = new Date(adjustedStart);
     let lastMonth = -1;
-    
-    // Generate all weeks until we pass the end of the year
-    while (currentDate <= endDate || currentWeek.length > 0) {
+
+    // Generate all weeks until we pass the end date
+    while (currentDate <= endDate) {
       const dateStr = currentDate.toISOString().split("T")[0];
-      const count = normalizedCalendar[dateStr] || 0;
       const isCurrentYear = currentDate.getFullYear() === year;
-      
-      if (isCurrentYear) {
+      const isFutureDate = currentDate > today;
+
+      // Zero out counts for future dates, mark as not current year
+      const count = isFutureDate ? 0 : (normalizedCalendar[dateStr] || 0);
+      const shouldRender = isCurrentYear && !isFutureDate;
+
+      if (shouldRender) {
         total += count;
       }
-      
+
       // Track month changes for labels
-      if (isCurrentYear && currentDate.getMonth() !== lastMonth) {
+      if (shouldRender && currentDate.getMonth() !== lastMonth) {
         labels.push({
           month: MONTHS[currentDate.getMonth()],
           weekIndex: result.length,
         });
         lastMonth = currentDate.getMonth();
       }
-      
+
       currentWeek.push({
         date: new Date(currentDate),
         dateStr,
         count,
-        isCurrentYear,
+        isCurrentYear: shouldRender,
       });
-      
+
       // Complete week
       if (currentWeek.length === 7) {
         result.push(currentWeek);
         currentWeek = [];
       }
-      
+
       currentDate.setDate(currentDate.getDate() + 1);
-      
-      // Stop if we've gone past the year and completed the week
-      if (currentDate > endDate && currentWeek.length === 0) {
-        break;
-      }
     }
-    
-    // Push any remaining days
+
+    // Complete the last week with transparent cells if needed
     if (currentWeek.length > 0) {
+      while (currentWeek.length < 7) {
+        currentWeek.push({
+          date: new Date(currentDate),
+          dateStr: currentDate.toISOString().split("T")[0],
+          count: 0,
+          isCurrentYear: false, // Mark as transparent
+        });
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
       result.push(currentWeek);
     }
-    
+
     return { weeks: result, monthLabels: labels, totalSubmissions: total };
   }, [year, normalizedCalendar]);
 
