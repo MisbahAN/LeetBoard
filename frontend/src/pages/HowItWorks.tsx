@@ -137,7 +137,7 @@ const FLOW_SECTIONS: FlowSection[] = [
             className="flex items-center gap-3 p-3 rounded-xl border border-border/40 bg-card/30 hover:bg-card/50 hover:border-border/60 transition-all"
           >
             {/* Logo */}
-            <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 bg-white/5 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
               <img
                 src={university.logo}
                 alt=""
