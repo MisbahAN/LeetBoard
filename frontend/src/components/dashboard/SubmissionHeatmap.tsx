@@ -114,22 +114,25 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
 
   // Generate years to show from calendar data if not provided
   const yearsToShow = useMemo(() => {
+    const years = new Set<number>();
+
+    // Always include the current year
+    years.add(year);
+
     if (availableYears && availableYears.length > 0) {
-      return availableYears.sort((a, b) => b - a); // Sort descending (newest first)
+      // Add all available years from props
+      availableYears.forEach(y => years.add(y));
+    } else if (hasData) {
+      // Extract years from calendar data
+      Object.keys(normalizedCalendar).forEach((dateStr) => {
+        const yearNum = parseInt(dateStr.split("-")[0], 10);
+        if (!isNaN(yearNum)) {
+          years.add(yearNum);
+        }
+      });
     }
 
-    // Extract years from calendar data
-    if (!hasData) return [year];
-
-    const years = new Set<number>();
-    Object.keys(normalizedCalendar).forEach((dateStr) => {
-      const yearNum = parseInt(dateStr.split("-")[0], 10);
-      if (!isNaN(yearNum)) {
-        years.add(yearNum);
-      }
-    });
-
-    return Array.from(years).sort((a, b) => b - a); // Sort descending
+    return Array.from(years).sort((a, b) => b - a); // Sort descending (newest first)
   }, [availableYears, normalizedCalendar, hasData, year]);
 
   // Handle year change

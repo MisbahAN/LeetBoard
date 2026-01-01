@@ -56,7 +56,16 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppNavbar isLoggedIn={!!user} />
+      <AppNavbar
+        isLoggedIn={!!user}
+        user={userProfile ? {
+          displayName: userProfile.displayName,
+          firstName: userProfile.firstName || '',
+          lastName: userProfile.lastName || '',
+          leetcodeAvatar: userProfile.leetcodeAvatar ?? null,
+          googleAvatar: userProfile.photoURL ?? null
+        } : undefined}
+      />
       <HeroSection isLoggedIn={!!user} />
       <UniversitiesSection />
       <FeaturesSection />
