@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import AppLayout from "@/components/layout/AppLayout";
+import { SUPPORTED_UNIVERSITIES } from "@/config/universities";
 
 type SortOption = "currentStreak" | "totalSolved" | "solvedLast30" | "longestStreak";
 
@@ -42,11 +43,7 @@ const SORT_OPTIONS: { value: SortOption; label: string; shortLabel: string }[] =
 
 const UNIVERSITIES = [
   { value: "all", label: "All universities" },
-  { value: "University of Alberta", label: "University of Alberta" },
-  { value: "University of Calgary", label: "University of Calgary" },
-  { value: "University of Waterloo", label: "University of Waterloo" },
-  { value: "University of Toronto", label: "University of Toronto" },
-  { value: "University of British Columbia", label: "University of British Columbia" },
+  ...SUPPORTED_UNIVERSITIES.map(uni => ({ value: uni.name, label: uni.name })),
 ];
 
 const USERS_PER_PAGE = 50;
