@@ -54,6 +54,10 @@ interface UserBadge {
   lastSyncedAt?: FirestoreTimestamp;
 }
 
+interface LeaderboardData {
+  longestStreak: number;
+}
+
 const formatTimeAgo = (date: Date) => {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -92,10 +96,11 @@ const formatTimestamp = (timestamp: string | number) => {
   }
 
   const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
 
-  if (diffHours < 24) {
+  // Check if the submission is from today (same calendar day)
+  const isToday = now.toDateString() === date.toDateString();
+
+  if (isToday) {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
@@ -126,13 +131,45 @@ const Dashboard = () => {
   const [profileData, setProfileData] = useState<UserProfile | null>(null);
   const [calendarData, setCalendarData] = useState<UserCalendar | null>(null);
   const [badgesData, setBadgesData] = useState<UserBadge | null>(null);
+  const [leaderboardData, setLeaderboardData] = useState<LeaderboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedHeatmapYear, setSelectedHeatmapYear] = useState<number>(new Date().getFullYear());
   const [availableYears, setAvailableYears] = useState<number[]>([new Date().getFullYear()]);
+  const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null);
+  const [, setTick] = useState(0); // Force re-render for countdown
 
   const currentYear = new Date().getFullYear();
   const isVerified = userProfile?.leetcodeVerified || false;
   const leetcodeUsername = userProfile?.leetcodeUsername;
+
+  // Load cooldown from localStorage on mount and manage countdown timer
+  useEffect(() => {
+    const savedCooldown = localStorage.getItem('dashboardCooldown');
+    if (savedCooldown) {
+      const cooldownEnd = parseInt(savedCooldown);
+      if (Date.now() < cooldownEnd) {
+        setCooldownEndTime(cooldownEnd);
+      } else {
+        localStorage.removeItem('dashboardCooldown');
+      }
+    }
+
+    // Update countdown every second
+    const interval = setInterval(() => {
+      const savedCooldown = localStorage.getItem('dashboardCooldown');
+      if (savedCooldown) {
+        const cooldownEnd = parseInt(savedCooldown);
+        if (Date.now() >= cooldownEnd) {
+          setCooldownEndTime(null);
+          localStorage.removeItem('dashboardCooldown');
+        } else {
+          setTick(prev => prev + 1); // Force re-render to update countdown
+        }
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Fetch dashboard data via Cloud Function
   useEffect(() => {
@@ -151,14 +188,20 @@ const Dashboard = () => {
           profile: UserProfile | null;
           calendar: UserCalendar | null;
           badges: UserBadge | null;
+          leaderboard: LeaderboardData | null;
         };
 
         setProfileData(data.profile);
         setCalendarData(data.calendar);
         setBadgesData(data.badges);
+        setLeaderboardData(data.leaderboard);
 
         // Extract available years from calendar data
-        if (data.calendar?.submissionCalendar) {
+        // First try to use activeYears array if available
+        if (data.calendar?.activeYears && Array.isArray(data.calendar.activeYears)) {
+          setAvailableYears(data.calendar.activeYears.sort((a, b) => b - a));
+        } else if (data.calendar?.submissionCalendar) {
+          // Fallback: extract years from submission calendar
           const years = new Set<number>();
           Object.keys(data.calendar.submissionCalendar).forEach((key) => {
             let date: Date;
@@ -195,6 +238,11 @@ const Dashboard = () => {
       const ingestFunction = httpsCallable(functions, "ingestLeetCodeProfile");
       await ingestFunction({ username: leetcodeUsername, year: currentYear });
 
+      // Set 1-minute cooldown after successful ingest (this is what fetches fresh LeetCode data)
+      const cooldownEnd = Date.now() + 60000; // 60 seconds
+      setCooldownEndTime(cooldownEnd);
+      localStorage.setItem('dashboardCooldown', cooldownEnd.toString());
+
       // Re-fetch data after successful sync via Cloud Function
       const getDashboard = httpsCallable(functions, "getDashboardData");
       const result = await getDashboard({ year: currentYear });
@@ -202,11 +250,13 @@ const Dashboard = () => {
         profile: UserProfile | null;
         calendar: UserCalendar | null;
         badges: UserBadge | null;
+        leaderboard: LeaderboardData | null;
       };
 
       setProfileData(data.profile);
       setCalendarData(data.calendar);
       setBadgesData(data.badges);
+      setLeaderboardData(data.leaderboard);
     } catch (error: unknown) {
       console.error("Error refreshing data:", error);
 
@@ -339,17 +389,21 @@ const Dashboard = () => {
                 variant="ghost"
                 size="icon"
                 onClick={handleRefresh}
-                disabled={isRefreshing}
+                disabled={isRefreshing || (cooldownEndTime !== null && Date.now() < cooldownEndTime)}
               >
                 <RefreshCw
                   className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
               </Button>
-              {lastSyncedSeconds !== null && (
+              {cooldownEndTime && Date.now() < cooldownEndTime ? (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Refresh in {Math.ceil((cooldownEndTime - Date.now()) / 1000)}s
+                </p>
+              ) : lastSyncedSeconds !== null ? (
                 <p className="text-xs text-muted-foreground mt-1">
                   {formatTimeAgo(new Date(lastSyncedSeconds * 1000))}
                 </p>
-              )}
+              ) : null}
               {refreshError && (
                 <p className="text-xs text-destructive mt-1">{refreshError}</p>
               )}
@@ -433,7 +487,7 @@ const Dashboard = () => {
               availableYears={availableYears}
               streak={{
                 currentStreak: calendarData?.streak?.currentStreak || 0,
-                longestStreak: calendarData?.streak?.longestStreak || 0,
+                longestStreak: leaderboardData?.longestStreak || 0,
               }}
               onYearChange={handleYearChange}
             />
