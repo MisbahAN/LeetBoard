@@ -243,9 +243,11 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       ? (existingLeaderboardDoc.data()?.longestStreak as number) || 0
       : 0;
 
-    // Longest streak is never-decreasing: max of existing and current
-    const currentYearLongestStreak = computeLongestStreak(parsedCalendar);
-    const longestStreak = Math.max(existingLongestStreak, currentYearLongestStreak, computedCurrentStreak);
+    // Year-specific longest streak (for calendar document)
+    const yearLongestStreak = computeLongestStreak(parsedCalendar);
+
+    // All-time longest streak is never-decreasing: max of existing and current (for leaderboard)
+    const allTimeLongestStreak = Math.max(existingLongestStreak, yearLongestStreak, computedCurrentStreak);
 
     const leaderboardDoc = {
       uid: authUid,
@@ -255,7 +257,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
       currentStreak: computedCurrentStreak,
-      longestStreak,
+      longestStreak: allTimeLongestStreak,
       university: userData.university ?? null,
       degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
@@ -300,7 +302,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       activeYears: calendar.activeYears ?? [],
       streak: {
         currentStreak: computedCurrentStreak,
-        longestStreak: longestStreak,
+        longestStreak: yearLongestStreak,
       },
       totalActiveDays: calendar.totalActiveDays ?? 0,
       dccBadges: calendar.dccBadges ?? [],
@@ -1214,11 +1216,14 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
 
-    // Compute longest streak across ALL years for all-time record
-    const longestStreak = await computeLongestStreakAllTime(
+    // Compute longest streak across ALL years for all-time record (for leaderboard)
+    const allTimeLongestStreak = await computeLongestStreakAllTime(
       leetcodeUsername,
       calendar.activeYears ?? [currentYear]
     );
+
+    // Year-specific longest streak (for calendar document)
+    const yearLongestStreak = computeLongestStreak(parsedCalendar);
 
     // Build Firestore documents
     const syncedAt = new Date();
@@ -1231,7 +1236,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
       currentStreak: computedCurrentStreak,
-      longestStreak,
+      longestStreak: allTimeLongestStreak,
       university: userData.university ?? null,
       degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
@@ -1276,7 +1281,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       activeYears: calendar.activeYears ?? [],
       streak: {
         currentStreak: computedCurrentStreak,
-        longestStreak: longestStreak,
+        longestStreak: yearLongestStreak,
       },
       totalActiveDays: calendar.totalActiveDays ?? 0,
       dccBadges: calendar.dccBadges ?? [],
@@ -1441,9 +1446,11 @@ async function syncUserProfile(
     ? (existingLeaderboardDoc.data()?.longestStreak as number) || 0
     : 0;
 
-  // Longest streak is never-decreasing: max of existing and current
-  const currentYearLongestStreak = computeLongestStreak(parsedCalendar);
-  const longestStreak = Math.max(existingLongestStreak, currentYearLongestStreak, computedCurrentStreak);
+  // Year-specific longest streak (for calendar document)
+  const yearLongestStreak = computeLongestStreak(parsedCalendar);
+
+  // All-time longest streak is never-decreasing: max of existing and current (for leaderboard)
+  const allTimeLongestStreak = Math.max(existingLongestStreak, yearLongestStreak, computedCurrentStreak);
   const now = new Date();
 
   // Get user data for leaderboard fields
@@ -1459,7 +1466,7 @@ async function syncUserProfile(
     totalSolved: stats.totalSolved ?? 0,
     solvedLast30,
     currentStreak: computedCurrentStreak,
-    longestStreak,
+    longestStreak: allTimeLongestStreak,
     university: userData.university ?? null,
     degreeLevel: userData.degreeLevel ?? null,
     graduationYear: userData.graduationYear ?? null,
@@ -1504,7 +1511,7 @@ async function syncUserProfile(
     activeYears: calendar.activeYears ?? [],
     streak: {
       currentStreak: computedCurrentStreak,
-      longestStreak: longestStreak,
+      longestStreak: yearLongestStreak,
     },
     totalActiveDays: calendar.totalActiveDays ?? 0,
     dccBadges: calendar.dccBadges ?? [],
