@@ -4,6 +4,7 @@ import {onSchedule} from "firebase-functions/v2/scheduler";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import {getFirestore, FieldValue, Timestamp} from "firebase-admin/firestore";
+import {updateLeaderboardCacheForUser} from "./leaderboard/updateLeaderboardCache.js";
 
 setGlobalOptions({maxInstances: 10});
 
@@ -225,11 +226,28 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     ]);
 
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
+
+    // Process recent submissions to deduplicate and filter for accepted only
+    const processedSubmissions = getUniqueAcceptedSubmissions(
+      stats.recentSubmissions ?? []
+    );
+    const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
+
     const computedCurrentStreak = typeof calendar.streak === "number"
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
-    const longestStreak = computeLongestStreak(parsedCalendar);
+
+    // Get existing longest streak from leaderboards collection
+    const existingLeaderboardDoc = await db.collection("leaderboards").doc(linkedUsername).get();
+    const existingLongestStreak = existingLeaderboardDoc.exists
+      ? (existingLeaderboardDoc.data()?.longestStreak as number) || 0
+      : 0;
+
+    // Year-specific longest streak (for calendar document)
+    const yearLongestStreak = computeLongestStreak(parsedCalendar);
+
+    // All-time longest streak is never-decreasing: max of existing and current (for leaderboard)
+    const allTimeLongestStreak = Math.max(existingLongestStreak, yearLongestStreak, computedCurrentStreak);
 
     const leaderboardDoc = {
       uid: authUid,
@@ -239,9 +257,13 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
       currentStreak: computedCurrentStreak,
-      longestStreak,
+      longestStreak: allTimeLongestStreak,
+      university: userData.university ?? null,
+      degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
       program: userData.program ?? null,
+      publicProfile: userData.publicProfile ?? false,
+      leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
       lastUpdatedAt: now,
     };
 
@@ -268,7 +290,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       hardSolved: stats.hardSolved ?? 0,
       totalQuestions: stats.totalQuestions ?? 0,
       submissionStats: stats.totalSubmissions ?? [],
-      recentSubmissions: stats.recentSubmissions ?? [],
+      recentSubmissions: processedSubmissions,
       lastSyncedAt: now,
       source: "render",
     };
@@ -280,7 +302,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       activeYears: calendar.activeYears ?? [],
       streak: {
         currentStreak: computedCurrentStreak,
-        longestStreak: longestStreak,
+        longestStreak: yearLongestStreak,
       },
       totalActiveDays: calendar.totalActiveDays ?? 0,
       dccBadges: calendar.dccBadges ?? [],
@@ -327,6 +349,9 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       username: linkedUsername,
       year: targetYear,
     });
+
+    // Update leaderboard cache incrementally for instant visibility
+    await updateLeaderboardCacheForUser(linkedUsername, leaderboardDoc);
 
     return {
       username: linkedUsername,
@@ -450,32 +475,72 @@ function sanitizeCalendarMap(map: Record<string, unknown>): SubmissionCalendarMa
   return result;
 }
 
-function computeSolvedCurrentMonth(calendar: SubmissionCalendarMap): number {
+/**
+ * Filters submissions to only accepted ones and deduplicates by titleSlug.
+ * Keeps the most recent submission for each unique problem.
+ */
+function getUniqueAcceptedSubmissions(
+  submissions: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  // Filter for accepted submissions only
+  const accepted = submissions.filter(
+    (s) => s.statusDisplay === "Accepted"
+  );
+
+  // Deduplicate by titleSlug, keeping most recent
+  const seen = new Map<string, Record<string, unknown>>();
+  for (const sub of accepted) {
+    const slug = sub.titleSlug as string;
+    if (!slug) continue;
+
+    const existingSub = seen.get(slug);
+    const currentTimestamp = Number(sub.timestamp);
+    const existingTimestamp = existingSub ? Number(existingSub.timestamp) : 0;
+
+    if (!existingSub || currentTimestamp > existingTimestamp) {
+      seen.set(slug, sub);
+    }
+  }
+
+  // Return sorted by timestamp descending
+  return Array.from(seen.values()).sort(
+    (a, b) => Number(b.timestamp) - Number(a.timestamp)
+  );
+}
+
+/**
+ * Computes number of unique problems solved in current month from recentSubmissions.
+ * This replaces the old calendar-based approach which counted total submissions.
+ */
+function computeSolvedCurrentMonth(
+  recentSubmissions: Array<Record<string, unknown>>
+): number {
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth(); // 0-11
 
-  // Get start of current month (timestamp in seconds)
-  const monthStart = new Date(currentYear, currentMonth, 1);
-  const monthStartSeconds = Math.floor(monthStart.getTime() / 1000);
+  // Filter to accepted submissions in current month
+  const uniqueProblemsThisMonth = new Set<string>();
 
-  let total = 0;
-  for (const [timestamp, submissions] of Object.entries(calendar)) {
-    const ts = Number(timestamp);
-    if (!Number.isFinite(ts) || ts < monthStartSeconds) {
-      continue;
-    }
+  for (const sub of recentSubmissions) {
+    if (sub.statusDisplay !== "Accepted") continue;
 
-    // Check if timestamp is in current month
-    const tsDate = new Date(ts * 1000);
+    const timestamp = Number(sub.timestamp);
+    if (!Number.isFinite(timestamp)) continue;
+
+    const subDate = new Date(timestamp * 1000);
     if (
-      tsDate.getFullYear() === currentYear &&
-      tsDate.getMonth() === currentMonth
+      subDate.getFullYear() === currentYear &&
+      subDate.getMonth() === currentMonth
     ) {
-      total += submissions;
+      const slug = sub.titleSlug as string;
+      if (slug) {
+        uniqueProblemsThisMonth.add(slug);
+      }
     }
   }
-  return total;
+
+  return uniqueProblemsThisMonth.size;
 }
 
 function computeCurrentStreak(calendar: SubmissionCalendarMap): number {
@@ -504,6 +569,44 @@ function computeLongestStreak(calendar: SubmissionCalendarMap): number {
     longest = Math.max(longest, current);
   }
   return longest;
+}
+
+/**
+ * Computes longest streak across ALL years in activeYears array.
+ * Fetches calendar data for each year and finds the maximum streak.
+ * This ensures longest streak is an all-time record, not just current year.
+ */
+// @ts-ignore - Function will be used in next task
+async function computeLongestStreakAllTime(
+  username: string,
+  activeYears: number[]
+): Promise<number> {
+  if (!activeYears || activeYears.length === 0) {
+    return 0;
+  }
+
+  let maxStreak = 0;
+
+  // Fetch calendar for each active year
+  for (const year of activeYears) {
+    try {
+      const calendar = await fetchFromRender<RenderCalendarResponse>(
+        `${username}/calendar?year=${year}`
+      );
+
+      const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+      const yearStreak = computeLongestStreak(parsedCalendar);
+
+      if (yearStreak > maxStreak) {
+        maxStreak = yearStreak;
+      }
+    } catch (error) {
+      logger.warn(`Failed to fetch calendar for year ${year}`, { username, year, error });
+      // Continue with other years
+    }
+  }
+
+  return maxStreak;
 }
 
 function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
@@ -1102,11 +1205,25 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
 
     // Parse and compute calendar stats
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
+
+    // Process recent submissions to deduplicate and filter for accepted only
+    const processedSubmissions = getUniqueAcceptedSubmissions(
+      stats.recentSubmissions ?? []
+    );
+    const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
+
     const computedCurrentStreak = typeof calendar.streak === "number"
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
-    const longestStreak = computeLongestStreak(parsedCalendar);
+
+    // Compute longest streak across ALL years for all-time record (for leaderboard)
+    const allTimeLongestStreak = await computeLongestStreakAllTime(
+      leetcodeUsername,
+      calendar.activeYears ?? [currentYear]
+    );
+
+    // Year-specific longest streak (for calendar document)
+    const yearLongestStreak = computeLongestStreak(parsedCalendar);
 
     // Build Firestore documents
     const syncedAt = new Date();
@@ -1119,7 +1236,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
       currentStreak: computedCurrentStreak,
-      longestStreak,
+      longestStreak: allTimeLongestStreak,
       university: userData.university ?? null,
       degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
@@ -1152,7 +1269,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       hardSolved: stats.hardSolved ?? 0,
       totalQuestions: stats.totalQuestions ?? 0,
       submissionStats: stats.totalSubmissions ?? [],
-      recentSubmissions: stats.recentSubmissions ?? [],
+      recentSubmissions: processedSubmissions,
       lastSyncedAt: syncedAt,
       source: "render",
     };
@@ -1164,7 +1281,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       activeYears: calendar.activeYears ?? [],
       streak: {
         currentStreak: computedCurrentStreak,
-        longestStreak: longestStreak,
+        longestStreak: yearLongestStreak,
       },
       totalActiveDays: calendar.totalActiveDays ?? 0,
       dccBadges: calendar.dccBadges ?? [],
@@ -1194,6 +1311,67 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     );
     batch.set(db.collection("userBadges").doc(leetcodeUsername), badgesDoc);
 
+    // Import calendar documents for all other active years
+    const activeYears = calendar.activeYears ?? [];
+    const otherYears = activeYears.filter((year: number) => year !== currentYear);
+
+    if (otherYears.length > 0) {
+      logger.info("Importing calendars for previous years", {
+        uid: authUid,
+        username: leetcodeUsername,
+        otherYears,
+      });
+
+      // Fetch calendars for all other years in parallel
+      const otherYearCalendars = await Promise.all(
+        otherYears.map(async (year: number) => {
+          try {
+            const yearCalendar = await fetchFromRender<RenderCalendarResponse>(
+              `${leetcodeUsername}/calendar?year=${year}`
+            );
+            return {year, calendar: yearCalendar};
+          } catch (error) {
+            logger.warn("Failed to fetch calendar for previous year", {
+              username: leetcodeUsername,
+              year,
+              error,
+            });
+            return null;
+          }
+        })
+      );
+
+      // Create calendar documents for each successfully fetched year
+      for (const result of otherYearCalendars) {
+        if (!result) continue;
+
+        const {year, calendar: yearCalendar} = result;
+        const yearParsedCalendar = parseSubmissionCalendar(yearCalendar.submissionCalendar);
+        const yearSpecificStreak = computeLongestStreak(yearParsedCalendar);
+
+        // For previous years, current streak should be 0 since they're not the current year
+        const yearCalendarDoc = {
+          uid: authUid,
+          username: leetcodeUsername,
+          year: year,
+          activeYears: calendar.activeYears ?? [],
+          streak: {
+            currentStreak: 0, // Previous years don't have current streak
+            longestStreak: yearSpecificStreak,
+          },
+          totalActiveDays: yearCalendar.totalActiveDays ?? 0,
+          dccBadges: yearCalendar.dccBadges ?? [],
+          submissionCalendar: yearParsedCalendar,
+          lastSyncedAt: syncedAt,
+        };
+
+        batch.set(
+          db.collection("userCalendars").doc(`${leetcodeUsername}_${year}`),
+          yearCalendarDoc
+        );
+      }
+    }
+
     // Update users/{uid}: set leetcodeVerified to true and save avatar
     batch.update(userDocRef, {
       leetcodeVerified: true,
@@ -1217,6 +1395,9 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       username: leetcodeUsername,
       totalSolved: stats.totalSolved ?? 0,
     });
+
+    // Update leaderboard cache incrementally for instant visibility
+    await updateLeaderboardCacheForUser(leetcodeUsername, leaderboardDoc);
 
     return {
       verified: true,
@@ -1309,11 +1490,28 @@ async function syncUserProfile(
   ]);
 
   const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-  const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
+
+  // Process recent submissions to deduplicate and filter for accepted only
+  const processedSubmissions = getUniqueAcceptedSubmissions(
+    stats.recentSubmissions ?? []
+  );
+  const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
+
   const computedCurrentStreak = typeof calendar.streak === "number"
     ? calendar.streak
     : computeCurrentStreak(parsedCalendar);
-  const longestStreak = computeLongestStreak(parsedCalendar);
+
+  // Get existing longest streak from leaderboards collection
+  const existingLeaderboardDoc = await db.collection("leaderboards").doc(username).get();
+  const existingLongestStreak = existingLeaderboardDoc.exists
+    ? (existingLeaderboardDoc.data()?.longestStreak as number) || 0
+    : 0;
+
+  // Year-specific longest streak (for calendar document)
+  const yearLongestStreak = computeLongestStreak(parsedCalendar);
+
+  // All-time longest streak is never-decreasing: max of existing and current (for leaderboard)
+  const allTimeLongestStreak = Math.max(existingLongestStreak, yearLongestStreak, computedCurrentStreak);
   const now = new Date();
 
   // Get user data for leaderboard fields
@@ -1329,9 +1527,13 @@ async function syncUserProfile(
     totalSolved: stats.totalSolved ?? 0,
     solvedLast30,
     currentStreak: computedCurrentStreak,
-    longestStreak,
+    longestStreak: allTimeLongestStreak,
+    university: userData.university ?? null,
+    degreeLevel: userData.degreeLevel ?? null,
     graduationYear: userData.graduationYear ?? null,
     program: userData.program ?? null,
+    publicProfile: userData.publicProfile ?? false,
+    leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
     lastUpdatedAt: now,
   };
 
@@ -1358,7 +1560,7 @@ async function syncUserProfile(
     hardSolved: stats.hardSolved ?? 0,
     totalQuestions: stats.totalQuestions ?? 0,
     submissionStats: stats.totalSubmissions ?? [],
-    recentSubmissions: stats.recentSubmissions ?? [],
+    recentSubmissions: processedSubmissions,
     lastSyncedAt: now,
     source: "render",
   };
@@ -1370,7 +1572,7 @@ async function syncUserProfile(
     activeYears: calendar.activeYears ?? [],
     streak: {
       currentStreak: computedCurrentStreak,
-      longestStreak: longestStreak,
+      longestStreak: yearLongestStreak,
     },
     totalActiveDays: calendar.totalActiveDays ?? 0,
     dccBadges: calendar.dccBadges ?? [],

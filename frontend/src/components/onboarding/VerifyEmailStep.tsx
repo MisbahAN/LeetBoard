@@ -21,15 +21,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import { FirebaseError } from "firebase/app";
-
-const SUPPORTED_UNIVERSITIES = [
-  { domain: "ualberta.ca", name: "University of Alberta" },
-  { domain: "ucalgary.ca", name: "University of Calgary" },
-  { domain: "uwaterloo.ca", name: "University of Waterloo" },
-  { domain: "utoronto.ca", name: "University of Toronto" },
-  { domain: "ubc.ca", name: "University of British Columbia" },
-];
-const SUPPORTED_UNIVERSITY_DOMAINS = SUPPORTED_UNIVERSITIES.map((uni) => uni.domain);
+import { SUPPORTED_UNIVERSITIES, SUPPORTED_UNIVERSITY_DOMAINS } from "@/config/universities";
 
 type EmailState = "input" | "sending" | "waiting" | "verified";
 
