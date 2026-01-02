@@ -339,6 +339,9 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       year: targetYear,
     });
 
+    // Update leaderboard cache incrementally for instant visibility
+    await updateLeaderboardCacheForUser(linkedUsername, leaderboardDoc);
+
     return {
       username: linkedUsername,
       year: targetYear,
