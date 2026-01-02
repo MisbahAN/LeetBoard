@@ -231,10 +231,29 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
 
     // Process recent submissions to deduplicate and filter for accepted only
+    logger.info("DEBUG ingestLeetCode: About to process submissions", {
+      username: linkedUsername,
+      hasStats: !!stats,
+      hasRecentSubmissions: !!stats.recentSubmissions,
+      submissionsType: typeof stats.recentSubmissions,
+      submissionsCount: Array.isArray(stats.recentSubmissions) ? stats.recentSubmissions.length : 'not-array'
+    });
+
     const processedSubmissions = getUniqueAcceptedSubmissions(
       stats.recentSubmissions ?? []
     );
+
+    logger.info("DEBUG ingestLeetCode: Processed submissions", {
+      username: linkedUsername,
+      processedCount: processedSubmissions.length
+    });
+
     const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
+
+    logger.info("DEBUG ingestLeetCode: Computed solvedLast30", {
+      username: linkedUsername,
+      solvedLast30
+    });
 
     // Always compute from calendar data - API's streak field returns longest streak, not current
     const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
@@ -456,12 +475,26 @@ function parseSubmissionCalendar(
   if (typeof raw === "string") {
     try {
       const parsed = JSON.parse(raw) as SubmissionCalendarMap;
+      logger.info("DEBUG parseSubmissionCalendar: Parsed from string", {
+        sampleEntries: Object.entries(parsed).slice(0, 3).map(([ts, count]) => ({
+          timestamp: ts,
+          date: new Date(parseInt(ts) * 1000).toISOString(),
+          count
+        }))
+      });
       return sanitizeCalendarMap(parsed);
     } catch (error) {
       logger.warn("Unable to parse submission calendar string", {error});
       return {};
     }
   }
+  logger.info("DEBUG parseSubmissionCalendar: Using raw object", {
+    sampleEntries: Object.entries(raw).slice(0, 3).map(([ts, count]) => ({
+      timestamp: ts,
+      date: new Date(parseInt(ts) * 1000).toISOString(),
+      count
+    }))
+  });
   return sanitizeCalendarMap(raw);
 }
 
@@ -1664,16 +1697,18 @@ export const getDashboardData = onCall<{year?: number}>(
     const year = request.data?.year || new Date().getUTCFullYear();
 
     // Fetch all data in parallel
-    const [profileSnap, calendarSnap, badgesSnap] = await Promise.all([
+    const [profileSnap, calendarSnap, badgesSnap, leaderboardSnap] = await Promise.all([
       db.collection("userProfiles").doc(username).get(),
       db.collection("userCalendars").doc(`${username}_${year}`).get(),
       db.collection("userBadges").doc(username).get(),
+      db.collection("leaderboards").doc(username).get(),
     ]);
 
     return {
       profile: profileSnap.exists ? profileSnap.data() : null,
       calendar: calendarSnap.exists ? calendarSnap.data() : null,
       badges: badgesSnap.exists ? badgesSnap.data() : null,
+      leaderboard: leaderboardSnap.exists ? leaderboardSnap.data() : null,
     };
   }
 );
