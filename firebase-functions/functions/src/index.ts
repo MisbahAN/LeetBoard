@@ -1204,7 +1204,12 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     const computedCurrentStreak = typeof calendar.streak === "number"
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
-    const longestStreak = computeLongestStreak(parsedCalendar);
+
+    // Compute longest streak across ALL years for all-time record
+    const longestStreak = await computeLongestStreakAllTime(
+      leetcodeUsername,
+      calendar.activeYears ?? [currentYear]
+    );
 
     // Build Firestore documents
     const syncedAt = new Date();
