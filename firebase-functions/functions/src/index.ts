@@ -236,7 +236,16 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     const computedCurrentStreak = typeof calendar.streak === "number"
       ? calendar.streak
       : computeCurrentStreak(parsedCalendar);
-    const longestStreak = computeLongestStreak(parsedCalendar);
+
+    // Get existing longest streak from leaderboards collection
+    const existingLeaderboardDoc = await db.collection("leaderboards").doc(linkedUsername).get();
+    const existingLongestStreak = existingLeaderboardDoc.exists
+      ? (existingLeaderboardDoc.data()?.longestStreak as number) || 0
+      : 0;
+
+    // Longest streak is never-decreasing: max of existing and current
+    const currentYearLongestStreak = computeLongestStreak(parsedCalendar);
+    const longestStreak = Math.max(existingLongestStreak, currentYearLongestStreak, computedCurrentStreak);
 
     const leaderboardDoc = {
       uid: authUid,
