@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/layout/AppLayout";
-import { functions } from "@/lib/firebase";
+import { functions, auth } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
 import { useAuth } from "@/contexts/AuthContext";
 import { FirebaseError } from "firebase/app";
@@ -200,11 +200,30 @@ const Settings = () => {
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    
-    // In real implementation: delete user and redirect to landing
-    navigate("/");
+    try {
+      const deleteAccount = httpsCallable(functions, "deleteAccount");
+      await deleteAccount();
+
+      // Show success message
+      toast({
+        title: "Account deleted",
+        description: "Your account and all data have been permanently deleted.",
+      });
+
+      // Sign out and redirect to landing page
+      await auth.signOut();
+      navigate("/");
+    } catch (err: unknown) {
+      console.error("Error deleting account:", err);
+      const error = err instanceof FirebaseError ? err : undefined;
+
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to delete account. Please try again.",
+        variant: "destructive",
+      });
+      setIsDeleting(false);
+    }
   };
 
   return (
