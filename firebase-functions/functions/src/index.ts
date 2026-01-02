@@ -560,6 +560,44 @@ function computeLongestStreak(calendar: SubmissionCalendarMap): number {
   return longest;
 }
 
+/**
+ * Computes longest streak across ALL years in activeYears array.
+ * Fetches calendar data for each year and finds the maximum streak.
+ * This ensures longest streak is an all-time record, not just current year.
+ */
+// @ts-ignore - Function will be used in next task
+async function computeLongestStreakAllTime(
+  username: string,
+  activeYears: number[]
+): Promise<number> {
+  if (!activeYears || activeYears.length === 0) {
+    return 0;
+  }
+
+  let maxStreak = 0;
+
+  // Fetch calendar for each active year
+  for (const year of activeYears) {
+    try {
+      const calendar = await fetchFromRender<RenderCalendarResponse>(
+        `${username}/calendar?year=${year}`
+      );
+
+      const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+      const yearStreak = computeLongestStreak(parsedCalendar);
+
+      if (yearStreak > maxStreak) {
+        maxStreak = yearStreak;
+      }
+    } catch (error) {
+      logger.warn(`Failed to fetch calendar for year ${year}`, { username, year, error });
+      // Continue with other years
+    }
+  }
+
+  return maxStreak;
+}
+
 function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
   const days = new Set<number>();
   for (const [timestamp, submissions] of Object.entries(calendar)) {
