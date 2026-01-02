@@ -1311,6 +1311,67 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     );
     batch.set(db.collection("userBadges").doc(leetcodeUsername), badgesDoc);
 
+    // Import calendar documents for all other active years
+    const activeYears = calendar.activeYears ?? [];
+    const otherYears = activeYears.filter((year: number) => year !== currentYear);
+
+    if (otherYears.length > 0) {
+      logger.info("Importing calendars for previous years", {
+        uid: authUid,
+        username: leetcodeUsername,
+        otherYears,
+      });
+
+      // Fetch calendars for all other years in parallel
+      const otherYearCalendars = await Promise.all(
+        otherYears.map(async (year: number) => {
+          try {
+            const yearCalendar = await fetchFromRender<RenderCalendarResponse>(
+              `${leetcodeUsername}/calendar?year=${year}`
+            );
+            return {year, calendar: yearCalendar};
+          } catch (error) {
+            logger.warn("Failed to fetch calendar for previous year", {
+              username: leetcodeUsername,
+              year,
+              error,
+            });
+            return null;
+          }
+        })
+      );
+
+      // Create calendar documents for each successfully fetched year
+      for (const result of otherYearCalendars) {
+        if (!result) continue;
+
+        const {year, calendar: yearCalendar} = result;
+        const yearParsedCalendar = parseSubmissionCalendar(yearCalendar.submissionCalendar);
+        const yearSpecificStreak = computeLongestStreak(yearParsedCalendar);
+
+        // For previous years, current streak should be 0 since they're not the current year
+        const yearCalendarDoc = {
+          uid: authUid,
+          username: leetcodeUsername,
+          year: year,
+          activeYears: calendar.activeYears ?? [],
+          streak: {
+            currentStreak: 0, // Previous years don't have current streak
+            longestStreak: yearSpecificStreak,
+          },
+          totalActiveDays: yearCalendar.totalActiveDays ?? 0,
+          dccBadges: yearCalendar.dccBadges ?? [],
+          submissionCalendar: yearParsedCalendar,
+          lastSyncedAt: syncedAt,
+        };
+
+        batch.set(
+          db.collection("userCalendars").doc(`${leetcodeUsername}_${year}`),
+          yearCalendarDoc
+        );
+      }
+    }
+
     // Update users/{uid}: set leetcodeVerified to true and save avatar
     batch.update(userDocRef, {
       leetcodeVerified: true,
