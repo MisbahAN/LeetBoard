@@ -1,7 +1,11 @@
 import * as admin from "firebase-admin";
 import * as logger from "firebase-functions/logger";
+import {getFirestore} from "firebase-admin/firestore";
 
-const db = admin.firestore();
+// Lazy initialization - get db instance when needed
+function getDb() {
+  return getFirestore();
+}
 
 interface LeaderboardUser {
   rank: number;
@@ -41,6 +45,7 @@ export async function updateLeaderboardCacheForUser(
 ): Promise<void> {
   logger.info("Incrementally updating leaderboard cache for user", { username });
 
+  const db = getDb();
   const batch = db.batch();
 
   // Process all 8 cache documents (4 metrics × 2 visibility levels)
