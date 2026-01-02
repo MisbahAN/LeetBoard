@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import AppNavbar from "@/components/layout/AppNavbar";
 import HeroSection from "@/components/landing/HeroSection";
-import ProofStrip from "@/components/landing/ProofStrip";
 import UniversitiesSection from "@/components/landing/UniversitiesSection";
 import PublicLeaderboardSection from "@/components/landing/PublicLeaderboardSection";
 import PrivateRoomsSection from "@/components/landing/PrivateRoomsSection";
@@ -35,12 +34,13 @@ const Index = () => {
     }
   }, [location.state]);
 
-  useEffect(() => {
-    // Redirect authenticated users with complete onboarding to dashboard
-    if (!loading && user && userProfile?.onboardingComplete) {
-      navigate("/dashboard");
-    }
-  }, [loading, user, userProfile, navigate]);
+  // Removed auto-redirect to allow logged-in users to view landing page
+  // useEffect(() => {
+  //   // Redirect authenticated users with complete onboarding to dashboard
+  //   if (!loading && user && userProfile?.onboardingComplete) {
+  //     navigate("/dashboard");
+  //   }
+  // }, [loading, user, userProfile, navigate]);
 
   // Show loading state while checking auth
   if (loading) {
@@ -56,9 +56,17 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <AppNavbar isLoggedIn={!!user} />
-      <HeroSection />
-      <ProofStrip />
+      <AppNavbar
+        isLoggedIn={!!user}
+        user={userProfile ? {
+          displayName: userProfile.displayName,
+          firstName: userProfile.firstName || '',
+          lastName: userProfile.lastName || '',
+          leetcodeAvatar: userProfile.leetcodeAvatar ?? null,
+          googleAvatar: userProfile.photoURL ?? null
+        } : undefined}
+      />
+      <HeroSection isLoggedIn={!!user} />
       <UniversitiesSection />
       <FeaturesSection />
       <PublicLeaderboardSection />

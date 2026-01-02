@@ -127,6 +127,8 @@ const Dashboard = () => {
   const [calendarData, setCalendarData] = useState<UserCalendar | null>(null);
   const [badgesData, setBadgesData] = useState<UserBadge | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedHeatmapYear, setSelectedHeatmapYear] = useState<number>(new Date().getFullYear());
+  const [availableYears, setAvailableYears] = useState<number[]>([new Date().getFullYear()]);
 
   const currentYear = new Date().getFullYear();
   const isVerified = userProfile?.leetcodeVerified || false;
@@ -154,6 +156,25 @@ const Dashboard = () => {
         setProfileData(data.profile);
         setCalendarData(data.calendar);
         setBadgesData(data.badges);
+
+        // Extract available years from calendar data
+        if (data.calendar?.submissionCalendar) {
+          const years = new Set<number>();
+          Object.keys(data.calendar.submissionCalendar).forEach((key) => {
+            let date: Date;
+            if (/^\d{10}$/.test(key)) {
+              date = new Date(parseInt(key, 10) * 1000);
+            } else if (/^\d{13}$/.test(key)) {
+              date = new Date(parseInt(key, 10));
+            } else {
+              date = new Date(key);
+            }
+            if (!isNaN(date.getTime())) {
+              years.add(date.getFullYear());
+            }
+          });
+          setAvailableYears(Array.from(years).sort((a, b) => b - a));
+        }
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
       } finally {
@@ -204,6 +225,35 @@ const Dashboard = () => {
     } finally {
       setIsRefreshing(false);
     }
+  };
+
+  // Fetch calendar data for a specific year
+  const fetchCalendarForYear = async (year: number) => {
+    if (!userProfile) return;
+
+    try {
+      const getDashboard = httpsCallable(functions, "getDashboardData");
+      const result = await getDashboard({ year });
+      const data = result.data as {
+        profile: UserProfile | null;
+        calendar: UserCalendar | null;
+        badges: UserBadge | null;
+      };
+
+      // Only update calendar data for the selected year
+      // Profile, badges, and recent submissions always reflect current year
+      if (data.calendar) {
+        setCalendarData(data.calendar);
+      }
+    } catch (error) {
+      console.error("Error fetching calendar for year:", error);
+    }
+  };
+
+  // Handle year change from heatmap
+  const handleYearChange = async (year: number) => {
+    setSelectedHeatmapYear(year);
+    await fetchCalendarForYear(year);
   };
 
   // Generate display name and initials from user profile
@@ -352,9 +402,9 @@ const Dashboard = () => {
                   {badgesData.badges.slice(0, 4).map((badge) => (
                     <div
                       key={badge.id}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-background-secondary"
+                      className="flex items-center gap-2 p-2 rounded-lg"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center overflow-hidden flex-shrink-0">
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
                         <img
                           src={badge.icon}
                           alt={badge.name}
@@ -380,10 +430,12 @@ const Dashboard = () => {
             <SubmissionHeatmap
               submissionCalendar={convertCalendarData(calendarData?.submissionCalendar)}
               year={currentYear}
+              availableYears={availableYears}
               streak={{
                 currentStreak: calendarData?.streak?.currentStreak || 0,
                 longestStreak: calendarData?.streak?.longestStreak || 0,
               }}
+              onYearChange={handleYearChange}
             />
           </div>
 

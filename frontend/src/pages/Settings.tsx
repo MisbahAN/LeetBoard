@@ -353,7 +353,9 @@ const Settings = () => {
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
-                  {isPublic ? (
+                  {!userProfile?.leetcodeVerified ? (
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                  ) : isPublic ? (
                     <Globe className="w-4 h-4 text-primary" />
                   ) : (
                     <Lock className="w-4 h-4 text-muted-foreground" />
@@ -363,7 +365,11 @@ const Settings = () => {
                   </Label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {isPublic ? (
+                  {!userProfile?.leetcodeVerified ? (
+                    <>
+                      <span className="text-muted-foreground font-medium">Link your LeetCode account first</span>
+                    </>
+                  ) : isPublic ? (
                     <>
                       <span className="text-primary font-medium">Public:</span> Your profile appears on the public leaderboard
                     </>
@@ -378,7 +384,7 @@ const Settings = () => {
                 id="publicToggle"
                 checked={isPublic}
                 onCheckedChange={handleTogglePublic}
-                disabled={isTogglingPublic}
+                disabled={isTogglingPublic || !userProfile?.leetcodeVerified}
               />
             </div>
 
@@ -389,7 +395,9 @@ const Settings = () => {
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
-                  {leetcodeProfilePublic ? (
+                  {!userProfile?.leetcodeVerified ? (
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                  ) : leetcodeProfilePublic ? (
                     <Globe className="w-4 h-4 text-primary" />
                   ) : (
                     <Lock className="w-4 h-4 text-muted-foreground" />
@@ -399,7 +407,11 @@ const Settings = () => {
                   </Label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {leetcodeProfilePublic ? (
+                  {!userProfile?.leetcodeVerified ? (
+                    <>
+                      <span className="text-muted-foreground font-medium">Link your LeetCode account first</span>
+                    </>
+                  ) : leetcodeProfilePublic ? (
                     <>
                       <span className="text-primary font-medium">Public:</span> Your LeetCode profile is visible to others
                     </>
@@ -414,7 +426,7 @@ const Settings = () => {
                 id="leetcodePublicToggle"
                 checked={leetcodeProfilePublic}
                 onCheckedChange={handleToggleLeetcodePublic}
-                disabled={isTogglingLeetcodePublic}
+                disabled={isTogglingLeetcodePublic || !userProfile?.leetcodeVerified}
               />
             </div>
           </div>

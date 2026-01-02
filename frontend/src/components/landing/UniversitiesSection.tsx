@@ -1,27 +1,5 @@
 import "./UniversitiesSection.css";
-
-const universities = [
-  {
-    name: "University of Alberta",
-    logo: "/university-logos/ualberta.png",
-  },
-  {
-    name: "University of Calgary",
-    logo: "/university-logos/ucalgary.jpeg",
-  },
-  {
-    name: "University of Waterloo",
-    logo: "/university-logos/uwaterloo.webp",
-  },
-  {
-    name: "University of Toronto",
-    logo: "/university-logos/utoronto.png",
-  },
-  {
-    name: "University of British Columbia",
-    logo: "/university-logos/ubc.png",
-  },
-];
+import { SUPPORTED_UNIVERSITIES } from "@/config/universities";
 
 const UniversitiesSection = () => {
   return (
@@ -35,7 +13,7 @@ const UniversitiesSection = () => {
         </div>
 
         <div className="universities-grid">
-          {universities.map((uni) => (
+          {SUPPORTED_UNIVERSITIES.map((uni) => (
             <div key={uni.name} className="university-card">
               <div className="university-card-inner">
                 <div className="university-logo-container">

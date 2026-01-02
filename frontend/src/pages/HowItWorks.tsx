@@ -18,14 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
-
-const SUPPORTED_UNIVERSITIES = [
-  "University of Alberta",
-  "University of Calgary",
-  "University of Waterloo",
-  "University of Toronto",
-  "University of British Columbia",
-];
+import { SUPPORTED_UNIVERSITIES } from "@/config/universities";
 
 type DetailItem = {
   text: ReactNode;
@@ -137,17 +130,31 @@ const FLOW_SECTIONS: FlowSection[] = [
     title: "Supported universities",
     subtitle: "More schools are being added regularly",
     customContent: (
-      <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {SUPPORTED_UNIVERSITIES.map((university) => (
-          <li
-            key={university}
-            className="px-4 py-2.5 rounded-xl border border-border/50 text-sm text-foreground flex items-center gap-2 bg-background/40"
+          <div
+            key={university.name}
+            className="flex items-center gap-3 p-3 rounded-xl border border-border/40 bg-card/30 hover:bg-card/50 hover:border-border/60 transition-all"
           >
-            <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0" />
-            {university}
-          </li>
+            {/* Logo */}
+            <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
+              <img
+                src={university.logo}
+                alt=""
+                className="w-full h-full object-contain"
+                loading="lazy"
+              />
+            </div>
+
+            {/* Name */}
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground leading-tight">
+                {university.name}
+              </p>
+            </div>
+          </div>
         ))}
-      </ul>
+      </div>
     ),
   },
 ];

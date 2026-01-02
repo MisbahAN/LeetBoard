@@ -1,18 +1,27 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Flame, Trophy } from "lucide-react";
 
 /**
  * Props for the SubmissionHeatmap component
- * 
- * @param submissionCalendar - Record where keys are unix timestamps (in seconds) 
+ *
+ * @param submissionCalendar - Record where keys are unix timestamps (in seconds)
  *                              or date strings (YYYY-MM-DD), values are submission counts
  * @param year - The year to display
  * @param streak - Optional streak information to display alongside the heatmap
+ * @param availableYears - Optional array of years available for selection
+ * @param onYearChange - Optional callback when year is changed
  */
 interface SubmissionHeatmapProps {
   submissionCalendar?: Record<string, number>;
@@ -21,6 +30,8 @@ interface SubmissionHeatmapProps {
     currentStreak: number;
     longestStreak: number;
   };
+  availableYears?: number[];
+  onYearChange?: (year: number) => void;
 }
 
 interface DayCell {
@@ -88,7 +99,10 @@ const formatDateForTooltip = (date: Date): string => {
   });
 };
 
-const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatmapProps) => {
+const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, onYearChange }: SubmissionHeatmapProps) => {
+  // Local state for selected year
+  const [selectedYear, setSelectedYear] = useState(year);
+
   // Check if we have any data
   const hasData = submissionCalendar && Object.keys(submissionCalendar).length > 0;
 
@@ -98,36 +112,77 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
     return normalizeCalendar(submissionCalendar);
   }, [submissionCalendar]);
 
+  // Generate years to show from calendar data if not provided
+  const yearsToShow = useMemo(() => {
+    const years = new Set<number>();
+
+    // Always include the current year
+    years.add(year);
+
+    if (availableYears && availableYears.length > 0) {
+      // Add all available years from props
+      availableYears.forEach(y => years.add(y));
+    } else if (hasData) {
+      // Extract years from calendar data
+      Object.keys(normalizedCalendar).forEach((dateStr) => {
+        const yearNum = parseInt(dateStr.split("-")[0], 10);
+        if (!isNaN(yearNum)) {
+          years.add(yearNum);
+        }
+      });
+    }
+
+    return Array.from(years).sort((a, b) => b - a); // Sort descending (newest first)
+  }, [availableYears, normalizedCalendar, hasData, year]);
+
+  // Handle year change
+  const handleYearChange = (newYear: string) => {
+    const yearNum = parseInt(newYear, 10);
+    setSelectedYear(yearNum);
+    onYearChange?.(yearNum);
+  };
+
+  // Use selectedYear for rendering
+  const displayYear = selectedYear;
+
   // Generate the grid for the specified year
   const { weeks, monthLabels, totalSubmissions } = useMemo(() => {
     const result: DayCell[][] = [];
     const labels: { month: string; weekIndex: number }[] = [];
     let total = 0;
-    
+
+    // Get today's date (normalized to midnight)
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
     // Start from January 1st of the year
-    const startDate = new Date(year, 0, 1);
-    // End at December 31st
-    const endDate = new Date(year, 11, 31);
-    
+    const startDate = new Date(displayYear, 0, 1);
+    // Always show the full year (GitHub/LeetCode convention)
+    const endDate = new Date(displayYear, 11, 31);
+
     // Adjust start to the Sunday of that week
     const startDayOfWeek = startDate.getDay();
     const adjustedStart = new Date(startDate);
     adjustedStart.setDate(adjustedStart.getDate() - startDayOfWeek);
-    
+
     let currentWeek: DayCell[] = [];
     const currentDate = new Date(adjustedStart);
     let lastMonth = -1;
-    
-    // Generate all weeks until we pass the end of the year
-    while (currentDate <= endDate || currentWeek.length > 0) {
+
+    // Generate all weeks until we pass the end date
+    while (currentDate <= endDate) {
       const dateStr = currentDate.toISOString().split("T")[0];
-      const count = normalizedCalendar[dateStr] || 0;
-      const isCurrentYear = currentDate.getFullYear() === year;
-      
-      if (isCurrentYear) {
+      const isCurrentYear = currentDate.getFullYear() === displayYear;
+      const isFutureDate = currentDate > today;
+
+      // Get submission count (0 for future dates)
+      const count = isFutureDate ? 0 : (normalizedCalendar[dateStr] || 0);
+
+      // Add to total only if not future and is current year
+      if (isCurrentYear && !isFutureDate) {
         total += count;
       }
-      
+
       // Track month changes for labels
       if (isCurrentYear && currentDate.getMonth() !== lastMonth) {
         labels.push({
@@ -136,35 +191,39 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
         });
         lastMonth = currentDate.getMonth();
       }
-      
+
       currentWeek.push({
         date: new Date(currentDate),
         dateStr,
         count,
-        isCurrentYear,
+        isCurrentYear, // Render all days of the year, future days will show as muted
       });
-      
+
       // Complete week
       if (currentWeek.length === 7) {
         result.push(currentWeek);
         currentWeek = [];
       }
-      
+
       currentDate.setDate(currentDate.getDate() + 1);
-      
-      // Stop if we've gone past the year and completed the week
-      if (currentDate > endDate && currentWeek.length === 0) {
-        break;
-      }
     }
-    
-    // Push any remaining days
+
+    // Complete the last week with transparent cells if needed
     if (currentWeek.length > 0) {
+      while (currentWeek.length < 7) {
+        currentWeek.push({
+          date: new Date(currentDate),
+          dateStr: currentDate.toISOString().split("T")[0],
+          count: 0,
+          isCurrentYear: false, // Mark as transparent
+        });
+        currentDate.setDate(currentDate.getDate() + 1);
+      }
       result.push(currentWeek);
     }
-    
+
     return { weeks: result, monthLabels: labels, totalSubmissions: total };
-  }, [year, normalizedCalendar]);
+  }, [displayYear, normalizedCalendar]);
 
   // Empty state
   if (!hasData) {
@@ -188,29 +247,51 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
         <div className="flex items-center gap-4">
           <h3 className="text-sm text-muted-foreground">activity</h3>
           <span className="text-xs text-muted-foreground">
-            {totalSubmissions} submissions in {year}
+            {totalSubmissions} submissions in {displayYear}
           </span>
+          {/* Viewing label when not current year */}
+          {displayYear !== year && (
+            <span className="text-xs font-medium text-primary">
+              Viewing {displayYear}
+            </span>
+          )}
         </div>
-        
-        {/* Optional streak display */}
-        {streak && (
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-1.5">
-              <Flame className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium">{streak.currentStreak}</span>
-              <span className="text-xs text-muted-foreground">day streak</span>
+
+        <div className="flex items-center gap-4">
+          {/* Optional streak display - only show for current year */}
+          {streak && displayYear === year && (
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-1.5">
+                <Flame className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium">{streak.currentStreak}</span>
+                <span className="text-xs text-muted-foreground">day streak</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Trophy className="w-4 h-4 text-muted-foreground" />
+                <span className="text-sm font-medium">{streak.longestStreak}</span>
+                <span className="text-xs text-muted-foreground">longest</span>
+              </div>
             </div>
-            <div className="flex items-center gap-1.5">
-              <Trophy className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-medium">{streak.longestStreak}</span>
-              <span className="text-xs text-muted-foreground">longest</span>
-            </div>
-          </div>
-        )}
+          )}
+
+          {/* Year selector - always show (GitHub/LeetCode convention) */}
+          <Select value={displayYear.toString()} onValueChange={handleYearChange}>
+            <SelectTrigger className="w-[100px] h-8 text-xs">
+              <SelectValue placeholder={displayYear.toString()} />
+            </SelectTrigger>
+            <SelectContent>
+              {yearsToShow.map((yr) => (
+                <SelectItem key={yr} value={yr.toString()}>
+                  {yr}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Heatmap grid */}
-      <div className="overflow-x-auto pb-4 scrollbar-thin scrollbar-thumb-border/50 scrollbar-track-transparent hover:scrollbar-thumb-border/70">
+      <div className="overflow-x-auto md:overflow-x-visible pb-4 scrollbar-thin scrollbar-thumb-border/50 scrollbar-track-transparent hover:scrollbar-thumb-border/70">
         {/* Month labels */}
         <div className="flex mb-2">
           <div className="w-8 flex-shrink-0" /> {/* Spacer for day labels */}
@@ -243,31 +324,39 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak }: SubmissionHeatm
           <div className="flex gap-[3px]">
             {weeks.map((week, weekIndex) => (
               <div key={weekIndex} className="flex flex-col gap-[3px]">
-                {week.map((day) => (
-                  <Tooltip key={day.dateStr}>
-                    <TooltipTrigger asChild>
-                      <div
-                        className={`w-[12px] h-[12px] rounded-sm border border-border/30 transition-all
-                          ${day.isCurrentYear ? getIntensityClass(day.count) : "bg-transparent border-transparent"}
-                          ${day.isCurrentYear ? "cursor-pointer hover:border-foreground/40" : ""}
-                        `}
-                      />
-                    </TooltipTrigger>
-                    {day.isCurrentYear && (
-                      <TooltipContent
-                        side="top"
-                        className="bg-popover border-border px-3 py-2"
-                      >
-                        <p className="font-medium text-sm">
-                          {day.count} submission{day.count !== 1 ? "s" : ""}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {formatDateForTooltip(day.date)}
-                        </p>
-                      </TooltipContent>
-                    )}
-                  </Tooltip>
-                ))}
+                {week.map((day) => {
+                  const today = new Date();
+                  today.setHours(0, 0, 0, 0);
+                  const isFuture = day.date > today;
+
+                  return (
+                    <Tooltip key={day.dateStr}>
+                      <TooltipTrigger asChild>
+                        <div
+                          className={`w-[12px] h-[12px] rounded-sm border transition-all
+                            ${!day.isCurrentYear ? "bg-transparent border-transparent" :
+                              isFuture ? "bg-muted/30 border-border/20" :
+                              getIntensityClass(day.count) + " border-border/30"}
+                            ${day.isCurrentYear && !isFuture ? "cursor-pointer hover:border-foreground/40" : ""}
+                          `}
+                        />
+                      </TooltipTrigger>
+                      {day.isCurrentYear && (
+                        <TooltipContent
+                          side="top"
+                          className="bg-popover border-border px-3 py-2"
+                        >
+                          <p className="font-medium text-sm">
+                            {isFuture ? "No submissions yet" : `${day.count} submission${day.count !== 1 ? "s" : ""}`}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {formatDateForTooltip(day.date)}
+                          </p>
+                        </TooltipContent>
+                      )}
+                    </Tooltip>
+                  );
+                })}
               </div>
             ))}
           </div>
