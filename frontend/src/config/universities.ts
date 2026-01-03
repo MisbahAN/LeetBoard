@@ -47,7 +47,7 @@ export const SUPPORTED_UNIVERSITIES: University[] = [
   },
   {
     name: "University of Ottawa",
-    logo: "/university-logos/uottawa.png",
+    logo: "/university-logos/uottawa.svg",
     domain: "uottawa.ca",
   },
   {
@@ -62,12 +62,12 @@ export const SUPPORTED_UNIVERSITIES: University[] = [
   },
   {
     name: "McGill University",
-    logo: "/university-logos/mcgill.png",
+    logo: "/university-logos/mcgill.svg",
     domain: "mcgill.ca",
   },
   {
     name: "McMaster University",
-    logo: "/university-logos/mcmaster.png",
+    logo: "/university-logos/mcmaster.svg",
     domain: "mcmaster.ca",
   },
 ];
