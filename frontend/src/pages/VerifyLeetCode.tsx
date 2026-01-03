@@ -339,16 +339,6 @@ const VerifyLeetCode = () => {
             </Alert>
           )}
 
-          {/* Cancel Button */}
-          <div className="pt-4 border-t">
-            <Button
-              variant="ghost"
-              onClick={() => navigate("/dashboard")}
-              className="w-full"
-            >
-              Skip for Now
-            </Button>
-          </div>
         </CardContent>
       </Card>
     </div>
