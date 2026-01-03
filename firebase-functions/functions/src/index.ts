@@ -627,28 +627,22 @@ export async function computeLongestStreakAllTime(
     return 0;
   }
 
-  let maxStreak = 0;
-
-  // Fetch calendar for each active year
-  for (const year of activeYears) {
-    try {
-      const calendar = await fetchFromRender<RenderCalendarResponse>(
-        `${username}/calendar?year=${year}`
-      );
-
-      const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-      const yearStreak = computeLongestStreak(parsedCalendar);
-
-      if (yearStreak > maxStreak) {
-        maxStreak = yearStreak;
+  const yearStreaks = await Promise.all(
+    activeYears.map(async (year) => {
+      try {
+        const calendar = await fetchFromRender<RenderCalendarResponse>(
+          `${username}/calendar?year=${year}`
+        );
+        const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+        return computeLongestStreak(parsedCalendar);
+      } catch (error) {
+        logger.warn(`Failed to fetch calendar for year ${year}`, { username, year, error });
+        return 0;
       }
-    } catch (error) {
-      logger.warn(`Failed to fetch calendar for year ${year}`, { username, year, error });
-      // Continue with other years
-    }
-  }
+    })
+  );
 
-  return maxStreak;
+  return Math.max(...yearStreaks, 0);
 }
 
 function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
