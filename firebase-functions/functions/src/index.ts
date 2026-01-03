@@ -37,6 +37,12 @@ const SUPPORTED_UNIVERSITIES = [
   { domain: "yorku.ca", name: "York University" },
   { domain: "sfu.ca", name: "Simon Fraser University" },
   { domain: "uottawa.ca", name: "University of Ottawa" },
+  { domain: "ontariotechu.ca", name: "Ontario Tech University" },
+  { domain: "uoit.ca", name: "Ontario Tech University" }, // Legacy domain
+  { domain: "torontomu.ca", name: "Toronto Metropolitan University" },
+  { domain: "ryerson.ca", name: "Toronto Metropolitan University" }, // Legacy domain
+  { domain: "mcgill.ca", name: "McGill University" },
+  { domain: "mcmaster.ca", name: "McMaster University" },
 ];
 
 const SUPPORTED_DOMAINS = SUPPORTED_UNIVERSITIES.map((u) => u.domain);
