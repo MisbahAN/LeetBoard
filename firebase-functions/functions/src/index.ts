@@ -619,8 +619,7 @@ function computeLongestStreak(calendar: SubmissionCalendarMap): number {
  * Fetches calendar data for each year and finds the maximum streak.
  * This ensures longest streak is an all-time record, not just current year.
  */
-// @ts-ignore - Function will be used in next task
-async function computeLongestStreakAllTime(
+export async function computeLongestStreakAllTime(
   username: string,
   activeYears: number[]
 ): Promise<number> {
