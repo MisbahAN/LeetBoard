@@ -1420,6 +1420,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     batch.update(userDocRef, {
       leetcodeVerified: true,
       leetcodeAvatar: summary.avatar ?? null,
+      onboardingComplete: true,
       updatedAt: FieldValue.serverTimestamp(),
     });
 
