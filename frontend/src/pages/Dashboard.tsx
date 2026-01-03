@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { RefreshCw, ExternalLink, Flame, Trophy, Code2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import SubmissionHeatmap from "@/components/dashboard/SubmissionHeatmap";
@@ -7,7 +8,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { functions } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
 import { convertCalendarData } from "@/lib/calendarUtils";
-import { LockedOverlay } from "@/components/dashboard/LockedOverlay";
 
 // Types for Firestore data
 type FirestoreTimestamp =
@@ -54,6 +54,10 @@ interface UserBadge {
   lastSyncedAt?: FirestoreTimestamp;
 }
 
+interface LeaderboardData {
+  longestStreak: number;
+}
+
 const formatTimeAgo = (date: Date) => {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -92,10 +96,11 @@ const formatTimestamp = (timestamp: string | number) => {
   }
 
   const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
 
-  if (diffHours < 24) {
+  // Check if the submission is from today (same calendar day)
+  const isToday = now.toDateString() === date.toDateString();
+
+  if (isToday) {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   }
   return date.toLocaleDateString([], { month: "short", day: "numeric" });
@@ -120,17 +125,52 @@ const isFunctionsError = (
 };
 
 const Dashboard = () => {
+  const navigate = useNavigate();
   const { user, userProfile } = useAuth();
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [profileData, setProfileData] = useState<UserProfile | null>(null);
   const [calendarData, setCalendarData] = useState<UserCalendar | null>(null);
   const [badgesData, setBadgesData] = useState<UserBadge | null>(null);
+  const [leaderboardData, setLeaderboardData] = useState<LeaderboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selectedHeatmapYear, setSelectedHeatmapYear] = useState<number>(new Date().getFullYear());
+  const [availableYears, setAvailableYears] = useState<number[]>([new Date().getFullYear()]);
+  const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null);
+  const [, setTick] = useState(0); // Force re-render for countdown
 
   const currentYear = new Date().getFullYear();
   const isVerified = userProfile?.leetcodeVerified || false;
   const leetcodeUsername = userProfile?.leetcodeUsername;
+
+  // Load cooldown from localStorage on mount and manage countdown timer
+  useEffect(() => {
+    const savedCooldown = localStorage.getItem('dashboardCooldown');
+    if (savedCooldown) {
+      const cooldownEnd = parseInt(savedCooldown);
+      if (Date.now() < cooldownEnd) {
+        setCooldownEndTime(cooldownEnd);
+      } else {
+        localStorage.removeItem('dashboardCooldown');
+      }
+    }
+
+    // Update countdown every second
+    const interval = setInterval(() => {
+      const savedCooldown = localStorage.getItem('dashboardCooldown');
+      if (savedCooldown) {
+        const cooldownEnd = parseInt(savedCooldown);
+        if (Date.now() >= cooldownEnd) {
+          setCooldownEndTime(null);
+          localStorage.removeItem('dashboardCooldown');
+        } else {
+          setTick(prev => prev + 1); // Force re-render to update countdown
+        }
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, []);
 
   // Fetch dashboard data via Cloud Function
   useEffect(() => {
@@ -149,11 +189,36 @@ const Dashboard = () => {
           profile: UserProfile | null;
           calendar: UserCalendar | null;
           badges: UserBadge | null;
+          leaderboard: LeaderboardData | null;
         };
 
         setProfileData(data.profile);
         setCalendarData(data.calendar);
         setBadgesData(data.badges);
+        setLeaderboardData(data.leaderboard);
+
+        // Extract available years from calendar data
+        // First try to use activeYears array if available
+        if (data.calendar?.activeYears && Array.isArray(data.calendar.activeYears)) {
+          setAvailableYears(data.calendar.activeYears.sort((a, b) => b - a));
+        } else if (data.calendar?.submissionCalendar) {
+          // Fallback: extract years from submission calendar
+          const years = new Set<number>();
+          Object.keys(data.calendar.submissionCalendar).forEach((key) => {
+            let date: Date;
+            if (/^\d{10}$/.test(key)) {
+              date = new Date(parseInt(key, 10) * 1000);
+            } else if (/^\d{13}$/.test(key)) {
+              date = new Date(parseInt(key, 10));
+            } else {
+              date = new Date(key);
+            }
+            if (!isNaN(date.getTime())) {
+              years.add(date.getFullYear());
+            }
+          });
+          setAvailableYears(Array.from(years).sort((a, b) => b - a));
+        }
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
       } finally {
@@ -163,6 +228,13 @@ const Dashboard = () => {
 
     fetchDashboardData();
   }, [userProfile, currentYear]);
+
+  // Add redirect for unverified users (safety check for edge cases)
+  useEffect(() => {
+    if (!loading && userProfile && !userProfile.leetcodeVerified) {
+      navigate("/verify-leetcode", { replace: true });
+    }
+  }, [loading, userProfile, navigate]);
 
   const handleRefresh = async () => {
     if (!leetcodeUsername) return;
@@ -174,6 +246,11 @@ const Dashboard = () => {
       const ingestFunction = httpsCallable(functions, "ingestLeetCodeProfile");
       await ingestFunction({ username: leetcodeUsername, year: currentYear });
 
+      // Set 1-minute cooldown after successful ingest (this is what fetches fresh LeetCode data)
+      const cooldownEnd = Date.now() + 60000; // 60 seconds
+      setCooldownEndTime(cooldownEnd);
+      localStorage.setItem('dashboardCooldown', cooldownEnd.toString());
+
       // Re-fetch data after successful sync via Cloud Function
       const getDashboard = httpsCallable(functions, "getDashboardData");
       const result = await getDashboard({ year: currentYear });
@@ -181,11 +258,13 @@ const Dashboard = () => {
         profile: UserProfile | null;
         calendar: UserCalendar | null;
         badges: UserBadge | null;
+        leaderboard: LeaderboardData | null;
       };
 
       setProfileData(data.profile);
       setCalendarData(data.calendar);
       setBadgesData(data.badges);
+      setLeaderboardData(data.leaderboard);
     } catch (error: unknown) {
       console.error("Error refreshing data:", error);
 
@@ -204,6 +283,35 @@ const Dashboard = () => {
     } finally {
       setIsRefreshing(false);
     }
+  };
+
+  // Fetch calendar data for a specific year
+  const fetchCalendarForYear = async (year: number) => {
+    if (!userProfile) return;
+
+    try {
+      const getDashboard = httpsCallable(functions, "getDashboardData");
+      const result = await getDashboard({ year });
+      const data = result.data as {
+        profile: UserProfile | null;
+        calendar: UserCalendar | null;
+        badges: UserBadge | null;
+      };
+
+      // Only update calendar data for the selected year
+      // Profile, badges, and recent submissions always reflect current year
+      if (data.calendar) {
+        setCalendarData(data.calendar);
+      }
+    } catch (error) {
+      console.error("Error fetching calendar for year:", error);
+    }
+  };
+
+  // Handle year change from heatmap
+  const handleYearChange = async (year: number) => {
+    setSelectedHeatmapYear(year);
+    await fetchCalendarForYear(year);
   };
 
   // Generate display name and initials from user profile
@@ -289,17 +397,21 @@ const Dashboard = () => {
                 variant="ghost"
                 size="icon"
                 onClick={handleRefresh}
-                disabled={isRefreshing}
+                disabled={isRefreshing || (cooldownEndTime !== null && Date.now() < cooldownEndTime)}
               >
                 <RefreshCw
                   className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
               </Button>
-              {lastSyncedSeconds !== null && (
+              {cooldownEndTime && Date.now() < cooldownEndTime ? (
+                <p className="text-xs text-muted-foreground mt-1">
+                  Refresh in {Math.ceil((cooldownEndTime - Date.now()) / 1000)}s
+                </p>
+              ) : lastSyncedSeconds !== null ? (
                 <p className="text-xs text-muted-foreground mt-1">
                   {formatTimeAgo(new Date(lastSyncedSeconds * 1000))}
                 </p>
-              )}
+              ) : null}
               {refreshError && (
                 <p className="text-xs text-destructive mt-1">{refreshError}</p>
               )}
@@ -310,9 +422,7 @@ const Dashboard = () => {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6">
-        <div className="space-y-6 relative">
-          {/* Single Overlay - covers everything when not verified */}
-          {!isVerified && <LockedOverlay isVisible={true} rounded={false} />}
+        <div className="space-y-6">
 
           {/* Stats Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -352,9 +462,9 @@ const Dashboard = () => {
                   {badgesData.badges.slice(0, 4).map((badge) => (
                     <div
                       key={badge.id}
-                      className="flex items-center gap-2 p-2 rounded-lg bg-background-secondary"
+                      className="flex items-center gap-2 p-2 rounded-lg"
                     >
-                      <div className="w-8 h-8 rounded-lg bg-secondary flex items-center justify-center overflow-hidden flex-shrink-0">
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
                         <img
                           src={badge.icon}
                           alt={badge.name}
@@ -380,10 +490,12 @@ const Dashboard = () => {
             <SubmissionHeatmap
               submissionCalendar={convertCalendarData(calendarData?.submissionCalendar)}
               year={currentYear}
+              availableYears={availableYears}
               streak={{
                 currentStreak: calendarData?.streak?.currentStreak || 0,
-                longestStreak: calendarData?.streak?.longestStreak || 0,
+                longestStreak: leaderboardData?.longestStreak || 0,
               }}
+              onYearChange={handleYearChange}
             />
           </div>
 
