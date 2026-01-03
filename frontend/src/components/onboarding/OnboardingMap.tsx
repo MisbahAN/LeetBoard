@@ -65,7 +65,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
           />
 
           {/* Nodes Layer */}
-          <div className="absolute top-0 left-0 w-full flex items-start pt-12">
+          <div className="absolute top-0 left-0 w-full flex items-start pt-12 z-10">
             {[1, 2, 3].map((step) => (
               <div
                 key={step}
@@ -85,7 +85,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
           </div>
 
           {/* Content Layer (positioned at active node) */}
-          <div className="absolute top-48 left-0 w-full">
+          <div className="absolute top-48 left-0 w-full z-20">
             <div
               className="absolute"
               style={{
