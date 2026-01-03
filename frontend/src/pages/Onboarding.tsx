@@ -42,8 +42,8 @@ const Onboarding = () => {
     setIsAnimating(true);
     setCompletedSteps((prev) => new Set([...prev, 2]));
     setTimeout(() => {
+      setCurrentStep(3);
       setIsAnimating(false);
-      navigate("/verify-leetcode", { replace: true });
     }, 2200);
   };
 
@@ -82,6 +82,7 @@ const Onboarding = () => {
           {currentStep === 3 && (
             <LinkLeetCodeStep
               onComplete={handleLeetCodeComplete}
+              disabled={isAnimating}
             />
           )}
         </OnboardingMap>

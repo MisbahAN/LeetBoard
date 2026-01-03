@@ -17,26 +17,20 @@ const generateVerificationCode = () => {
 
 interface LinkLeetCodeStepProps {
   onComplete: () => void;
+  disabled?: boolean;
 }
 
-const LinkLeetCodeStep = ({ onComplete }: LinkLeetCodeStepProps) => {
+const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProps) => {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
 
   const isValid = username.trim().length >= 3;
 
   const handleContinue = () => {
-    if (!isValid) return;
-    
-    // Generate verification code and navigate to verification page
-    const code = generateVerificationCode();
-    navigate("/verify-leetcode", {
-      state: {
-        username: username.trim(),
-        code,
-        fromOnboarding: true,
-      },
-    });
+    if (!isValid || disabled) return;
+
+    // Complete onboarding and navigate to dashboard
+    onComplete();
   };
 
   return (
@@ -102,9 +96,9 @@ const LinkLeetCodeStep = ({ onComplete }: LinkLeetCodeStepProps) => {
           onClick={handleContinue}
           className="w-full"
           size="lg"
-          disabled={!isValid}
+          disabled={!isValid || disabled}
         >
-          Continue to verification
+          Complete Onboarding
         </Button>
       </div>
     </div>
