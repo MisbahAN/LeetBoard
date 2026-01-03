@@ -184,8 +184,8 @@ async function refreshUserData(user: User) {
     }
 
     // Prepare documents
-    // Priority for avatar: LeetCode avatar → Google photo → null
-    const avatar = profileData.avatar ?? userData?.photoURL ?? null;
+    // Priority for avatar: LeetCode avatar (current) → LeetCode avatar (cached) → Google photo → null
+    const avatar = profileData.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
 
     const leaderboardDoc = {
       uid,
@@ -316,8 +316,8 @@ async function rebuildCache(): Promise<void> {
       const userDoc = await db.collection("users").doc(data.uid).get();
       const userData = userDoc.data();
 
-      // Priority for avatar: LeetCode avatar → Google photo → null
-      const avatar = data.avatar ?? userData?.photoURL ?? null;
+      // Priority for avatar: LeetCode avatar (leaderboard) → LeetCode avatar (user) → Google photo → null
+      const avatar = data.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
 
       return {
         uid: data.uid, // Use uid from document data, not document ID

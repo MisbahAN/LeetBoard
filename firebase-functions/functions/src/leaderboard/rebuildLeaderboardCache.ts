@@ -30,8 +30,8 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
           const userDoc = await db.collection("users").doc(data.uid).get();
           const userData = userDoc.data();
 
-          // Priority for avatar: LeetCode avatar → Google photo → null
-          const avatar = data.avatar ?? userData?.photoURL ?? null;
+          // Priority for avatar: LeetCode avatar (leaderboard) → LeetCode avatar (user) → Google photo → null
+          const avatar = data.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
 
           return {
             uid: data.uid, // Use uid from document data, not document ID

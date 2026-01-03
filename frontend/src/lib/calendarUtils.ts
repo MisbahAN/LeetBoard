@@ -25,20 +25,14 @@ export function convertCalendarData(
     // Convert Unix timestamp (seconds) to milliseconds
     const date = new Date(timestampNum * 1000);
 
-    // Get each component separately for robustness
-    const year = date.toLocaleString('en-US', {
+    // Convert to Pacific Time using Intl.DateTimeFormat (en-CA gives YYYY-MM-DD format)
+    const formatter = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Los_Angeles',
-      year: 'numeric'
-    });
-    const month = date.toLocaleString('en-US', {
-      timeZone: 'America/Los_Angeles',
-      month: '2-digit'
-    });
-    const day = date.toLocaleString('en-US', {
-      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: '2-digit',
       day: '2-digit'
     });
-    const dateString = `${year}-${month}-${day}`;
+    const dateString = formatter.format(date);
 
     // Accumulate if same date appears multiple times
     converted[dateString] = (converted[dateString] || 0) + count;
