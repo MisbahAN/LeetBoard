@@ -29,9 +29,10 @@ const GRADUATION_YEARS = Array.from({ length: 8 }, (_, i) => currentYear + i);
 
 interface ProfileInfoStepProps {
   onComplete: () => void;
+  disabled?: boolean;
 }
 
-const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
+const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps) => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [degreeLevel, setDegreeLevel] = useState("");
@@ -185,7 +186,7 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
         onClick={handleSubmit}
         className="w-full"
         size="lg"
-        disabled={isSubmitting || !isValid}
+        disabled={isSubmitting || !isValid || disabled}
       >
         {isSubmitting ? (
           <>
