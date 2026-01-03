@@ -32,18 +32,17 @@ const MapNode = ({ step, isActive, isCompleted, label }: MapNodeProps) => {
             "bg-gradient-to-b from-[hsl(var(--card))] to-[hsl(var(--muted))]",
             "border-2 border-[hsl(var(--border))]",
           ],
-          // Completed state
+          // Completed state - filled with orange
           isCompleted && [
-            "bg-gradient-to-b from-[hsl(var(--primary)/0.9)] to-[hsl(var(--primary)/0.7)]",
+            "bg-[hsl(var(--primary))]",
             "border-2 border-[hsl(var(--primary))]",
-            "shadow-[0_6px_0_0_hsl(var(--primary)/0.3)]",
+            "shadow-[0_6px_0_0_hsl(var(--primary)/0.3),0_0_20px_hsl(var(--primary)/0.4)]",
           ],
-          // Active state with pulse
+          // Active state - constant glow (no pulsing)
           isActive && [
-            "bg-gradient-to-b from-[hsl(var(--primary))] to-[hsl(var(--primary)/0.8)]",
+            "bg-[hsl(var(--primary))]",
             "border-2 border-[hsl(var(--primary))]",
-            "shadow-[0_6px_0_0_hsl(var(--primary)/0.4)]",
-            "animate-pulse-glow",
+            "shadow-[0_6px_0_0_hsl(var(--primary)/0.4),0_0_24px_hsl(var(--primary)/0.5)]",
           ]
         )}
       >
