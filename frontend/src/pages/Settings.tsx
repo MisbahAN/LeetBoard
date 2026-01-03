@@ -79,7 +79,6 @@ const Settings = () => {
   const [isTogglingLeetcodePublic, setIsTogglingLeetcodePublic] = useState(false);
 
   // LeetCode state
-  const [isUnlinking, setIsUnlinking] = useState(false);
 
   // Delete account state
   const [isDeleting, setIsDeleting] = useState(false);
@@ -186,17 +185,6 @@ const Settings = () => {
     }
   };
 
-  const handleUnlinkLeetCode = async () => {
-    setIsUnlinking(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsUnlinking(false);
-
-    toast({
-      title: "LeetCode unlinked",
-      description: "Your dashboard stats are now hidden.",
-    });
-  };
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
@@ -476,35 +464,6 @@ const Settings = () => {
                   </a>
                 </div>
               </div>
-
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="outline" disabled={isUnlinking}>
-                    {isUnlinking ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Unlinking...
-                      </>
-                    ) : (
-                      "Unlink LeetCode"
-                    )}
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent className="bg-background-secondary border-border">
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Unlink LeetCode?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Unlinking hides your dashboard stats until you verify again.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleUnlinkLeetCode}>
-                      Unlink
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
             </div>
           ) : (
             <div className="space-y-4">

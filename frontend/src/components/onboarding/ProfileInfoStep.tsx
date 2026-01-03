@@ -39,8 +39,8 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
   const [graduationYear, setGraduationYear] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [publicProfile, setPublicProfile] = useState(false);
-  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(false);
+  const [publicProfile, setPublicProfile] = useState(true);
+  const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(true);
 
   const isValid =
     firstName.trim() &&

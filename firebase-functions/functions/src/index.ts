@@ -946,7 +946,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       degreeLevel,
       program: program.trim(),
       graduationYear,
-      onboardingComplete: true,
+      // onboardingComplete will be set when LeetCode verification completes
       updatedAt: FieldValue.serverTimestamp(),
     };
 
@@ -1420,13 +1420,8 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     batch.update(userDocRef, {
       leetcodeVerified: true,
       leetcodeAvatar: summary.avatar ?? null,
+      onboardingComplete: true,
       updatedAt: FieldValue.serverTimestamp(),
-    });
-
-    // Mark verification document as verified
-    batch.update(verificationDoc.ref, {
-      verified: true,
-      verifiedAt: FieldValue.serverTimestamp(),
     });
 
     // Delete the verification code document (cleanup)
