@@ -23,7 +23,7 @@ const MapNode = ({ step, isActive, isCompleted, label }: MapNodeProps) => {
       <button
         disabled
         className={cn(
-          "w-24 h-24 rounded-2xl flex items-center justify-center relative",
+          "w-20 h-20 sm:w-24 sm:h-24 rounded-2xl flex items-center justify-center relative",
           "transition-all duration-300",
           // 3D effect with shadows
           "shadow-[0_6px_0_0_rgba(0,0,0,0.3)]",

@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import MapNode from "./MapNode";
 import MapSVG from "./MapSVG";
 import { cn } from "@/lib/utils";
@@ -9,13 +9,36 @@ interface OnboardingMapProps {
   children: ReactNode; // Step content (form)
 }
 
-const NODE_SPACING = 600; // px between nodes
-const MAP_WIDTH = NODE_SPACING * 3; // Total map width
+// Responsive node spacing
+const NODE_SPACING_DESKTOP = 600;
+const NODE_SPACING_MOBILE = 400;
+const useNodeSpacing = () => {
+  const [spacing, setSpacing] = useState(
+    typeof window !== 'undefined' && window.innerWidth < 768
+      ? NODE_SPACING_MOBILE
+      : NODE_SPACING_DESKTOP
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      setSpacing(window.innerWidth < 768 ? NODE_SPACING_MOBILE : NODE_SPACING_DESKTOP);
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  return spacing;
+};
+
 const STEP_LABELS = ["Email", "Profile", "LeetCode"];
 
 const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapProps) => {
+  const nodeSpacing = useNodeSpacing();
+  const MAP_WIDTH = nodeSpacing * 3;
+
   // Calculate camera translation to center active node
-  const cameraOffset = -(currentStep - 1) * NODE_SPACING + (typeof window !== 'undefined' ? window.innerWidth : 1024) / 2 - NODE_SPACING / 2;
+  const cameraOffset = -(currentStep - 1) * nodeSpacing + (typeof window !== 'undefined' ? window.innerWidth : 1024) / 2 - nodeSpacing / 2;
 
   return (
     <div className="w-full h-full overflow-hidden relative">
@@ -38,7 +61,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
           <MapSVG
             completedSteps={completedSteps}
             containerWidth={MAP_WIDTH}
-            nodeSpacing={NODE_SPACING}
+            nodeSpacing={nodeSpacing}
           />
 
           {/* Nodes Layer */}
@@ -47,7 +70,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
               <div
                 key={step}
                 className="flex-shrink-0"
-                style={{ width: `${NODE_SPACING}px` }}
+                style={{ width: `${nodeSpacing}px` }}
               >
                 <div className="flex justify-center">
                   <MapNode
@@ -66,8 +89,8 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
             <div
               className="absolute"
               style={{
-                left: `${(currentStep - 1) * NODE_SPACING}px`,
-                width: `${NODE_SPACING}px`,
+                left: `${(currentStep - 1) * nodeSpacing}px`,
+                width: `${nodeSpacing}px`,
               }}
             >
               <div className="flex justify-center px-8">
