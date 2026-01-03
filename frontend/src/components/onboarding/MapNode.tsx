@@ -33,13 +33,19 @@ const MapNode = ({ step, isActive, isCompleted, label }: MapNodeProps) => {
             "border-2 border-[hsl(var(--border))]",
           ],
           // Completed state - filled with orange
-          isCompleted && [
+          isCompleted && !isActive && [
             "bg-[hsl(var(--primary))]",
             "border-2 border-[hsl(var(--primary))]",
             "shadow-[0_6px_0_0_hsl(var(--primary)/0.3),0_0_20px_hsl(var(--primary)/0.4)]",
           ],
-          // Active state - constant glow (no pulsing)
-          isActive && [
+          // Active state - outline glow only (not filled until completed)
+          isActive && !isCompleted && [
+            "bg-gradient-to-b from-[hsl(var(--card))] to-[hsl(var(--muted))]",
+            "border-2 border-[hsl(var(--primary))]",
+            "shadow-[0_6px_0_0_hsl(var(--primary)/0.4),0_0_24px_hsl(var(--primary)/0.5)]",
+          ],
+          // Active AND completed - filled with orange and strong glow
+          isActive && isCompleted && [
             "bg-[hsl(var(--primary))]",
             "border-2 border-[hsl(var(--primary))]",
             "shadow-[0_6px_0_0_hsl(var(--primary)/0.4),0_0_24px_hsl(var(--primary)/0.5)]",
@@ -49,7 +55,8 @@ const MapNode = ({ step, isActive, isCompleted, label }: MapNodeProps) => {
         <Icon
           className={cn(
             "w-10 h-10",
-            isActive || isCompleted ? "text-primary-foreground" : "text-muted-foreground"
+            // Only use white icon if the node is filled (completed)
+            isCompleted ? "text-primary-foreground" : "text-muted-foreground"
           )}
         />
       </button>
@@ -58,6 +65,7 @@ const MapNode = ({ step, isActive, isCompleted, label }: MapNodeProps) => {
       <span
         className={cn(
           "text-sm font-medium",
+          // Highlight label for active or completed steps
           isActive || isCompleted ? "text-foreground" : "text-muted-foreground"
         )}
       >
