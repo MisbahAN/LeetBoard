@@ -20,9 +20,10 @@ const Onboarding = () => {
   useEffect(() => {
     if (loading || !userProfile) return;
 
-    // If email is verified, skip to step 2
+    // If email is verified, skip to step 2 and mark step 1 as completed
     if (userProfile.emailVerified) {
       setCurrentStep(2);
+      setCompletedSteps(new Set([1])); // Mark Email step as completed
       setVerifiedEmail(userProfile.universityEmail || null);
     }
   }, [loading, userProfile]);
@@ -34,7 +35,7 @@ const Onboarding = () => {
     setTimeout(() => {
       setCurrentStep(2);
       setIsAnimating(false);
-    }, 1200); // 500ms line + 700ms camera
+    }, 1600); // 700ms line + 900ms camera
   };
 
   const handleProfileComplete = () => {
@@ -43,7 +44,7 @@ const Onboarding = () => {
     setTimeout(() => {
       setIsAnimating(false);
       navigate("/verify-leetcode", { replace: true });
-    }, 1200);
+    }, 1600);
   };
 
   const handleLeetCodeComplete = () => {
@@ -53,7 +54,7 @@ const Onboarding = () => {
       setIsAnimating(false);
       // In real implementation: mark onboarding complete in Firestore
       navigate("/dashboard", { replace: true });
-    }, 1200);
+    }, 1600);
   };
 
 

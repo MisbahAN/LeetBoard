@@ -18,7 +18,7 @@ const MapSVG = ({ completedSteps, containerWidth, nodeSpacing }: MapSVGProps) =>
       className="absolute top-12 left-0 pointer-events-none"
       width={containerWidth}
       height="96"
-      style={{ zIndex: 0 }}
+      style={{ zIndex: 5 }}
     >
       {/* Line 1: Email → Profile */}
       <g>
@@ -39,14 +39,17 @@ const MapSVG = ({ completedSteps, containerWidth, nodeSpacing }: MapSVGProps) =>
           x2={line1EndX}
           y2={y}
           stroke="hsl(var(--primary))"
-          strokeWidth="3"
+          strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={nodeSpacing}
           strokeDashoffset={completedSteps.has(1) ? 0 : nodeSpacing}
           className={cn(
-            "transition-all duration-500 ease-out",
-            completedSteps.has(1) && "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)]"
+            "transition-all duration-700 ease-out",
+            completedSteps.has(1) && "drop-shadow-[0_0_12px_hsl(var(--primary)/0.7)]"
           )}
+          style={{
+            filter: completedSteps.has(1) ? 'drop-shadow(0 0 8px hsl(var(--primary) / 0.6))' : 'none'
+          }}
         />
       </g>
 
@@ -69,14 +72,17 @@ const MapSVG = ({ completedSteps, containerWidth, nodeSpacing }: MapSVGProps) =>
           x2={line2EndX}
           y2={y}
           stroke="hsl(var(--primary))"
-          strokeWidth="3"
+          strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={nodeSpacing}
           strokeDashoffset={completedSteps.has(2) ? 0 : nodeSpacing}
           className={cn(
-            "transition-all duration-500 ease-out",
-            completedSteps.has(2) && "drop-shadow-[0_0_8px_hsl(var(--primary)/0.6)]"
+            "transition-all duration-700 ease-out",
+            completedSteps.has(2) && "drop-shadow-[0_0_12px_hsl(var(--primary)/0.7)]"
           )}
+          style={{
+            filter: completedSteps.has(2) ? 'drop-shadow(0 0 8px hsl(var(--primary) / 0.6))' : 'none'
+          }}
         />
       </g>
     </svg>

@@ -45,7 +45,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
       {/* Camera viewport */}
       <div
         className={cn(
-          "transition-transform duration-700 ease-in-out",
+          "transition-transform duration-[900ms] ease-in-out",
           "w-full h-full min-h-screen"
         )}
         style={{
@@ -85,7 +85,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
           </div>
 
           {/* Content Layer (positioned at active node) */}
-          <div className="absolute top-48 left-0 w-full z-20">
+          <div className="absolute top-48 left-0 w-full z-20" style={{ maxHeight: 'calc(100vh - 14rem)' }}>
             <div
               className="absolute"
               style={{
@@ -94,7 +94,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
               }}
             >
               <div className="flex justify-center px-8">
-                <div className="w-full max-w-md">
+                <div className="w-full max-w-md overflow-y-auto" style={{ maxHeight: 'calc(100vh - 16rem)' }}>
                   {children}
                 </div>
               </div>
