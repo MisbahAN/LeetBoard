@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import StepIndicator from "@/components/onboarding/StepIndicator";
+import OnboardingMap from "@/components/onboarding/OnboardingMap";
 import VerifyEmailStep from "@/components/onboarding/VerifyEmailStep";
 import ProfileInfoStep from "@/components/onboarding/ProfileInfoStep";
 import LinkLeetCodeStep from "@/components/onboarding/LinkLeetCodeStep";
@@ -13,6 +13,7 @@ const Onboarding = () => {
   const { userProfile, loading } = useAuth();
   const [currentStep, setCurrentStep] = useState<OnboardingStep>(1);
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
 
   // Determine initial step based on user's progress
   useEffect(() => {
@@ -27,37 +28,42 @@ const Onboarding = () => {
 
   const handleEmailVerified = (email: string) => {
     setVerifiedEmail(email);
-    setCurrentStep(2);
+    setCompletedSteps((prev) => new Set([...prev, 1]));
+    // Small delay to let animation complete before step change
+    setTimeout(() => setCurrentStep(2), 500);
   };
 
   const handleProfileComplete = () => {
-    navigate("/verify-leetcode", { replace: true });
+    setCompletedSteps((prev) => new Set([...prev, 2]));
+    setTimeout(() => {
+      navigate("/verify-leetcode", { replace: true });
+    }, 500);
   };
 
   const handleLeetCodeComplete = () => {
-    // In real implementation: mark onboarding complete in Firestore
-    navigate("/dashboard", { replace: true });
+    setCompletedSteps((prev) => new Set([...prev, 3]));
+    setTimeout(() => {
+      // In real implementation: mark onboarding complete in Firestore
+      navigate("/dashboard", { replace: true });
+    }, 500);
   };
 
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Header with progress */}
-      <header className="border-b border-border py-4 px-4">
-        <div className="max-w-md mx-auto">
-          <div className="flex items-center justify-between mb-4">
-            <span className="text-sm text-muted-foreground">LeetBoard</span>
-            <span className="text-sm text-muted-foreground">
-              Step {currentStep} of 3
-            </span>
-          </div>
-          <StepIndicator currentStep={currentStep} />
+      {/* Simplified header */}
+      <header className="border-b border-border py-4 px-4 z-10">
+        <div className="max-w-md mx-auto flex items-center justify-between">
+          <span className="text-sm text-muted-foreground">LeetBoard</span>
+          <span className="text-sm text-muted-foreground">
+            Step {currentStep} of 3
+          </span>
         </div>
       </header>
 
-      {/* Main content */}
-      <main className="flex-1 flex items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md">
+      {/* Map container */}
+      <main className="flex-1">
+        <OnboardingMap currentStep={currentStep} completedSteps={completedSteps}>
           {currentStep === 1 && (
             <VerifyEmailStep onVerified={handleEmailVerified} />
           )}
@@ -69,7 +75,7 @@ const Onboarding = () => {
               onComplete={handleLeetCodeComplete}
             />
           )}
-        </div>
+        </OnboardingMap>
       </main>
     </div>
   );
