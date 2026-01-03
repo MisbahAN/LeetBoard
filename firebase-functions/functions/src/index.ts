@@ -1424,12 +1424,6 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       updatedAt: FieldValue.serverTimestamp(),
     });
 
-    // Mark verification document as verified
-    batch.update(verificationDoc.ref, {
-      verified: true,
-      verifiedAt: FieldValue.serverTimestamp(),
-    });
-
     // Delete the verification code document (cleanup)
     batch.delete(verificationDoc.ref);
 
