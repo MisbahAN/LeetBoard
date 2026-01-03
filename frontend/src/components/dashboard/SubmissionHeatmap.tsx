@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Flame, Trophy } from "lucide-react";
+import { convertCalendarData } from "@/lib/calendarUtils";
 
 /**
  * Props for the SubmissionHeatmap component
@@ -45,37 +46,6 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /**
- * Normalize calendar keys to YYYY-MM-DD format
- * Handles both unix timestamps (seconds) and date strings
- */
-const normalizeCalendar = (calendar: Record<string, number>): Record<string, number> => {
-  const normalized: Record<string, number> = {};
-  
-  Object.entries(calendar).forEach(([key, value]) => {
-    let dateStr: string;
-    
-    // Check if key is a unix timestamp (all digits, reasonable length)
-    if (/^\d{10}$/.test(key)) {
-      // Unix timestamp in seconds
-      const date = new Date(parseInt(key, 10) * 1000);
-      dateStr = date.toISOString().split("T")[0];
-    } else if (/^\d{13}$/.test(key)) {
-      // Unix timestamp in milliseconds
-      const date = new Date(parseInt(key, 10));
-      dateStr = date.toISOString().split("T")[0];
-    } else {
-      // Assume it's already a date string
-      dateStr = key;
-    }
-    
-    // Accumulate if same date appears multiple times
-    normalized[dateStr] = (normalized[dateStr] || 0) + value;
-  });
-  
-  return normalized;
-};
-
-/**
  * Get color class based on submission count
  */
 const getIntensityClass = (count: number): string => {
@@ -87,18 +57,6 @@ const getIntensityClass = (count: number): string => {
   return "bg-easy";
 };
 
-/**
- * Format date for tooltip display
- */
-const formatDateForTooltip = (date: Date): string => {
-  return date.toLocaleDateString("en-US", {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-};
-
 const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, onYearChange }: SubmissionHeatmapProps) => {
   // Local state for selected year
   const [selectedYear, setSelectedYear] = useState(year);
@@ -106,10 +64,9 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
   // Check if we have any data
   const hasData = submissionCalendar && Object.keys(submissionCalendar).length > 0;
 
-  // Normalize the calendar data
+  // Convert the calendar data to Pacific Time
   const normalizedCalendar = useMemo(() => {
-    if (!submissionCalendar) return {};
-    return normalizeCalendar(submissionCalendar);
+    return convertCalendarData(submissionCalendar);
   }, [submissionCalendar]);
 
   // Generate years to show from calendar data if not provided

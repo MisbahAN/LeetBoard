@@ -16,20 +16,29 @@ export function convertCalendarData(
   const converted: Record<string, number> = {};
 
   for (const [timestamp, count] of Object.entries(firestoreCalendar)) {
-    // Convert Unix timestamp (seconds) to milliseconds
-    const date = new Date(parseInt(timestamp) * 1000);
+    // Validate timestamp
+    const timestampNum = parseInt(timestamp, 10);
+    if (isNaN(timestampNum) || timestampNum < 0) {
+      continue; // Skip invalid timestamps
+    }
 
-    // Convert to Pacific Time and extract date
-    const ptDateStr = date.toLocaleString('en-US', {
+    // Convert Unix timestamp (seconds) to milliseconds
+    const date = new Date(timestampNum * 1000);
+
+    // Get each component separately for robustness
+    const year = date.toLocaleString('en-US', {
       timeZone: 'America/Los_Angeles',
-      year: 'numeric',
-      month: '2-digit',
+      year: 'numeric'
+    });
+    const month = date.toLocaleString('en-US', {
+      timeZone: 'America/Los_Angeles',
+      month: '2-digit'
+    });
+    const day = date.toLocaleString('en-US', {
+      timeZone: 'America/Los_Angeles',
       day: '2-digit'
     });
-
-    // Parse MM/DD/YYYY to YYYY-MM-DD format
-    const [month, day, year] = ptDateStr.split(',')[0].split('/');
-    const dateString = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+    const dateString = `${year}-${month}-${day}`;
 
     // Accumulate if same date appears multiple times
     converted[dateString] = (converted[dateString] || 0) + count;
