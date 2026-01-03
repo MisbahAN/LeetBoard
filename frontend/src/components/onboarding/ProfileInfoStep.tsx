@@ -39,7 +39,6 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
   const [graduationYear, setGraduationYear] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [publicProfile, setPublicProfile] = useState(true);
   const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(true);
 
   const isValid =
@@ -66,7 +65,6 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
         degreeLevel,
         program,
         graduationYear: parseInt(graduationYear, 10),
-        publicProfile,
         leetcodeProfilePublic,
       });
 
@@ -170,8 +168,6 @@ const ProfileInfoStep = ({ onComplete }: ProfileInfoStepProps) => {
         </div>
 
         <VisibilitySettings
-          publicProfile={publicProfile}
-          onPublicProfileChange={setPublicProfile}
           leetcodeProfilePublic={leetcodeProfilePublic}
           onLeetcodeProfilePublicChange={setLeetcodeProfilePublic}
           disabled={isSubmitting}
