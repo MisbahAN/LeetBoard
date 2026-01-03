@@ -55,8 +55,12 @@ const MapNode = ({ step, isActive, isCompleted, label }: MapNodeProps) => {
         <Icon
           className={cn(
             "w-10 h-10",
-            // Only use white icon if the node is filled (completed)
-            isCompleted ? "text-primary-foreground" : "text-muted-foreground"
+            // White icon when completed (filled), orange when active, gray when inactive
+            isCompleted
+              ? "text-primary-foreground"
+              : isActive
+              ? "text-primary"
+              : "text-muted-foreground"
           )}
         />
       </button>
