@@ -126,9 +126,18 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
     const currentDate = new Date(adjustedStart);
     let lastMonth = -1;
 
+    // Pacific Time formatter for consistent date keys
+    const ptFormatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+
     // Generate all weeks until we pass the end date
     while (currentDate <= endDate) {
-      const dateStr = currentDate.toISOString().split("T")[0];
+      // Use Pacific Time for date string to match convertCalendarData
+      const dateStr = ptFormatter.format(currentDate);
       const isCurrentYear = currentDate.getFullYear() === displayYear;
       const isFutureDate = currentDate > today;
 
@@ -170,7 +179,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
       while (currentWeek.length < 7) {
         currentWeek.push({
           date: new Date(currentDate),
-          dateStr: currentDate.toISOString().split("T")[0],
+          dateStr: ptFormatter.format(currentDate),
           count: 0,
           isCurrentYear: false, // Mark as transparent
         });
