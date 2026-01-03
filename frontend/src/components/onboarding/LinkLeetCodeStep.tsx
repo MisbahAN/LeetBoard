@@ -17,10 +17,9 @@ const generateVerificationCode = () => {
 
 interface LinkLeetCodeStepProps {
   onComplete: () => void;
-  onSkip: () => void;
 }
 
-const LinkLeetCodeStep = ({ onComplete, onSkip }: LinkLeetCodeStepProps) => {
+const LinkLeetCodeStep = ({ onComplete }: LinkLeetCodeStepProps) => {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
 
@@ -43,7 +42,7 @@ const LinkLeetCodeStep = ({ onComplete, onSkip }: LinkLeetCodeStepProps) => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold mb-2">link LeetCode (optional)</h1>
+        <h1 className="text-2xl font-bold mb-2">link LeetCode</h1>
         <p className="text-muted-foreground">
           Linking LeetCode unlocks your dashboard stats, heatmap, and streaks.
         </p>
@@ -107,18 +106,7 @@ const LinkLeetCodeStep = ({ onComplete, onSkip }: LinkLeetCodeStepProps) => {
         >
           Continue to verification
         </Button>
-        <Button
-          variant="ghost"
-          onClick={onSkip}
-          className="w-full"
-        >
-          Skip for now
-        </Button>
       </div>
-
-      <p className="text-xs text-muted-foreground text-center">
-        You can link LeetCode later from your dashboard.
-      </p>
     </div>
   );
 };
