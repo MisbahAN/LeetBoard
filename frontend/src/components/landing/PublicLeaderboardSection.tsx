@@ -1,55 +1,97 @@
-import { ExternalLink, Flame, Trophy } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { ExternalLink, Flame, Trophy, TrendingUp, Award } from "lucide-react";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-// Placeholder data for UI skeleton
-const mockLeaderboard = [
-  {
-    rank: 1,
-    displayName: "Alex Chen",
-    avatar: null,
-    university: "University of Waterloo",
-    totalSolved: 847,
-    currentStreak: 142,
-    leetcodeUrl: "https://leetcode.com/",
-  },
-  {
-    rank: 2,
-    displayName: "Sarah Kim",
-    avatar: null,
-    university: "University of Toronto",
-    totalSolved: 723,
-    currentStreak: 98,
-    leetcodeUrl: "https://leetcode.com/",
-  },
-  {
-    rank: 3,
-    displayName: "Michael Zhang",
-    avatar: null,
-    university: "University of British Columbia",
-    totalSolved: 695,
-    currentStreak: 87,
-    leetcodeUrl: "https://leetcode.com/",
-  },
-  {
-    rank: 4,
-    displayName: "Emily Wang",
-    avatar: null,
-    university: "University of Alberta",
-    totalSolved: 612,
-    currentStreak: 65,
-    leetcodeUrl: "https://leetcode.com/",
-  },
-  {
-    rank: 5,
-    displayName: "David Liu",
-    avatar: null,
-    university: "University of Calgary",
-    totalSolved: 589,
-    currentStreak: 54,
-    leetcodeUrl: "https://leetcode.com/",
-  },
+type SortOption = "currentStreak" | "totalSolved" | "solvedLast30" | "longestStreak";
+
+interface LeaderboardUser {
+  rank: number;
+  uid: string;
+  displayName: string;
+  avatar: string | null;
+  university: string;
+  totalSolved: number;
+  solvedLast30: number;
+  currentStreak: number;
+  longestStreak: number;
+  leetcodeUsername: string | null;
+}
+
+const SORT_TABS = [
+  { value: "currentStreak" as SortOption, label: "Current Streak", icon: Flame },
+  { value: "totalSolved" as SortOption, label: "Total Solved", icon: Trophy },
+  { value: "solvedLast30" as SortOption, label: "This Month", icon: TrendingUp },
+  { value: "longestStreak" as SortOption, label: "Longest Streak", icon: Award },
 ];
 
 const PublicLeaderboardSection = () => {
+  const navigate = useNavigate();
+  const [sortBy, setSortBy] = useState<SortOption>("currentStreak");
+  const [leaderboardData, setLeaderboardData] = useState<LeaderboardUser[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchLeaderboard = async () => {
+      setLoading(true);
+      try {
+        const cacheDoc = await getDoc(
+          doc(db, "leaderboardCache", `public-${sortBy}`)
+        );
+
+        if (cacheDoc.exists()) {
+          const data = cacheDoc.data();
+          const users = data?.users || [];
+          // Limit to 10 users for preview
+          setLeaderboardData(users.slice(0, 10));
+        } else {
+          setLeaderboardData([]);
+        }
+      } catch (err) {
+        console.error("Error fetching leaderboard:", err);
+        setLeaderboardData([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchLeaderboard();
+  }, [sortBy]);
+
+  const getMetricValue = (user: LeaderboardUser) => {
+    switch (sortBy) {
+      case "currentStreak":
+        return user.currentStreak;
+      case "totalSolved":
+        return user.totalSolved;
+      case "solvedLast30":
+        return user.solvedLast30;
+      case "longestStreak":
+        return user.longestStreak;
+    }
+  };
+
+  const getMetricLabel = () => {
+    switch (sortBy) {
+      case "currentStreak":
+        return "Streak";
+      case "totalSolved":
+        return "Solved";
+      case "solvedLast30":
+        return "This Month";
+      case "longestStreak":
+        return "Longest";
+    }
+  };
+
+  const handleRowClick = (leetcodeUsername: string | null) => {
+    if (leetcodeUsername) {
+      window.open(`https://leetcode.com/${leetcodeUsername}`, "_blank");
+    }
+  };
+
   return (
     <section id="public-leaderboard" className="py-20 px-4 bg-background-secondary">
       <div className="max-w-4xl mx-auto">
@@ -58,71 +100,132 @@ const PublicLeaderboardSection = () => {
             public leaderboard
           </h2>
           <p className="text-muted-foreground">
-            Only students who enabled public visibility appear here.
+            Only students who enabled LeetCode visibility appear here.
           </p>
         </div>
-        
-        <div className="bg-card rounded-xl border border-border overflow-hidden">
-          {/* Header */}
-          <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground">
-            <div className="col-span-1">#</div>
-            <div className="col-span-4">User</div>
-            <div className="col-span-3 hidden md:block">University</div>
-            <div className="col-span-2 text-right">Solved</div>
-            <div className="col-span-2 text-right">Streak</div>
-          </div>
-          
-          {/* Rows */}
-          {mockLeaderboard.map((user) => (
-            <a
-              key={user.rank}
-              href={user.leetcodeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="grid grid-cols-12 gap-4 px-4 py-4 border-b border-border last:border-0 hover-card-effect group cursor-pointer"
-            >
-              <div className="col-span-1 flex items-center">
-                {user.rank <= 3 ? (
-                  <Trophy
-                    className={`w-5 h-5 ${
-                      user.rank === 1
-                        ? "text-primary"
-                        : user.rank === 2
-                        ? "text-muted-foreground"
-                        : "text-medium"
-                    }`}
-                  />
-                ) : (
-                  <span className="text-muted-foreground">{user.rank}</span>
-                )}
-              </div>
-              
-              <div className="col-span-4 flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-sm font-medium">
-                  {user.displayName[0]}
+
+        <Tabs value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)} className="w-full">
+          <TabsList className="grid w-full grid-cols-4 mb-6">
+            {SORT_TABS.map((tab) => {
+              const Icon = tab.icon;
+              return (
+                <TabsTrigger key={tab.value} value={tab.value} className="gap-2">
+                  <Icon className="w-4 h-4" />
+                  <span className="hidden sm:inline">{tab.label}</span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+
+          {SORT_TABS.map((tab) => (
+            <TabsContent key={tab.value} value={tab.value}>
+              <div className="bg-card rounded-xl border border-border overflow-hidden">
+                {/* Header */}
+                <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground">
+                  <div className="col-span-1">#</div>
+                  <div className="col-span-4">User</div>
+                  <div className="col-span-3 hidden md:block">University</div>
+                  <div className="col-span-4 md:col-span-2 text-right">{getMetricLabel()}</div>
                 </div>
-                <span className="font-medium truncate">{user.displayName}</span>
-                <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
+
+                {/* Loading state */}
+                {loading && (
+                  <div className="px-4 py-12 text-center text-muted-foreground">
+                    Loading leaderboard...
+                  </div>
+                )}
+
+                {/* Empty state */}
+                {!loading && leaderboardData.length === 0 && (
+                  <div className="px-4 py-12 text-center text-muted-foreground">
+                    No users found. Be the first!
+                  </div>
+                )}
+
+                {/* Rows */}
+                {!loading && leaderboardData.map((user) => {
+                  const isClickable = user.leetcodeUsername !== null;
+
+                  return (
+                    <div
+                      key={user.uid}
+                      onClick={() => handleRowClick(user.leetcodeUsername)}
+                      className={`grid grid-cols-12 gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors ${
+                        isClickable ? "cursor-pointer hover:bg-card-hover group" : ""
+                      }`}
+                    >
+                      {/* Rank */}
+                      <div className="col-span-1 flex items-center">
+                        {user.rank <= 3 ? (
+                          <Trophy
+                            className={`w-5 h-5 ${
+                              user.rank === 1
+                                ? "text-primary"
+                                : user.rank === 2
+                                ? "text-muted-foreground"
+                                : "text-medium"
+                            }`}
+                          />
+                        ) : (
+                          <span className="text-muted-foreground">{user.rank}</span>
+                        )}
+                      </div>
+
+                      {/* User */}
+                      <div className="col-span-4 flex items-center gap-3 min-w-0">
+                        {user.avatar ? (
+                          <img
+                            src={user.avatar}
+                            alt={user.displayName}
+                            className="w-8 h-8 rounded-full flex-shrink-0"
+                          />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-medium flex-shrink-0">
+                            {user.displayName[0] || "?"}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <p className={`font-medium truncate ${isClickable ? "group-hover:text-primary" : ""} transition-colors`}>
+                            {user.displayName}
+                          </p>
+                          {user.leetcodeUsername ? (
+                            <p className="text-xs text-muted-foreground truncate">
+                              @{user.leetcodeUsername}
+                            </p>
+                          ) : (
+                            <p className="text-xs text-muted-foreground truncate italic">
+                              Private profile
+                            </p>
+                          )}
+                        </div>
+                        {isClickable && (
+                          <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
+                        )}
+                      </div>
+
+                      {/* University */}
+                      <div className="col-span-3 hidden md:flex items-center text-sm text-muted-foreground truncate">
+                        {user.university}
+                      </div>
+
+                      {/* Metric */}
+                      <div className={`col-span-4 md:col-span-2 flex items-center justify-end font-medium ${
+                        sortBy === "currentStreak" || sortBy === "longestStreak" ? "text-primary" : ""
+                      }`}>
+                        {sortBy === "currentStreak" && <Flame className="w-4 h-4 mr-1" />}
+                        {sortBy === "longestStreak" && <Award className="w-4 h-4 mr-1" />}
+                        {getMetricValue(user)}
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-              
-              <div className="col-span-3 hidden md:flex items-center text-sm text-muted-foreground truncate">
-                {user.university}
-              </div>
-              
-              <div className="col-span-2 flex items-center justify-end font-medium">
-                {user.totalSolved}
-              </div>
-              
-              <div className="col-span-2 flex items-center justify-end gap-1.5 text-primary">
-                <Flame className="w-4 h-4" />
-                <span className="font-medium">{user.currentStreak}</span>
-              </div>
-            </a>
+            </TabsContent>
           ))}
-        </div>
-        
+        </Tabs>
+
         <p className="text-muted-foreground text-sm text-center mt-6">
-          Sign in to see the full leaderboard and filters.
+          Sign in to view the full leaderboard with filters by university, program, and more.
         </p>
       </div>
     </section>
