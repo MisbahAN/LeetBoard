@@ -70,9 +70,7 @@ const Settings = () => {
   const [graduationYear, setGraduationYear] = useState(userProfile?.graduationYear?.toString() || mockUserData.graduationYear);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-  // Public profile toggle - use real data from Firestore
-  const [isPublic, setIsPublic] = useState(userProfile?.publicProfile ?? false);
-  const [isTogglingPublic, setIsTogglingPublic] = useState(false);
+  // LeetCode visibility toggle - use real data from Firestore
   const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(
     userProfile?.leetcodeProfilePublic ?? false
   );
@@ -91,7 +89,6 @@ const Settings = () => {
       setDegreeLevel(userProfile.degreeLevel || mockUserData.degreeLevel);
       setProgram(userProfile.program || mockUserData.program);
       setGraduationYear(userProfile.graduationYear?.toString() || mockUserData.graduationYear);
-      setIsPublic(userProfile.publicProfile ?? false);
       setLeetcodeProfilePublic(userProfile.leetcodeProfilePublic ?? false);
     }
   }, [userProfile]);
@@ -132,31 +129,6 @@ const Settings = () => {
       });
     } finally {
       setIsSavingProfile(false);
-    }
-  };
-
-  const handleTogglePublic = async (checked: boolean) => {
-    setIsTogglingPublic(true);
-    try {
-      const updateSettings = httpsCallable(functions, "updateUserSettings");
-      await updateSettings({ publicProfile: checked });
-      setIsPublic(checked);
-
-      toast({
-        title: checked ? "Profile is now public" : "Profile is now private",
-        description: checked
-          ? "You will appear on the public leaderboard."
-          : "You will not appear on the public leaderboard.",
-      });
-    } catch (error) {
-      console.error("Error updating public profile setting:", error);
-      toast({
-        title: "Error",
-        description: "Failed to update profile visibility. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsTogglingPublic(false);
     }
   };
 
@@ -356,48 +328,6 @@ const Settings = () => {
           <h2 className="text-lg font-semibold mb-6">Privacy Settings</h2>
 
           <div className="space-y-6">
-            {/* Profile Visibility Toggle */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1 flex-1">
-                <div className="flex items-center gap-2">
-                  {!userProfile?.leetcodeVerified ? (
-                    <Lock className="w-4 h-4 text-muted-foreground" />
-                  ) : isPublic ? (
-                    <Globe className="w-4 h-4 text-primary" />
-                  ) : (
-                    <Lock className="w-4 h-4 text-muted-foreground" />
-                  )}
-                  <Label htmlFor="publicToggle" className="text-sm font-medium cursor-pointer">
-                    Profile visibility
-                  </Label>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {!userProfile?.leetcodeVerified ? (
-                    <>
-                      <span className="text-muted-foreground font-medium">Link your LeetCode account first</span>
-                    </>
-                  ) : isPublic ? (
-                    <>
-                      <span className="text-primary font-medium">Public:</span> Your profile appears on the public leaderboard
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-muted-foreground font-medium">Private:</span> Hidden from public leaderboard
-                    </>
-                  )}
-                </p>
-              </div>
-              <Switch
-                id="publicToggle"
-                checked={isPublic}
-                onCheckedChange={handleTogglePublic}
-                disabled={isTogglingPublic || !userProfile?.leetcodeVerified}
-              />
-            </div>
-
-            {/* Divider */}
-            <div className="border-t border-border" />
-
             {/* LeetCode Visibility Toggle */}
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1 flex-1">
