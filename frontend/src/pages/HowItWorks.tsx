@@ -25,6 +25,13 @@ const SUPPORTED_UNIVERSITIES = [
   "University of Waterloo",
   "University of Toronto",
   "University of British Columbia",
+  "Simon Fraser University",
+  "York University",
+  "University of Ottawa",
+  "Ontario Tech University",
+  "Toronto Metropolitan University",
+  "McGill University",
+  "McMaster University",
 ];
 
 type DetailItem = {
