@@ -39,10 +39,6 @@ const Onboarding = () => {
     navigate("/dashboard", { replace: true });
   };
 
-  const handleSkipLeetCode = () => {
-    // In real implementation: mark onboarding complete, LeetCode not linked
-    navigate("/dashboard", { replace: true });
-  };
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -71,7 +67,6 @@ const Onboarding = () => {
           {currentStep === 3 && (
             <LinkLeetCodeStep
               onComplete={handleLeetCodeComplete}
-              onSkip={handleSkipLeetCode}
             />
           )}
         </div>

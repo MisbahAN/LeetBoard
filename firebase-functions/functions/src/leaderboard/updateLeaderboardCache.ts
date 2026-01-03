@@ -1,6 +1,5 @@
-import * as admin from "firebase-admin";
 import * as logger from "firebase-functions/logger";
-import {getFirestore} from "firebase-admin/firestore";
+import {getFirestore, FieldValue} from "firebase-admin/firestore";
 
 // Lazy initialization - get db instance when needed
 function getDb() {
@@ -75,7 +74,7 @@ export async function updateLeaderboardCacheForUser(
         // User is not public, just remove them from public caches
         batch.set(cacheRef, {
           users,
-          lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+          lastUpdated: FieldValue.serverTimestamp(),
           totalUsers: users.length,
         });
         continue;
@@ -109,7 +108,7 @@ export async function updateLeaderboardCacheForUser(
       // Update cache document
       batch.set(cacheRef, {
         users,
-        lastUpdated: admin.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: FieldValue.serverTimestamp(),
         totalUsers: users.length,
       });
     }
