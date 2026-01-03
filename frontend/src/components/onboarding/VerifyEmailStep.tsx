@@ -27,9 +27,10 @@ type EmailState = "input" | "sending" | "waiting" | "verified";
 
 interface VerifyEmailStepProps {
   onVerified: (email: string) => void;
+  disabled?: boolean;
 }
 
-const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
+const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps) => {
   const [emailState, setEmailState] = useState<EmailState>("input");
   const [selectedDomain, setSelectedDomain] = useState<string>("");
   const [emailPrefix, setEmailPrefix] = useState("");
@@ -170,7 +171,7 @@ const VerifyEmailStep = ({ onVerified }: VerifyEmailStepProps) => {
           This email cannot be changed later.
         </p>
 
-        <Button onClick={handleContinue} className="w-full" size="lg">
+        <Button onClick={handleContinue} className="w-full" size="lg" disabled={disabled}>
           Continue
         </Button>
       </div>

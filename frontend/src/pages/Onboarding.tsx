@@ -14,6 +14,7 @@ const Onboarding = () => {
   const [currentStep, setCurrentStep] = useState<OnboardingStep>(1);
   const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
+  const [isAnimating, setIsAnimating] = useState(false);
 
   // Determine initial step based on user's progress
   useEffect(() => {
@@ -27,25 +28,32 @@ const Onboarding = () => {
   }, [loading, userProfile]);
 
   const handleEmailVerified = (email: string) => {
+    setIsAnimating(true);
     setVerifiedEmail(email);
     setCompletedSteps((prev) => new Set([...prev, 1]));
-    // Small delay to let animation complete before step change
-    setTimeout(() => setCurrentStep(2), 500);
+    setTimeout(() => {
+      setCurrentStep(2);
+      setIsAnimating(false);
+    }, 1200); // 500ms line + 700ms camera
   };
 
   const handleProfileComplete = () => {
+    setIsAnimating(true);
     setCompletedSteps((prev) => new Set([...prev, 2]));
     setTimeout(() => {
+      setIsAnimating(false);
       navigate("/verify-leetcode", { replace: true });
-    }, 500);
+    }, 1200);
   };
 
   const handleLeetCodeComplete = () => {
+    setIsAnimating(true);
     setCompletedSteps((prev) => new Set([...prev, 3]));
     setTimeout(() => {
+      setIsAnimating(false);
       // In real implementation: mark onboarding complete in Firestore
       navigate("/dashboard", { replace: true });
-    }, 500);
+    }, 1200);
   };
 
 
@@ -65,10 +73,10 @@ const Onboarding = () => {
       <main className="flex-1">
         <OnboardingMap currentStep={currentStep} completedSteps={completedSteps}>
           {currentStep === 1 && (
-            <VerifyEmailStep onVerified={handleEmailVerified} />
+            <VerifyEmailStep onVerified={handleEmailVerified} disabled={isAnimating} />
           )}
           {currentStep === 2 && (
-            <ProfileInfoStep onComplete={handleProfileComplete} />
+            <ProfileInfoStep onComplete={handleProfileComplete} disabled={isAnimating} />
           )}
           {currentStep === 3 && (
             <LinkLeetCodeStep
