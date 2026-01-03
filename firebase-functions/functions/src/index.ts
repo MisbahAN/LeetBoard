@@ -946,7 +946,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       degreeLevel,
       program: program.trim(),
       graduationYear,
-      onboardingComplete: true,
+      // onboardingComplete will be set when LeetCode verification completes
       updatedAt: FieldValue.serverTimestamp(),
     };
 
