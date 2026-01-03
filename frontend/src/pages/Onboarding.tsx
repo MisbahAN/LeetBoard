@@ -35,7 +35,7 @@ const Onboarding = () => {
     setTimeout(() => {
       setCurrentStep(2);
       setIsAnimating(false);
-    }, 1600); // 700ms line + 900ms camera
+    }, 2200); // 1000ms line + 1200ms camera
   };
 
   const handleProfileComplete = () => {
@@ -44,7 +44,7 @@ const Onboarding = () => {
     setTimeout(() => {
       setIsAnimating(false);
       navigate("/verify-leetcode", { replace: true });
-    }, 1600);
+    }, 2200);
   };
 
   const handleLeetCodeComplete = () => {
@@ -54,7 +54,7 @@ const Onboarding = () => {
       setIsAnimating(false);
       // In real implementation: mark onboarding complete in Firestore
       navigate("/dashboard", { replace: true });
-    }, 1600);
+    }, 2200);
   };
 
 

@@ -45,7 +45,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
       {/* Camera viewport */}
       <div
         className={cn(
-          "transition-transform duration-[900ms] ease-in-out",
+          "transition-transform duration-[1200ms] ease-in-out",
           "w-full h-full min-h-screen"
         )}
         style={{
