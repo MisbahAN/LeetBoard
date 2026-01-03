@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import AppLayout from "@/components/layout/AppLayout";
-import { functions } from "@/lib/firebase";
+import { functions, auth } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
 import { useAuth } from "@/contexts/AuthContext";
 import { FirebaseError } from "firebase/app";
@@ -70,16 +70,13 @@ const Settings = () => {
   const [graduationYear, setGraduationYear] = useState(userProfile?.graduationYear?.toString() || mockUserData.graduationYear);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-  // Public profile toggle - use real data from Firestore
-  const [isPublic, setIsPublic] = useState(userProfile?.publicProfile ?? false);
-  const [isTogglingPublic, setIsTogglingPublic] = useState(false);
+  // LeetCode visibility toggle - use real data from Firestore
   const [leetcodeProfilePublic, setLeetcodeProfilePublic] = useState(
     userProfile?.leetcodeProfilePublic ?? false
   );
   const [isTogglingLeetcodePublic, setIsTogglingLeetcodePublic] = useState(false);
 
   // LeetCode state
-  const [isUnlinking, setIsUnlinking] = useState(false);
 
   // Delete account state
   const [isDeleting, setIsDeleting] = useState(false);
@@ -92,7 +89,6 @@ const Settings = () => {
       setDegreeLevel(userProfile.degreeLevel || mockUserData.degreeLevel);
       setProgram(userProfile.program || mockUserData.program);
       setGraduationYear(userProfile.graduationYear?.toString() || mockUserData.graduationYear);
-      setIsPublic(userProfile.publicProfile ?? false);
       setLeetcodeProfilePublic(userProfile.leetcodeProfilePublic ?? false);
     }
   }, [userProfile]);
@@ -136,31 +132,6 @@ const Settings = () => {
     }
   };
 
-  const handleTogglePublic = async (checked: boolean) => {
-    setIsTogglingPublic(true);
-    try {
-      const updateSettings = httpsCallable(functions, "updateUserSettings");
-      await updateSettings({ publicProfile: checked });
-      setIsPublic(checked);
-
-      toast({
-        title: checked ? "Profile is now public" : "Profile is now private",
-        description: checked
-          ? "You will appear on the public leaderboard."
-          : "You will not appear on the public leaderboard.",
-      });
-    } catch (error) {
-      console.error("Error updating public profile setting:", error);
-      toast({
-        title: "Error",
-        description: "Failed to update profile visibility. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsTogglingPublic(false);
-    }
-  };
-
   const handleToggleLeetcodePublic = async (checked: boolean) => {
     setIsTogglingLeetcodePublic(true);
     try {
@@ -186,25 +157,33 @@ const Settings = () => {
     }
   };
 
-  const handleUnlinkLeetCode = async () => {
-    setIsUnlinking(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    setIsUnlinking(false);
-
-    toast({
-      title: "LeetCode unlinked",
-      description: "Your dashboard stats are now hidden.",
-    });
-  };
 
   const handleDeleteAccount = async () => {
     setIsDeleting(true);
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    
-    // In real implementation: delete user and redirect to landing
-    navigate("/");
+    try {
+      const deleteAccount = httpsCallable(functions, "deleteAccount");
+      await deleteAccount();
+
+      // Show success message
+      toast({
+        title: "Account deleted",
+        description: "Your account and all data have been permanently deleted.",
+      });
+
+      // Sign out and redirect to landing page
+      await auth.signOut();
+      navigate("/");
+    } catch (err: unknown) {
+      console.error("Error deleting account:", err);
+      const error = err instanceof FirebaseError ? err : undefined;
+
+      toast({
+        title: "Error",
+        description: error?.message || "Failed to delete account. Please try again.",
+        variant: "destructive",
+      });
+      setIsDeleting(false);
+    }
   };
 
   return (
@@ -349,47 +328,13 @@ const Settings = () => {
           <h2 className="text-lg font-semibold mb-6">Privacy Settings</h2>
 
           <div className="space-y-6">
-            {/* Profile Visibility Toggle */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1 flex-1">
-                <div className="flex items-center gap-2">
-                  {isPublic ? (
-                    <Globe className="w-4 h-4 text-primary" />
-                  ) : (
-                    <Lock className="w-4 h-4 text-muted-foreground" />
-                  )}
-                  <Label htmlFor="publicToggle" className="text-sm font-medium cursor-pointer">
-                    Profile visibility
-                  </Label>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {isPublic ? (
-                    <>
-                      <span className="text-primary font-medium">Public:</span> Your profile appears on the public leaderboard
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-muted-foreground font-medium">Private:</span> Hidden from public leaderboard
-                    </>
-                  )}
-                </p>
-              </div>
-              <Switch
-                id="publicToggle"
-                checked={isPublic}
-                onCheckedChange={handleTogglePublic}
-                disabled={isTogglingPublic}
-              />
-            </div>
-
-            {/* Divider */}
-            <div className="border-t border-border" />
-
             {/* LeetCode Visibility Toggle */}
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1 flex-1">
                 <div className="flex items-center gap-2">
-                  {leetcodeProfilePublic ? (
+                  {!userProfile?.leetcodeVerified ? (
+                    <Lock className="w-4 h-4 text-muted-foreground" />
+                  ) : leetcodeProfilePublic ? (
                     <Globe className="w-4 h-4 text-primary" />
                   ) : (
                     <Lock className="w-4 h-4 text-muted-foreground" />
@@ -399,7 +344,11 @@ const Settings = () => {
                   </Label>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {leetcodeProfilePublic ? (
+                  {!userProfile?.leetcodeVerified ? (
+                    <>
+                      <span className="text-muted-foreground font-medium">Link your LeetCode account first</span>
+                    </>
+                  ) : leetcodeProfilePublic ? (
                     <>
                       <span className="text-primary font-medium">Public:</span> Your LeetCode profile is visible to others
                     </>
@@ -414,7 +363,7 @@ const Settings = () => {
                 id="leetcodePublicToggle"
                 checked={leetcodeProfilePublic}
                 onCheckedChange={handleToggleLeetcodePublic}
-                disabled={isTogglingLeetcodePublic}
+                disabled={isTogglingLeetcodePublic || !userProfile?.leetcodeVerified}
               />
             </div>
           </div>
@@ -445,35 +394,6 @@ const Settings = () => {
                   </a>
                 </div>
               </div>
-
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="outline" disabled={isUnlinking}>
-                    {isUnlinking ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Unlinking...
-                      </>
-                    ) : (
-                      "Unlink LeetCode"
-                    )}
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent className="bg-background-secondary border-border">
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Unlink LeetCode?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Unlinking hides your dashboard stats until you verify again.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleUnlinkLeetCode}>
-                      Unlink
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
             </div>
           ) : (
             <div className="space-y-4">

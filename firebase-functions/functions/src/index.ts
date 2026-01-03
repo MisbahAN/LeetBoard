@@ -4,6 +4,7 @@ import {onSchedule} from "firebase-functions/v2/scheduler";
 import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import {getFirestore, FieldValue, Timestamp} from "firebase-admin/firestore";
+import {updateLeaderboardCacheForUser} from "./leaderboard/updateLeaderboardCache.js";
 
 setGlobalOptions({maxInstances: 10});
 
@@ -62,7 +63,6 @@ interface SaveProfileInfoRequest {
   degreeLevel: string;
   program: string;
   graduationYear: number;
-  publicProfile?: boolean;
   leetcodeProfilePublic?: boolean;
 }
 
@@ -117,7 +117,7 @@ interface UsersDoc {
   graduationYear?: number;
   program?: string;
   fullName?: string;
-  publicProfile?: boolean;
+  publicProfile?: boolean; // Read for backwards compat, but don't use for filtering
   leetcodeProfilePublic?: boolean;
 }
 
@@ -221,21 +221,59 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       year: targetYear,
     });
 
+    // Add cache-busting timestamp to force fresh data from Render API
+    const cacheBuster = Date.now();
+
     const [summary, stats, calendar, badges] = await Promise.all([
-      fetchFromRender<RenderProfileSummary>(`${linkedUsername}`),
-      fetchFromRender<RenderProfileStats>(`${linkedUsername}/profile`),
+      fetchFromRender<RenderProfileSummary>(`${linkedUsername}?_t=${cacheBuster}`),
+      fetchFromRender<RenderProfileStats>(`${linkedUsername}/profile?_t=${cacheBuster}`),
       fetchFromRender<RenderCalendarResponse>(
-        `${linkedUsername}/calendar?year=${targetYear}`
+        `${linkedUsername}/calendar?year=${targetYear}&_t=${cacheBuster}`
       ),
-      fetchFromRender<RenderBadgesResponse>(`${linkedUsername}/badges`),
+      fetchFromRender<RenderBadgesResponse>(`${linkedUsername}/badges?_t=${cacheBuster}`),
     ]);
 
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
-    const computedCurrentStreak = typeof calendar.streak === "number"
-      ? calendar.streak
-      : computeCurrentStreak(parsedCalendar);
-    const longestStreak = computeLongestStreak(parsedCalendar);
+
+    // Process recent submissions to deduplicate and filter for accepted only
+    logger.info("DEBUG ingestLeetCode: About to process submissions", {
+      username: linkedUsername,
+      hasStats: !!stats,
+      hasRecentSubmissions: !!stats.recentSubmissions,
+      submissionsType: typeof stats.recentSubmissions,
+      submissionsCount: Array.isArray(stats.recentSubmissions) ? stats.recentSubmissions.length : 'not-array'
+    });
+
+    const processedSubmissions = getUniqueAcceptedSubmissions(
+      stats.recentSubmissions ?? []
+    );
+
+    logger.info("DEBUG ingestLeetCode: Processed submissions", {
+      username: linkedUsername,
+      processedCount: processedSubmissions.length
+    });
+
+    const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
+
+    logger.info("DEBUG ingestLeetCode: Computed solvedLast30", {
+      username: linkedUsername,
+      solvedLast30
+    });
+
+    // Always compute from calendar data - API's streak field returns longest streak, not current
+    const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
+
+    // Get existing longest streak from leaderboards collection
+    const existingLeaderboardDoc = await db.collection("leaderboards").doc(linkedUsername).get();
+    const existingLongestStreak = existingLeaderboardDoc.exists
+      ? (existingLeaderboardDoc.data()?.longestStreak as number) || 0
+      : 0;
+
+    // Year-specific longest streak (for calendar document)
+    const yearLongestStreak = computeLongestStreak(parsedCalendar);
+
+    // All-time longest streak is never-decreasing: max of existing and current (for leaderboard)
+    const allTimeLongestStreak = Math.max(existingLongestStreak, yearLongestStreak, computedCurrentStreak);
 
     const leaderboardDoc = {
       uid: authUid,
@@ -245,9 +283,12 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
       currentStreak: computedCurrentStreak,
-      longestStreak,
+      longestStreak: allTimeLongestStreak,
+      university: userData.university ?? null,
+      degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
       program: userData.program ?? null,
+      leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
       lastUpdatedAt: now,
     };
 
@@ -274,7 +315,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       hardSolved: stats.hardSolved ?? 0,
       totalQuestions: stats.totalQuestions ?? 0,
       submissionStats: stats.totalSubmissions ?? [],
-      recentSubmissions: stats.recentSubmissions ?? [],
+      recentSubmissions: processedSubmissions,
       lastSyncedAt: now,
       source: "render",
     };
@@ -286,7 +327,7 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       activeYears: calendar.activeYears ?? [],
       streak: {
         currentStreak: computedCurrentStreak,
-        longestStreak: longestStreak,
+        longestStreak: yearLongestStreak,
       },
       totalActiveDays: calendar.totalActiveDays ?? 0,
       dccBadges: calendar.dccBadges ?? [],
@@ -333,6 +374,9 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       username: linkedUsername,
       year: targetYear,
     });
+
+    // Update leaderboard cache incrementally for instant visibility
+    await updateLeaderboardCacheForUser(linkedUsername, leaderboardDoc);
 
     return {
       username: linkedUsername,
@@ -435,12 +479,26 @@ function parseSubmissionCalendar(
   if (typeof raw === "string") {
     try {
       const parsed = JSON.parse(raw) as SubmissionCalendarMap;
+      logger.info("DEBUG parseSubmissionCalendar: Parsed from string", {
+        sampleEntries: Object.entries(parsed).slice(0, 3).map(([ts, count]) => ({
+          timestamp: ts,
+          date: new Date(parseInt(ts) * 1000).toISOString(),
+          count
+        }))
+      });
       return sanitizeCalendarMap(parsed);
     } catch (error) {
       logger.warn("Unable to parse submission calendar string", {error});
       return {};
     }
   }
+  logger.info("DEBUG parseSubmissionCalendar: Using raw object", {
+    sampleEntries: Object.entries(raw).slice(0, 3).map(([ts, count]) => ({
+      timestamp: ts,
+      date: new Date(parseInt(ts) * 1000).toISOString(),
+      count
+    }))
+  });
   return sanitizeCalendarMap(raw);
 }
 
@@ -456,39 +514,89 @@ function sanitizeCalendarMap(map: Record<string, unknown>): SubmissionCalendarMa
   return result;
 }
 
-function computeSolvedCurrentMonth(calendar: SubmissionCalendarMap): number {
+/**
+ * Filters submissions to only accepted ones and deduplicates by titleSlug.
+ * Keeps the most recent submission for each unique problem.
+ */
+function getUniqueAcceptedSubmissions(
+  submissions: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  // Filter for accepted submissions only
+  const accepted = submissions.filter(
+    (s) => s.statusDisplay === "Accepted"
+  );
+
+  // Deduplicate by titleSlug, keeping most recent
+  const seen = new Map<string, Record<string, unknown>>();
+  for (const sub of accepted) {
+    const slug = sub.titleSlug as string;
+    if (!slug) continue;
+
+    const existingSub = seen.get(slug);
+    const currentTimestamp = Number(sub.timestamp);
+    const existingTimestamp = existingSub ? Number(existingSub.timestamp) : 0;
+
+    if (!existingSub || currentTimestamp > existingTimestamp) {
+      seen.set(slug, sub);
+    }
+  }
+
+  // Return sorted by timestamp descending
+  return Array.from(seen.values()).sort(
+    (a, b) => Number(b.timestamp) - Number(a.timestamp)
+  );
+}
+
+/**
+ * Computes number of unique problems solved in current month from recentSubmissions.
+ * This replaces the old calendar-based approach which counted total submissions.
+ */
+function computeSolvedCurrentMonth(
+  recentSubmissions: Array<Record<string, unknown>>
+): number {
   const now = new Date();
   const currentYear = now.getFullYear();
   const currentMonth = now.getMonth(); // 0-11
 
-  // Get start of current month (timestamp in seconds)
-  const monthStart = new Date(currentYear, currentMonth, 1);
-  const monthStartSeconds = Math.floor(monthStart.getTime() / 1000);
+  // Filter to accepted submissions in current month
+  const uniqueProblemsThisMonth = new Set<string>();
 
-  let total = 0;
-  for (const [timestamp, submissions] of Object.entries(calendar)) {
-    const ts = Number(timestamp);
-    if (!Number.isFinite(ts) || ts < monthStartSeconds) {
-      continue;
-    }
+  for (const sub of recentSubmissions) {
+    if (sub.statusDisplay !== "Accepted") continue;
 
-    // Check if timestamp is in current month
-    const tsDate = new Date(ts * 1000);
+    const timestamp = Number(sub.timestamp);
+    if (!Number.isFinite(timestamp)) continue;
+
+    const subDate = new Date(timestamp * 1000);
     if (
-      tsDate.getFullYear() === currentYear &&
-      tsDate.getMonth() === currentMonth
+      subDate.getFullYear() === currentYear &&
+      subDate.getMonth() === currentMonth
     ) {
-      total += submissions;
+      const slug = sub.titleSlug as string;
+      if (slug) {
+        uniqueProblemsThisMonth.add(slug);
+      }
     }
   }
-  return total;
+
+  return uniqueProblemsThisMonth.size;
 }
 
 function computeCurrentStreak(calendar: SubmissionCalendarMap): number {
   const activeDays = buildActiveDaySet(calendar);
   const todayDay = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
+  const yesterdayDay = todayDay - 1;
+
+  // If no activity today or yesterday, streak is 0
+  if (!activeDays.has(todayDay) && !activeDays.has(yesterdayDay)) {
+    return 0;
+  }
+
+  // Start from today if active, otherwise from yesterday
+  const startDay = activeDays.has(todayDay) ? todayDay : yesterdayDay;
+
   let streak = 0;
-  for (let day = todayDay; activeDays.has(day); day -= 1) {
+  for (let day = startDay; activeDays.has(day); day -= 1) {
     streak += 1;
   }
   return streak;
@@ -510,6 +618,44 @@ function computeLongestStreak(calendar: SubmissionCalendarMap): number {
     longest = Math.max(longest, current);
   }
   return longest;
+}
+
+/**
+ * Computes longest streak across ALL years in activeYears array.
+ * Fetches calendar data for each year and finds the maximum streak.
+ * This ensures longest streak is an all-time record, not just current year.
+ */
+// @ts-ignore - Function will be used in next task
+async function computeLongestStreakAllTime(
+  username: string,
+  activeYears: number[]
+): Promise<number> {
+  if (!activeYears || activeYears.length === 0) {
+    return 0;
+  }
+
+  let maxStreak = 0;
+
+  // Fetch calendar for each active year
+  for (const year of activeYears) {
+    try {
+      const calendar = await fetchFromRender<RenderCalendarResponse>(
+        `${username}/calendar?year=${year}`
+      );
+
+      const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+      const yearStreak = computeLongestStreak(parsedCalendar);
+
+      if (yearStreak > maxStreak) {
+        maxStreak = yearStreak;
+      }
+    } catch (error) {
+      logger.warn(`Failed to fetch calendar for year ${year}`, { username, year, error });
+      // Continue with other years
+    }
+  }
+
+  return maxStreak;
 }
 
 function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
@@ -750,7 +896,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
     }
 
     // Validate required fields
-    const { firstName, lastName, degreeLevel, program, graduationYear, publicProfile, leetcodeProfilePublic } = request.data;
+    const { firstName, lastName, degreeLevel, program, graduationYear, leetcodeProfilePublic } = request.data;
 
     if (!firstName || !lastName || !degreeLevel || !program || !graduationYear) {
       throw new HttpsError(
@@ -804,14 +950,11 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       degreeLevel,
       program: program.trim(),
       graduationYear,
-      onboardingComplete: true,
+      // onboardingComplete will be set when LeetCode verification completes
       updatedAt: FieldValue.serverTimestamp(),
     };
 
-    // Add visibility settings if provided
-    if (publicProfile !== undefined) {
-      updates.publicProfile = publicProfile;
-    }
+    // Add leetcodeProfilePublic setting if provided
     if (leetcodeProfilePublic !== undefined) {
       updates.leetcodeProfilePublic = leetcodeProfilePublic;
     }
@@ -1108,11 +1251,24 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
 
     // Parse and compute calendar stats
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
-    const computedCurrentStreak = typeof calendar.streak === "number"
-      ? calendar.streak
-      : computeCurrentStreak(parsedCalendar);
-    const longestStreak = computeLongestStreak(parsedCalendar);
+
+    // Process recent submissions to deduplicate and filter for accepted only
+    const processedSubmissions = getUniqueAcceptedSubmissions(
+      stats.recentSubmissions ?? []
+    );
+    const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
+
+    // Always compute from calendar data - API's streak field returns longest streak, not current
+    const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
+
+    // Compute longest streak across ALL years for all-time record (for leaderboard)
+    const allTimeLongestStreak = await computeLongestStreakAllTime(
+      leetcodeUsername,
+      calendar.activeYears ?? [currentYear]
+    );
+
+    // Year-specific longest streak (for calendar document)
+    const yearLongestStreak = computeLongestStreak(parsedCalendar);
 
     // Build Firestore documents
     const syncedAt = new Date();
@@ -1125,12 +1281,11 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       totalSolved: stats.totalSolved ?? 0,
       solvedLast30,
       currentStreak: computedCurrentStreak,
-      longestStreak,
+      longestStreak: allTimeLongestStreak,
       university: userData.university ?? null,
       degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
       program: userData.program ?? null,
-      publicProfile: userData.publicProfile ?? false,
       leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
       lastUpdatedAt: syncedAt,
     };
@@ -1158,7 +1313,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       hardSolved: stats.hardSolved ?? 0,
       totalQuestions: stats.totalQuestions ?? 0,
       submissionStats: stats.totalSubmissions ?? [],
-      recentSubmissions: stats.recentSubmissions ?? [],
+      recentSubmissions: processedSubmissions,
       lastSyncedAt: syncedAt,
       source: "render",
     };
@@ -1170,7 +1325,7 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       activeYears: calendar.activeYears ?? [],
       streak: {
         currentStreak: computedCurrentStreak,
-        longestStreak: longestStreak,
+        longestStreak: yearLongestStreak,
       },
       totalActiveDays: calendar.totalActiveDays ?? 0,
       dccBadges: calendar.dccBadges ?? [],
@@ -1200,17 +1355,73 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     );
     batch.set(db.collection("userBadges").doc(leetcodeUsername), badgesDoc);
 
+    // Import calendar documents for all other active years
+    const activeYears = calendar.activeYears ?? [];
+    const otherYears = activeYears.filter((year: number) => year !== currentYear);
+
+    if (otherYears.length > 0) {
+      logger.info("Importing calendars for previous years", {
+        uid: authUid,
+        username: leetcodeUsername,
+        otherYears,
+      });
+
+      // Fetch calendars for all other years in parallel
+      const otherYearCalendars = await Promise.all(
+        otherYears.map(async (year: number) => {
+          try {
+            const yearCalendar = await fetchFromRender<RenderCalendarResponse>(
+              `${leetcodeUsername}/calendar?year=${year}`
+            );
+            return {year, calendar: yearCalendar};
+          } catch (error) {
+            logger.warn("Failed to fetch calendar for previous year", {
+              username: leetcodeUsername,
+              year,
+              error,
+            });
+            return null;
+          }
+        })
+      );
+
+      // Create calendar documents for each successfully fetched year
+      for (const result of otherYearCalendars) {
+        if (!result) continue;
+
+        const {year, calendar: yearCalendar} = result;
+        const yearParsedCalendar = parseSubmissionCalendar(yearCalendar.submissionCalendar);
+        const yearSpecificStreak = computeLongestStreak(yearParsedCalendar);
+
+        // For previous years, current streak should be 0 since they're not the current year
+        const yearCalendarDoc = {
+          uid: authUid,
+          username: leetcodeUsername,
+          year: year,
+          activeYears: calendar.activeYears ?? [],
+          streak: {
+            currentStreak: 0, // Previous years don't have current streak
+            longestStreak: yearSpecificStreak,
+          },
+          totalActiveDays: yearCalendar.totalActiveDays ?? 0,
+          dccBadges: yearCalendar.dccBadges ?? [],
+          submissionCalendar: yearParsedCalendar,
+          lastSyncedAt: syncedAt,
+        };
+
+        batch.set(
+          db.collection("userCalendars").doc(`${leetcodeUsername}_${year}`),
+          yearCalendarDoc
+        );
+      }
+    }
+
     // Update users/{uid}: set leetcodeVerified to true and save avatar
     batch.update(userDocRef, {
       leetcodeVerified: true,
       leetcodeAvatar: summary.avatar ?? null,
+      onboardingComplete: true,
       updatedAt: FieldValue.serverTimestamp(),
-    });
-
-    // Mark verification document as verified
-    batch.update(verificationDoc.ref, {
-      verified: true,
-      verifiedAt: FieldValue.serverTimestamp(),
     });
 
     // Delete the verification code document (cleanup)
@@ -1223,6 +1434,9 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       username: leetcodeUsername,
       totalSolved: stats.totalSolved ?? 0,
     });
+
+    // Update leaderboard cache incrementally for instant visibility
+    await updateLeaderboardCacheForUser(leetcodeUsername, leaderboardDoc);
 
     return {
       verified: true,
@@ -1307,19 +1521,38 @@ async function syncUserProfile(
 ): Promise<void> {
   logger.info("Syncing user profile", {uid, username, year});
 
+  // Add cache-busting timestamp to force fresh data from Render API
+  const cacheBuster = Date.now();
+
   const [summary, stats, calendar, badges] = await Promise.all([
-    fetchFromRender<RenderProfileSummary>(`${username}`),
-    fetchFromRender<RenderProfileStats>(`${username}/profile`),
-    fetchFromRender<RenderCalendarResponse>(`${username}/calendar?year=${year}`),
-    fetchFromRender<RenderBadgesResponse>(`${username}/badges`),
+    fetchFromRender<RenderProfileSummary>(`${username}?_t=${cacheBuster}`),
+    fetchFromRender<RenderProfileStats>(`${username}/profile?_t=${cacheBuster}`),
+    fetchFromRender<RenderCalendarResponse>(`${username}/calendar?year=${year}&_t=${cacheBuster}`),
+    fetchFromRender<RenderBadgesResponse>(`${username}/badges?_t=${cacheBuster}`),
   ]);
 
   const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
-  const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month
-  const computedCurrentStreak = typeof calendar.streak === "number"
-    ? calendar.streak
-    : computeCurrentStreak(parsedCalendar);
-  const longestStreak = computeLongestStreak(parsedCalendar);
+
+  // Process recent submissions to deduplicate and filter for accepted only
+  const processedSubmissions = getUniqueAcceptedSubmissions(
+    stats.recentSubmissions ?? []
+  );
+  const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
+
+  // Always compute from calendar data - API's streak field returns longest streak, not current
+  const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
+
+  // Get existing longest streak from leaderboards collection
+  const existingLeaderboardDoc = await db.collection("leaderboards").doc(username).get();
+  const existingLongestStreak = existingLeaderboardDoc.exists
+    ? (existingLeaderboardDoc.data()?.longestStreak as number) || 0
+    : 0;
+
+  // Year-specific longest streak (for calendar document)
+  const yearLongestStreak = computeLongestStreak(parsedCalendar);
+
+  // All-time longest streak is never-decreasing: max of existing and current (for leaderboard)
+  const allTimeLongestStreak = Math.max(existingLongestStreak, yearLongestStreak, computedCurrentStreak);
   const now = new Date();
 
   // Get user data for leaderboard fields
@@ -1335,9 +1568,12 @@ async function syncUserProfile(
     totalSolved: stats.totalSolved ?? 0,
     solvedLast30,
     currentStreak: computedCurrentStreak,
-    longestStreak,
+    longestStreak: allTimeLongestStreak,
+    university: userData.university ?? null,
+    degreeLevel: userData.degreeLevel ?? null,
     graduationYear: userData.graduationYear ?? null,
     program: userData.program ?? null,
+    leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
     lastUpdatedAt: now,
   };
 
@@ -1364,7 +1600,7 @@ async function syncUserProfile(
     hardSolved: stats.hardSolved ?? 0,
     totalQuestions: stats.totalQuestions ?? 0,
     submissionStats: stats.totalSubmissions ?? [],
-    recentSubmissions: stats.recentSubmissions ?? [],
+    recentSubmissions: processedSubmissions,
     lastSyncedAt: now,
     source: "render",
   };
@@ -1376,7 +1612,7 @@ async function syncUserProfile(
     activeYears: calendar.activeYears ?? [],
     streak: {
       currentStreak: computedCurrentStreak,
-      longestStreak: longestStreak,
+      longestStreak: yearLongestStreak,
     },
     totalActiveDays: calendar.totalActiveDays ?? 0,
     dccBadges: calendar.dccBadges ?? [],
@@ -1455,16 +1691,18 @@ export const getDashboardData = onCall<{year?: number}>(
     const year = request.data?.year || new Date().getUTCFullYear();
 
     // Fetch all data in parallel
-    const [profileSnap, calendarSnap, badgesSnap] = await Promise.all([
+    const [profileSnap, calendarSnap, badgesSnap, leaderboardSnap] = await Promise.all([
       db.collection("userProfiles").doc(username).get(),
       db.collection("userCalendars").doc(`${username}_${year}`).get(),
       db.collection("userBadges").doc(username).get(),
+      db.collection("leaderboards").doc(username).get(),
     ]);
 
     return {
       profile: profileSnap.exists ? profileSnap.data() : null,
       calendar: calendarSnap.exists ? calendarSnap.data() : null,
       badges: badgesSnap.exists ? badgesSnap.data() : null,
+      leaderboard: leaderboardSnap.exists ? leaderboardSnap.data() : null,
     };
   }
 );
@@ -1478,7 +1716,6 @@ interface UpdateProfileInfoRequest {
 }
 
 interface UpdateUserSettingsRequest {
-  publicProfile?: boolean;
   leetcodeProfilePublic?: boolean;
 }
 
@@ -1494,9 +1731,9 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
     }
 
     // Extract settings (at least one must be provided)
-    const { publicProfile, leetcodeProfilePublic } = request.data;
+    const { leetcodeProfilePublic } = request.data;
 
-    if (publicProfile === undefined && leetcodeProfilePublic === undefined) {
+    if (leetcodeProfilePublic === undefined) {
       throw new HttpsError(
         "invalid-argument",
         "At least one setting must be provided."
@@ -1508,13 +1745,6 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
       updatedAt: FieldValue.serverTimestamp(),
     };
 
-    if (publicProfile !== undefined) {
-      if (typeof publicProfile !== "boolean") {
-        throw new HttpsError("invalid-argument", "publicProfile must be a boolean.");
-      }
-      updates.publicProfile = publicProfile;
-    }
-
     if (leetcodeProfilePublic !== undefined) {
       if (typeof leetcodeProfilePublic !== "boolean") {
         throw new HttpsError("invalid-argument", "leetcodeProfilePublic must be a boolean.");
@@ -1525,8 +1755,8 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
     // Update user document
     await db.collection("users").doc(authUid).update(updates);
 
-    // If publicProfile or leetcodeProfilePublic changed, also update leaderboards collection
-    if (publicProfile !== undefined || leetcodeProfilePublic !== undefined) {
+    // If leetcodeProfilePublic changed, also update leaderboards collection
+    if (leetcodeProfilePublic !== undefined) {
       const userDoc = await db.collection("users").doc(authUid).get();
       const userData = userDoc.data();
 
@@ -1535,9 +1765,6 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
           lastUpdatedAt: FieldValue.serverTimestamp(),
         };
 
-        if (publicProfile !== undefined) {
-          leaderboardUpdates.publicProfile = publicProfile;
-        }
         if (leetcodeProfilePublic !== undefined) {
           leaderboardUpdates.leetcodeProfilePublic = leetcodeProfilePublic;
         }
@@ -1555,13 +1782,11 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
 
     logger.info("User settings updated", {
       uid: authUid,
-      publicProfile,
       leetcodeProfilePublic,
     });
 
     return {
       success: true,
-      publicProfile,
       leetcodeProfilePublic,
     };
   }
@@ -1626,6 +1851,162 @@ export const updateProfileInfo = onCall<UpdateProfileInfoRequest>(
 
     return {
       success: true,
+    };
+  }
+);
+
+/**
+ * Helper: Delete all Firestore documents for a user
+ * SECURITY: Only deletes documents that belong to the specified uid
+ */
+async function deleteUserFirestoreData(
+  uid: string,
+  leetcodeUsername?: string
+): Promise<void> {
+  const batches: FirebaseFirestore.WriteBatch[] = [];
+  let currentBatch = db.batch();
+  let operationCount = 0;
+
+  // Helper to manage batch operations (Firestore limit: 500 ops/batch)
+  const addToBatch = (operation: () => void) => {
+    if (operationCount >= 500) {
+      batches.push(currentBatch);
+      currentBatch = db.batch();
+      operationCount = 0;
+    }
+    operation();
+    operationCount++;
+  };
+
+  // 1. Delete main user document
+  addToBatch(() => currentBatch.delete(db.collection("users").doc(uid)));
+  logger.info("Queued deletion: users document", {uid});
+
+  // If user has linked LeetCode, delete LeetCode-related documents
+  if (leetcodeUsername) {
+    // 2. Delete leaderboard entry
+    addToBatch(() => currentBatch.delete(db.collection("leaderboards").doc(leetcodeUsername)));
+    logger.info("Queued deletion: leaderboard", {username: leetcodeUsername});
+
+    // 3. Delete user profile
+    addToBatch(() => currentBatch.delete(db.collection("userProfiles").doc(leetcodeUsername)));
+    logger.info("Queued deletion: userProfile", {username: leetcodeUsername});
+
+    // 4. Delete user badges
+    addToBatch(() => currentBatch.delete(db.collection("userBadges").doc(leetcodeUsername)));
+    logger.info("Queued deletion: userBadges", {username: leetcodeUsername});
+
+    // 5. Delete refresh metadata
+    addToBatch(() => currentBatch.delete(db.collection("refreshMeta").doc(leetcodeUsername)));
+    logger.info("Queued deletion: refreshMeta", {username: leetcodeUsername});
+
+    // 6. Delete all calendar documents (query by username)
+    const calendarDocs = await db
+      .collection("userCalendars")
+      .where("username", "==", leetcodeUsername)
+      .get();
+
+    calendarDocs.forEach((doc) => {
+      const data = doc.data();
+      // Double-check this document belongs to this user
+      if (data.uid === uid) {
+        addToBatch(() => currentBatch.delete(doc.ref));
+        logger.info("Queued deletion: userCalendar", {docId: doc.id});
+      }
+    });
+  }
+
+  // 7. Delete email verifications (query by uid)
+  const emailVerifications = await db
+    .collection("emailVerifications")
+    .where("uid", "==", uid)
+    .get();
+
+  emailVerifications.forEach((doc) => {
+    addToBatch(() => currentBatch.delete(doc.ref));
+    logger.info("Queued deletion: emailVerification", {docId: doc.id});
+  });
+
+  // 8. Delete LeetCode verifications (query by uid)
+  const leetcodeVerifications = await db
+    .collection("leetcodeVerifications")
+    .where("uid", "==", uid)
+    .get();
+
+  leetcodeVerifications.forEach((doc) => {
+    addToBatch(() => currentBatch.delete(doc.ref));
+    logger.info("Queued deletion: leetcodeVerification", {docId: doc.id});
+  });
+
+  // 9. Delete LeetCode verification attempts (query by uid)
+  const verificationAttempts = await db
+    .collection("leetcodeVerificationAttempts")
+    .where("uid", "==", uid)
+    .get();
+
+  verificationAttempts.forEach((doc) => {
+    addToBatch(() => currentBatch.delete(doc.ref));
+    logger.info("Queued deletion: verificationAttempt", {docId: doc.id});
+  });
+
+  // Add final batch if it has operations
+  if (operationCount > 0) {
+    batches.push(currentBatch);
+  }
+
+  // Commit all batches sequentially
+  for (let i = 0; i < batches.length; i++) {
+    await batches[i].commit();
+    logger.info(`Committed batch ${i + 1}/${batches.length}`, {uid});
+  }
+
+  logger.info("All Firestore data deleted", {uid, batchCount: batches.length});
+}
+
+/**
+ * Delete user account and all associated data
+ * SECURITY: Only deletes data belonging to the authenticated user
+ */
+export const deleteAccount = onCall(
+  {region: "us-central1", timeoutSeconds: 60},
+  async (request) => {
+    const authUid = request.auth?.uid;
+    if (!authUid) {
+      throw new HttpsError("unauthenticated", "Authentication is required.");
+    }
+
+    logger.info("Starting account deletion", {uid: authUid});
+
+    // Step 1: Get user document to retrieve leetcodeUsername
+    const userDocRef = db.collection("users").doc(authUid);
+    const userSnap = await userDocRef.get();
+
+    if (!userSnap.exists) {
+      throw new HttpsError("not-found", "User profile not found.");
+    }
+
+    const userData = userSnap.data() as UsersDoc;
+    const leetcodeUsername = userData?.leetcodeUsername;
+
+    logger.info("User data retrieved", {uid: authUid, username: leetcodeUsername});
+
+    // Step 2: Delete all Firestore documents
+    await deleteUserFirestoreData(authUid, leetcodeUsername);
+
+    // Step 3: Delete Firebase Auth account
+    try {
+      await admin.auth().deleteUser(authUid);
+      logger.info("Firebase Auth user deleted", {uid: authUid});
+    } catch (error) {
+      logger.error("Failed to delete Firebase Auth user", {uid: authUid, error});
+      throw new HttpsError("internal", "Failed to delete authentication account.");
+    }
+
+    logger.info("Account deletion complete", {uid: authUid});
+
+    return {
+      success: true,
+      deletedAt: new Date().toISOString(),
     };
   }
 );
