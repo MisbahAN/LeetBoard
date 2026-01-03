@@ -44,7 +44,7 @@ const Onboarding = () => {
     setTimeout(() => {
       setCurrentStep(3);
       setIsAnimating(false);
-    }, 2200);
+    }, 1300); // Faster transition to LeetCode step
   };
 
   const handleLeetCodeComplete = () => {
