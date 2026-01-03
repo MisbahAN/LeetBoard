@@ -7,7 +7,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { functions } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
 import { convertCalendarData } from "@/lib/calendarUtils";
-import { LockedOverlay } from "@/components/dashboard/LockedOverlay";
 
 // Types for Firestore data
 type FirestoreTimestamp =
@@ -228,6 +227,13 @@ const Dashboard = () => {
     fetchDashboardData();
   }, [userProfile, currentYear]);
 
+  // Add redirect for unverified users (safety check for edge cases)
+  useEffect(() => {
+    if (!loading && userProfile && !userProfile.leetcodeVerified) {
+      navigate("/verify-leetcode", { replace: true });
+    }
+  }, [loading, userProfile, navigate]);
+
   const handleRefresh = async () => {
     if (!leetcodeUsername) return;
 
@@ -414,9 +420,7 @@ const Dashboard = () => {
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 py-6">
-        <div className="space-y-6 relative">
-          {/* Single Overlay - covers everything when not verified */}
-          {!isVerified && <LockedOverlay isVisible={true} rounded={false} />}
+        <div className="space-y-6">
 
           {/* Stats Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
