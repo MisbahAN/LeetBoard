@@ -42,8 +42,9 @@ const Onboarding = () => {
     setIsAnimating(true);
     setCompletedSteps((prev) => new Set([...prev, 2]));
     setTimeout(() => {
-      setCurrentStep(3);
       setIsAnimating(false);
+      // Navigate to separate LeetCode verification page like it was originally
+      navigate("/verify-leetcode", { replace: true });
     }, 1300); // Faster transition to LeetCode step
   };
 
