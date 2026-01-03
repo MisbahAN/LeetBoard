@@ -41,12 +41,12 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
   const cameraOffset = -(currentStep - 1) * nodeSpacing + (typeof window !== 'undefined' ? window.innerWidth : 1024) / 2 - nodeSpacing / 2;
 
   return (
-    <div className="w-full h-full overflow-hidden relative">
+    <div className="w-full h-full min-h-screen overflow-hidden relative">
       {/* Camera viewport */}
       <div
         className={cn(
           "transition-transform duration-700 ease-in-out",
-          "w-full h-full"
+          "w-full h-full min-h-screen"
         )}
         style={{
           transform: `translateX(${cameraOffset}px)`,
@@ -54,7 +54,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
       >
         {/* Map container */}
         <div
-          className="relative h-full"
+          className="relative h-full min-h-screen"
           style={{ width: `${MAP_WIDTH}px` }}
         >
           {/* SVG Path Layer */}
