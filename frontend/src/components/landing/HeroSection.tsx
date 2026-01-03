@@ -40,10 +40,12 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
           const data = cacheDoc.data();
           const users = data?.users || [];
 
-          // Only show specific users: misbahan, muhzain05, raahim24k
+          // Only show specific users
           const allowedUsernames = ['misbahan', 'muhzain05', 'raahim24k'];
+          const allowedDisplayNames = ['Raahim Khan'];
           const filteredUsers = users.filter((user: LeaderboardUser) =>
-            allowedUsernames.includes(user.leetcodeUsername || '')
+            allowedUsernames.includes(user.leetcodeUsername || '') ||
+            allowedDisplayNames.includes(user.displayName)
           );
 
           setTopUsers(filteredUsers.slice(0, 4));
