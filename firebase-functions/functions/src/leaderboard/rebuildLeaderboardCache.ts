@@ -22,26 +22,35 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
       // 1. Read ALL users from leaderboards collection
       const leaderboardsSnapshot = await db.collection("leaderboards").get();
 
-      // Validate and parse Firestore documents
-      const allUsers: RawLeaderboardUser[] = leaderboardsSnapshot.docs.map(doc => {
-        const data = doc.data();
-        return {
-          uid: data.uid, // Use uid from document data, not document ID
-          displayName: data.displayName,
-          avatar: data.avatar ?? null,
-          university: data.university ?? null,
-          totalSolved: data.totalSolved ?? 0,
-          solvedLast30: data.solvedLast30 ?? 0,
-          currentStreak: data.currentStreak ?? 0,
-          longestStreak: data.longestStreak ?? 0,
-          leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
-          username: data.username,
-          publicProfile: data.publicProfile ?? false,
-          degreeLevel: data.degreeLevel ?? null,
-          program: data.program ?? null,
-          graduationYear: data.graduationYear ?? null,
-        };
-      });
+      // Also get user data for avatar fallback
+      const allUsers: RawLeaderboardUser[] = await Promise.all(
+        leaderboardsSnapshot.docs.map(async (doc) => {
+          const data = doc.data();
+          // Fetch user document for Google photo fallback
+          const userDoc = await db.collection("users").doc(data.uid).get();
+          const userData = userDoc.data();
+
+          // Priority for avatar: LeetCode avatar → Google photo → null
+          const avatar = data.avatar ?? userData?.photoURL ?? null;
+
+          return {
+            uid: data.uid, // Use uid from document data, not document ID
+            displayName: data.displayName,
+            avatar,
+            university: data.university ?? null,
+            totalSolved: data.totalSolved ?? 0,
+            solvedLast30: data.solvedLast30 ?? 0,
+            currentStreak: data.currentStreak ?? 0,
+            longestStreak: data.longestStreak ?? 0,
+            leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
+            username: data.username,
+            publicProfile: data.publicProfile ?? false,
+            degreeLevel: data.degreeLevel ?? null,
+            program: data.program ?? null,
+            graduationYear: data.graduationYear ?? null,
+          };
+        })
+      );
 
       logger.info(`Found ${allUsers.length} users in leaderboards collection`);
 

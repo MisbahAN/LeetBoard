@@ -47,6 +47,14 @@ export async function updateLeaderboardCacheForUser(
   const db = getDb();
   const batch = db.batch();
 
+  // Fetch user document for Google photo fallback
+  const uid = leaderboardData.uid as string;
+  const userDoc = await db.collection("users").doc(uid).get();
+  const userData = userDoc.data();
+
+  // Priority for avatar: LeetCode avatar → Google photo → null
+  const avatar = (leaderboardData.avatar as string | null) ?? userData?.photoURL ?? null;
+
   // Process all 8 cache documents (4 metrics × 2 visibility levels)
   for (const metric of SORT_METRICS) {
     for (const visibility of ["main", "public"]) {
@@ -74,7 +82,7 @@ export async function updateLeaderboardCacheForUser(
         rank: 0, // Will be recalculated
         uid: leaderboardData.uid as string,
         displayName: leaderboardData.displayName as string,
-        avatar: (leaderboardData.avatar as string) || null,
+        avatar,
         university: (leaderboardData.university as string) || null,
         universityLogo: getUniversityLogo(leaderboardData.university as string),
         totalSolved: (leaderboardData.totalSolved as number) || 0,
