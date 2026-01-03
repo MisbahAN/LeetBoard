@@ -184,11 +184,14 @@ async function refreshUserData(user: User) {
     }
 
     // Prepare documents
+    // Priority for avatar: LeetCode avatar → Google photo → null
+    const avatar = profileData.avatar ?? userData?.photoURL ?? null;
+
     const leaderboardDoc = {
       uid,
       username: leetcodeUsername,
       displayName: userData?.fullName ?? profileData.name ?? leetcodeUsername, // Use users.fullName first
-      avatar: profileData.avatar ?? null,
+      avatar,
       university: userData?.university ?? null,
       degreeLevel: userData?.degreeLevel ?? null,
       totalSolved: profileData.totalSolved ?? 0,
@@ -305,25 +308,35 @@ async function rebuildCache(): Promise<void> {
   // 1. Read ALL users from leaderboards collection
   const leaderboardsSnapshot = await db.collection("leaderboards").get();
 
-  const allUsers = leaderboardsSnapshot.docs.map(doc => {
-    const data = doc.data();
-    return {
-      uid: data.uid, // Use uid from document data, not document ID
-      displayName: data.displayName,
-      avatar: data.avatar ?? null,
-      university: data.university,
-      totalSolved: data.totalSolved ?? 0,
-      solvedLast30: data.solvedLast30 ?? 0,
-      currentStreak: data.currentStreak ?? 0,
-      longestStreak: data.longestStreak ?? 0,
-      leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
-      username: data.username,
-      publicProfile: data.publicProfile ?? false,
-      degreeLevel: data.degreeLevel,
-      program: data.program,
-      graduationYear: data.graduationYear,
-    };
-  });
+  // Also get user data for avatar fallback
+  const allUsers = await Promise.all(
+    leaderboardsSnapshot.docs.map(async (doc) => {
+      const data = doc.data();
+      // Fetch user document for Google photo fallback
+      const userDoc = await db.collection("users").doc(data.uid).get();
+      const userData = userDoc.data();
+
+      // Priority for avatar: LeetCode avatar → Google photo → null
+      const avatar = data.avatar ?? userData?.photoURL ?? null;
+
+      return {
+        uid: data.uid, // Use uid from document data, not document ID
+        displayName: data.displayName,
+        avatar,
+        university: data.university,
+        totalSolved: data.totalSolved ?? 0,
+        solvedLast30: data.solvedLast30 ?? 0,
+        currentStreak: data.currentStreak ?? 0,
+        longestStreak: data.longestStreak ?? 0,
+        leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
+        username: data.username,
+        publicProfile: data.publicProfile ?? false,
+        degreeLevel: data.degreeLevel,
+        program: data.program,
+        graduationYear: data.graduationYear,
+      };
+    })
+  );
 
   logger.info(`Found ${allUsers.length} users in leaderboards collection`);
 
