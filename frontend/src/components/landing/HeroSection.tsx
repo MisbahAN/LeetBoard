@@ -27,6 +27,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [topUsers, setTopUsers] = useState<LeaderboardUser[]>([]);
+  const [lastUpdated, setLastUpdated] = useState<string>("");
 
   useEffect(() => {
     const fetchTopUsers = async () => {
@@ -38,7 +39,32 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
         if (cacheDoc.exists()) {
           const data = cacheDoc.data();
           const users = data?.users || [];
-          setTopUsers(users.slice(0, 4));
+
+          // Only show specific users
+          const allowedUsernames = ['misbahan', 'muhzain05', 'raahim24k'];
+          const allowedDisplayNames = ['Raahim Khan'];
+          const filteredUsers = users.filter((user: LeaderboardUser) =>
+            allowedUsernames.includes(user.leetcodeUsername || '') ||
+            allowedDisplayNames.includes(user.displayName)
+          );
+
+          setTopUsers(filteredUsers.slice(0, 4));
+
+          // Format last updated time
+          if (data?.lastUpdated) {
+            const timestamp = data.lastUpdated;
+            const date = timestamp._seconds
+              ? new Date(timestamp._seconds * 1000)
+              : new Date(timestamp.seconds * 1000);
+            const timeStr = date.toLocaleTimeString('en-US', {
+              hour: 'numeric',
+              minute: '2-digit',
+              hour12: true
+            });
+            setLastUpdated(`Updated at ${timeStr}`);
+          } else {
+            setLastUpdated('Updated recently');
+          }
         }
       } catch (err) {
         console.error("Error fetching top users:", err);
@@ -152,7 +178,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
                   </span>
-                  <span className="tracking-tight">Updated 2m ago</span>
+                  <span className="tracking-tight">{lastUpdated || 'Updated recently'}</span>
                 </span>
               </div>
 

@@ -7,7 +7,6 @@ import AppLayout from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { functions } from "@/lib/firebase";
 import { httpsCallable } from "firebase/functions";
-import { convertCalendarData } from "@/lib/calendarUtils";
 
 // Types for Firestore data
 type FirestoreTimestamp =
@@ -488,7 +487,7 @@ const Dashboard = () => {
           {/* Activity Heatmap */}
           <div className="relative">
             <SubmissionHeatmap
-              submissionCalendar={convertCalendarData(calendarData?.submissionCalendar)}
+              submissionCalendar={calendarData?.submissionCalendar}
               year={currentYear}
               availableYears={availableYears}
               streak={{
