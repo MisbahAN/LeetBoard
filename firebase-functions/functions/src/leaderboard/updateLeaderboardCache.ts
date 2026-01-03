@@ -66,19 +66,8 @@ export async function updateLeaderboardCacheForUser(
       // Remove existing entry for this user
       users = users.filter(u => u.leetcodeUsername !== username);
 
-      // Check visibility filter for public caches
-      const isPublic = leaderboardData.publicProfile === true;
+      // Check username visibility (publicProfile no longer used for filtering)
       const showUsername = leaderboardData.leetcodeProfilePublic === true;
-
-      if (visibility === "public" && !isPublic) {
-        // User is not public, just remove them from public caches
-        batch.set(cacheRef, {
-          users,
-          lastUpdated: FieldValue.serverTimestamp(),
-          totalUsers: users.length,
-        });
-        continue;
-      }
 
       // Create new user entry
       const newUser: LeaderboardUser = {
