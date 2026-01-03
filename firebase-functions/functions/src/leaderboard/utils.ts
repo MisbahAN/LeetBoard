@@ -44,9 +44,13 @@ export const UNIVERSITY_LOGOS: Record<string, string> = {
   'University of Waterloo': '/university-logos/uwaterloo.webp',
   'University of Toronto': '/university-logos/utoronto.png',
   'University of British Columbia': '/university-logos/ubc.png',
-  'York University': '/university-logos/yorku.png',
   'Simon Fraser University': '/university-logos/sfu.png',
-  'University of Ottawa': '/university-logos/uottawa.png',
+  'York University': '/university-logos/yorku.png',
+  'University of Ottawa': '/university-logos/uottawa.svg',
+  'Ontario Tech University': '/university-logos/ontariotechu.png',
+  'Toronto Metropolitan University': '/university-logos/tmu.png',
+  'McGill University': '/university-logos/mcgill.svg',
+  'McMaster University': '/university-logos/mcmaster.svg',
 };
 
 /**
