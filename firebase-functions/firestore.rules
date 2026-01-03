@@ -35,9 +35,9 @@ service cloud.firestore {
       allow read, write: if false;  // Only Cloud Functions can access
     }
 
-    // leaderboardCache collection - read-only for authenticated users
+    // leaderboardCache collection - publicly readable for landing page
     match /leaderboardCache/{cacheDoc} {
-      allow read: if request.auth != null;
+      allow read: if true;  // Public read access
       allow write: if false; // Only Cloud Functions
     }
 
