@@ -2,6 +2,7 @@ import {onSchedule} from "firebase-functions/v2/scheduler";
 import {logger} from "firebase-functions/logger";
 import {getFirestore, FieldValue} from "firebase-admin/firestore";
 import {chunkArray, sleep} from "./utils";
+import {computeLongestStreakAllTime} from "../index";
 
 const db = getFirestore();
 
@@ -166,7 +167,9 @@ async function refreshUserData(user: User) {
     // Compute aggregates - always compute from calendar data, don't trust API streak value
     const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month, not rolling 30 days
     const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
-    const longestStreak = computeLongestStreak(parsedCalendar);
+    // Compute all-time longest streak across all active years
+    const activeYears = calendarData.activeYears || [new Date().getFullYear()];
+    const longestStreak = await computeLongestStreakAllTime(leetcodeUsername, activeYears);
 
     // Get user data for graduation year and program
     const userDoc = await db.collection("users").doc(uid).get();
@@ -181,11 +184,14 @@ async function refreshUserData(user: User) {
     }
 
     // Prepare documents
+    // Priority for avatar: LeetCode avatar (current) → LeetCode avatar (cached) → Google photo → null
+    const avatar = profileData.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
+
     const leaderboardDoc = {
       uid,
       username: leetcodeUsername,
       displayName: userData?.fullName ?? profileData.name ?? leetcodeUsername, // Use users.fullName first
-      avatar: profileData.avatar ?? null,
+      avatar,
       university: userData?.university ?? null,
       degreeLevel: userData?.degreeLevel ?? null,
       totalSolved: profileData.totalSolved ?? 0,
@@ -277,22 +283,6 @@ function computeCurrentStreak(calendar: SubmissionCalendarMap): number {
   return streak;
 }
 
-function computeLongestStreak(calendar: SubmissionCalendarMap): number {
-  const activeDays = Array.from(buildActiveDaySet(calendar)).sort((a, b) => a - b);
-  if (activeDays.length === 0) return 0;
-  let longest = 1;
-  let current = 1;
-  for (let i = 1; i < activeDays.length; i += 1) {
-    if (activeDays[i] === activeDays[i - 1] + 1) {
-      current += 1;
-    } else {
-      current = 1;
-    }
-    longest = Math.max(longest, current);
-  }
-  return longest;
-}
-
 function buildActiveDaySet(calendar: SubmissionCalendarMap): Set<number> {
   const days = new Set<number>();
   for (const [timestamp, submissions] of Object.entries(calendar)) {
@@ -318,25 +308,35 @@ async function rebuildCache(): Promise<void> {
   // 1. Read ALL users from leaderboards collection
   const leaderboardsSnapshot = await db.collection("leaderboards").get();
 
-  const allUsers = leaderboardsSnapshot.docs.map(doc => {
-    const data = doc.data();
-    return {
-      uid: data.uid, // Use uid from document data, not document ID
-      displayName: data.displayName,
-      avatar: data.avatar ?? null,
-      university: data.university,
-      totalSolved: data.totalSolved ?? 0,
-      solvedLast30: data.solvedLast30 ?? 0,
-      currentStreak: data.currentStreak ?? 0,
-      longestStreak: data.longestStreak ?? 0,
-      leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
-      username: data.username,
-      publicProfile: data.publicProfile ?? false,
-      degreeLevel: data.degreeLevel,
-      program: data.program,
-      graduationYear: data.graduationYear,
-    };
-  });
+  // Also get user data for avatar fallback
+  const allUsers = await Promise.all(
+    leaderboardsSnapshot.docs.map(async (doc) => {
+      const data = doc.data();
+      // Fetch user document for Google photo fallback
+      const userDoc = await db.collection("users").doc(data.uid).get();
+      const userData = userDoc.data();
+
+      // Priority for avatar: LeetCode avatar (leaderboard) → LeetCode avatar (user) → Google photo → null
+      const avatar = data.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
+
+      return {
+        uid: data.uid, // Use uid from document data, not document ID
+        displayName: data.displayName,
+        avatar,
+        university: data.university,
+        totalSolved: data.totalSolved ?? 0,
+        solvedLast30: data.solvedLast30 ?? 0,
+        currentStreak: data.currentStreak ?? 0,
+        longestStreak: data.longestStreak ?? 0,
+        leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
+        username: data.username,
+        publicProfile: data.publicProfile ?? false,
+        degreeLevel: data.degreeLevel,
+        program: data.program,
+        graduationYear: data.graduationYear,
+      };
+    })
+  );
 
   logger.info(`Found ${allUsers.length} users in leaderboards collection`);
 
