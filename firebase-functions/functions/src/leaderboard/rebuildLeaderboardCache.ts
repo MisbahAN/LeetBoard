@@ -71,9 +71,8 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
           })
         );
 
-        // Build public leaderboard (only publicProfile: true)
-        const publicUsersData = allUsers.filter(u => u.publicProfile === true);
-        const publicUsers = buildSortedLeaderboard(publicUsersData, metric);
+        // Build public leaderboard (all users - publicProfile no longer used for filtering)
+        const publicUsers = buildSortedLeaderboard(allUsers, metric);
 
         cacheWrites.push(
           db.collection("leaderboardCache").doc(`public-${metric}`).set({

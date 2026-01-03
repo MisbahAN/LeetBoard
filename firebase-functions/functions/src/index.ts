@@ -57,7 +57,6 @@ interface SaveProfileInfoRequest {
   degreeLevel: string;
   program: string;
   graduationYear: number;
-  publicProfile?: boolean;
   leetcodeProfilePublic?: boolean;
 }
 
@@ -112,7 +111,7 @@ interface UsersDoc {
   graduationYear?: number;
   program?: string;
   fullName?: string;
-  publicProfile?: boolean;
+  publicProfile?: boolean; // Read for backwards compat, but don't use for filtering
   leetcodeProfilePublic?: boolean;
 }
 
@@ -283,7 +282,6 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
       program: userData.program ?? null,
-      publicProfile: userData.publicProfile ?? false,
       leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
       lastUpdatedAt: now,
     };
@@ -892,7 +890,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
     }
 
     // Validate required fields
-    const { firstName, lastName, degreeLevel, program, graduationYear, publicProfile, leetcodeProfilePublic } = request.data;
+    const { firstName, lastName, degreeLevel, program, graduationYear, leetcodeProfilePublic } = request.data;
 
     if (!firstName || !lastName || !degreeLevel || !program || !graduationYear) {
       throw new HttpsError(
@@ -950,10 +948,7 @@ export const saveProfileInfo = onCall<SaveProfileInfoRequest>(
       updatedAt: FieldValue.serverTimestamp(),
     };
 
-    // Add visibility settings if provided
-    if (publicProfile !== undefined) {
-      updates.publicProfile = publicProfile;
-    }
+    // Add leetcodeProfilePublic setting if provided
     if (leetcodeProfilePublic !== undefined) {
       updates.leetcodeProfilePublic = leetcodeProfilePublic;
     }
@@ -1285,7 +1280,6 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       degreeLevel: userData.degreeLevel ?? null,
       graduationYear: userData.graduationYear ?? null,
       program: userData.program ?? null,
-      publicProfile: userData.publicProfile ?? false,
       leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
       lastUpdatedAt: syncedAt,
     };
@@ -1573,7 +1567,6 @@ async function syncUserProfile(
     degreeLevel: userData.degreeLevel ?? null,
     graduationYear: userData.graduationYear ?? null,
     program: userData.program ?? null,
-    publicProfile: userData.publicProfile ?? false,
     leetcodeProfilePublic: userData.leetcodeProfilePublic ?? false,
     lastUpdatedAt: now,
   };
@@ -1717,7 +1710,6 @@ interface UpdateProfileInfoRequest {
 }
 
 interface UpdateUserSettingsRequest {
-  publicProfile?: boolean;
   leetcodeProfilePublic?: boolean;
 }
 
@@ -1733,9 +1725,9 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
     }
 
     // Extract settings (at least one must be provided)
-    const { publicProfile, leetcodeProfilePublic } = request.data;
+    const { leetcodeProfilePublic } = request.data;
 
-    if (publicProfile === undefined && leetcodeProfilePublic === undefined) {
+    if (leetcodeProfilePublic === undefined) {
       throw new HttpsError(
         "invalid-argument",
         "At least one setting must be provided."
@@ -1747,13 +1739,6 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
       updatedAt: FieldValue.serverTimestamp(),
     };
 
-    if (publicProfile !== undefined) {
-      if (typeof publicProfile !== "boolean") {
-        throw new HttpsError("invalid-argument", "publicProfile must be a boolean.");
-      }
-      updates.publicProfile = publicProfile;
-    }
-
     if (leetcodeProfilePublic !== undefined) {
       if (typeof leetcodeProfilePublic !== "boolean") {
         throw new HttpsError("invalid-argument", "leetcodeProfilePublic must be a boolean.");
@@ -1764,8 +1749,8 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
     // Update user document
     await db.collection("users").doc(authUid).update(updates);
 
-    // If publicProfile or leetcodeProfilePublic changed, also update leaderboards collection
-    if (publicProfile !== undefined || leetcodeProfilePublic !== undefined) {
+    // If leetcodeProfilePublic changed, also update leaderboards collection
+    if (leetcodeProfilePublic !== undefined) {
       const userDoc = await db.collection("users").doc(authUid).get();
       const userData = userDoc.data();
 
@@ -1774,9 +1759,6 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
           lastUpdatedAt: FieldValue.serverTimestamp(),
         };
 
-        if (publicProfile !== undefined) {
-          leaderboardUpdates.publicProfile = publicProfile;
-        }
         if (leetcodeProfilePublic !== undefined) {
           leaderboardUpdates.leetcodeProfilePublic = leetcodeProfilePublic;
         }
@@ -1794,13 +1776,11 @@ export const updateUserSettings = onCall<UpdateUserSettingsRequest>(
 
     logger.info("User settings updated", {
       uid: authUid,
-      publicProfile,
       leetcodeProfilePublic,
     });
 
     return {
       success: true,
-      publicProfile,
       leetcodeProfilePublic,
     };
   }
