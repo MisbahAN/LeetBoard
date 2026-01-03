@@ -349,9 +349,6 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
                           <p className="font-medium text-sm">
                             {isFuture ? "No submissions yet" : `${day.count} submission${day.count !== 1 ? "s" : ""}`}
                           </p>
-                          <p className="text-xs text-muted-foreground">
-                            {formatDateForTooltip(day.date)}
-                          </p>
                         </TooltipContent>
                       )}
                     </Tooltip>
