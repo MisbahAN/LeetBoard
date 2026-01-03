@@ -372,6 +372,10 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
           </div>
           <span>More</span>
         </div>
+        {/* Timezone helper text */}
+        <div className="flex items-center justify-end mt-2 text-xs text-muted-foreground">
+          <span>Dates align with LeetCode (Pacific Time)</span>
+        </div>
       </div>
     </div>
   );
