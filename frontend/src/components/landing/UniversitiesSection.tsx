@@ -21,6 +21,34 @@ const universities = [
     name: "University of British Columbia",
     logo: "/university-logos/ubc.png",
   },
+  {
+    name: "Simon Fraser University",
+    logo: "/university-logos/sfu.png",
+  },
+  {
+    name: "York University",
+    logo: "/university-logos/yorku.png",
+  },
+  {
+    name: "University of Ottawa",
+    logo: "/university-logos/uottawa.png",
+  },
+  {
+    name: "Ontario Tech University",
+    logo: "/university-logos/ontariotechu.png",
+  },
+  {
+    name: "Toronto Metropolitan University",
+    logo: "/university-logos/tmu.png",
+  },
+  {
+    name: "McGill University",
+    logo: "/university-logos/mcgill.png",
+  },
+  {
+    name: "McMaster University",
+    logo: "/university-logos/mcmaster.png",
+  },
 ];
 
 const UniversitiesSection = () => {
