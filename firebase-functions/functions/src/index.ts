@@ -1028,7 +1028,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       );
     }
 
-    // Rate limiting: max 5 code generation requests per 24 hours
+    // Rate limiting: max 50 code generation requests per 24 hours (increased for testing)
     const now = new Date();
     const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
@@ -1038,7 +1038,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       .where("createdAt", ">", twentyFourHoursAgo)
       .get();
 
-    if (recentCodes.size >= 5) {
+    if (recentCodes.size >= 50) {
       throw new HttpsError(
         "resource-exhausted",
         "Too many code generation requests. Please try again in 24 hours."
