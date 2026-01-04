@@ -42,10 +42,9 @@ const Onboarding = () => {
     setIsAnimating(true);
     setCompletedSteps((prev) => new Set([...prev, 2]));
     setTimeout(() => {
+      setCurrentStep(3);
       setIsAnimating(false);
-      // Navigate to separate LeetCode verification page like it was originally
-      navigate("/verify-leetcode", { replace: true });
-    }, 1300); // Faster transition to LeetCode step
+    }, 2200); // Match animation timing
   };
 
   const handleLeetCodeComplete = () => {
@@ -63,7 +62,7 @@ const Onboarding = () => {
     <div className="min-h-screen bg-background flex flex-col">
       {/* Simplified header */}
       <header className="border-b border-border py-4 px-4 z-10">
-        <div className="max-w-md mx-auto flex items-center justify-between">
+        <div className="max-w-2xl mx-auto flex items-center justify-between">
           <span className="text-sm text-muted-foreground">LeetBoard</span>
           <span className="text-sm text-muted-foreground">
             Step {currentStep} of 3
