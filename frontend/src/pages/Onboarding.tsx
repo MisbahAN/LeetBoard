@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import AppNavbar from "@/components/layout/AppNavbar";
 import OnboardingMap from "@/components/onboarding/OnboardingMap";
 import VerifyEmailStep from "@/components/onboarding/VerifyEmailStep";
 import ProfileInfoStep from "@/components/onboarding/ProfileInfoStep";
@@ -60,18 +61,19 @@ const Onboarding = () => {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Simplified header */}
-      <header className="border-b border-border py-4 px-4 z-10">
-        <div className="max-w-2xl mx-auto flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">LeetBoard</span>
-          <span className="text-sm text-muted-foreground">
-            Step {currentStep} of 3
-          </span>
-        </div>
-      </header>
+      <AppNavbar
+        isLoggedIn={true}
+        user={userProfile ? {
+          displayName: userProfile.displayName || '',
+          firstName: userProfile.firstName || '',
+          lastName: userProfile.lastName || '',
+          leetcodeAvatar: userProfile.leetcodeAvatar || null,
+          googleAvatar: userProfile.photoURL || null,
+        } : undefined}
+      />
 
       {/* Map container */}
-      <main className="flex-1">
+      <main className="flex-1 pt-24">
         <OnboardingMap currentStep={currentStep} completedSteps={completedSteps}>
           {currentStep === 1 && (
             <VerifyEmailStep onVerified={handleEmailVerified} disabled={isAnimating} />
