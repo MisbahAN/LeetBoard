@@ -17,16 +17,18 @@ const Onboarding = () => {
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [isAnimating, setIsAnimating] = useState(false);
 
-  // Determine initial step based on user's progress
+  // Determine initial step based on user's progress (only on mount)
   useEffect(() => {
     if (loading || !userProfile) return;
 
-    // If email is verified, skip to step 2 and mark step 1 as completed
-    if (userProfile.emailVerified) {
+    // Only set initial step if we're still on step 1 (haven't progressed yet)
+    // This prevents resetting the step when userProfile updates
+    if (userProfile.emailVerified && currentStep === 1) {
       setCurrentStep(2);
       setCompletedSteps(new Set([1])); // Mark Email step as completed
       setVerifiedEmail(userProfile.universityEmail || null);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, userProfile]);
 
   const handleEmailVerified = (email: string) => {
