@@ -1045,6 +1045,26 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       );
     }
 
+    // Delete any existing unverified codes for this user and username
+    // This ensures users can regenerate a new code if they lost the previous one
+    const existingUnverifiedCodes = await db
+      .collection("leetcodeVerifications")
+      .where("uid", "==", authUid)
+      .where("leetcodeUsername", "==", leetcodeUsername)
+      .where("verified", "==", false)
+      .get();
+
+    const deletePromises = existingUnverifiedCodes.docs.map((doc) => doc.ref.delete());
+    await Promise.all(deletePromises);
+
+    if (deletePromises.length > 0) {
+      logger.info("Deleted old unverified codes before generating new one", {
+        uid: authUid,
+        username: leetcodeUsername,
+        count: deletePromises.length,
+      });
+    }
+
     // Generate unique code (retry on collision)
     let verificationCode: string;
     let isUnique = false;
