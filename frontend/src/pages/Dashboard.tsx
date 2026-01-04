@@ -231,7 +231,7 @@ const Dashboard = () => {
   // Add redirect for unverified users (safety check for edge cases)
   useEffect(() => {
     if (!loading && userProfile && !userProfile.leetcodeVerified) {
-      navigate("/verify-leetcode", { replace: true });
+      navigate("/onboarding", { replace: true });
     }
   }, [loading, userProfile, navigate]);
 
