@@ -129,7 +129,8 @@ function findInsertPosition(
 
   while (left < right) {
     const mid = Math.floor((left + right) / 2);
-    if (compareUsers(users[mid], newUser, metric) > 0) {
+    // Binary search for descending order: move right if mid < newUser
+    if (compareUsers(users[mid], newUser, metric) < 0) {
       left = mid + 1;
     } else {
       right = mid;
