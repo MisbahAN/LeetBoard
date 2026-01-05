@@ -129,7 +129,8 @@ function findInsertPosition(
 
   while (left < right) {
     const mid = Math.floor((left + right) / 2);
-    if (compareUsers(users[mid], newUser, metric) > 0) {
+    // Binary search for descending order: move right if mid < newUser
+    if (compareUsers(users[mid], newUser, metric) < 0) {
       left = mid + 1;
     } else {
       right = mid;
@@ -187,6 +188,13 @@ function getUniversityLogo(university: string | null): string | null {
     "University of Waterloo": "/university-logos/uwaterloo.webp",
     "University of Toronto": "/university-logos/utoronto.png",
     "University of British Columbia": "/university-logos/ubc.png",
+    "Simon Fraser University": "/university-logos/sfu.png",
+    "York University": "/university-logos/yorku.png",
+    "University of Ottawa": "/university-logos/uottawa.svg",
+    "Ontario Tech University": "/university-logos/ontariotechu.png",
+    "Toronto Metropolitan University": "/university-logos/tmu.png",
+    "McGill University": "/university-logos/mcgill.svg",
+    "McMaster University": "/university-logos/mcmaster.svg",
   };
 
   return universityLogos[university] || null;

@@ -30,12 +30,6 @@ const UniversitiesSection = () => {
           ))}
         </div>
 
-        <div className="universities-cta-wrapper">
-          <button className="university-cta-button">
-            Request your university
-          </button>
-        </div>
-
         <p className="universities-footer">
           New universities added based on demand
         </p>

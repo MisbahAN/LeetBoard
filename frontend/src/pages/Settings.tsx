@@ -400,7 +400,7 @@ const Settings = () => {
               <p className="text-sm text-muted-foreground">
                 No LeetCode account linked. Link your account to unlock your dashboard.
               </p>
-              <Button onClick={() => navigate("/verify-leetcode")}>
+              <Button onClick={() => navigate("/onboarding")}>
                 Link LeetCode
               </Button>
             </div>
