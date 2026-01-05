@@ -38,6 +38,12 @@ const SUPPORTED_UNIVERSITIES = [
   { domain: "yorku.ca", name: "York University" },
   { domain: "sfu.ca", name: "Simon Fraser University" },
   { domain: "uottawa.ca", name: "University of Ottawa" },
+  { domain: "ontariotechu.ca", name: "Ontario Tech University" },
+  { domain: "uoit.ca", name: "Ontario Tech University" }, // Legacy domain
+  { domain: "torontomu.ca", name: "Toronto Metropolitan University" },
+  { domain: "ryerson.ca", name: "Toronto Metropolitan University" }, // Legacy domain
+  { domain: "mcgill.ca", name: "McGill University" },
+  { domain: "mcmaster.ca", name: "McMaster University" },
 ];
 
 const SUPPORTED_DOMAINS = SUPPORTED_UNIVERSITIES.map((u) => u.domain);
@@ -1022,7 +1028,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       );
     }
 
-    // Rate limiting: max 5 code generation requests per 24 hours
+    // Rate limiting: max 50 code generation requests per 24 hours (increased for testing)
     const now = new Date();
     const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
 
@@ -1032,11 +1038,31 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       .where("createdAt", ">", twentyFourHoursAgo)
       .get();
 
-    if (recentCodes.size >= 5) {
+    if (recentCodes.size >= 50) {
       throw new HttpsError(
         "resource-exhausted",
         "Too many code generation requests. Please try again in 24 hours."
       );
+    }
+
+    // Delete any existing unverified codes for this user and username
+    // This ensures users can regenerate a new code if they lost the previous one
+    const existingUnverifiedCodes = await db
+      .collection("leetcodeVerifications")
+      .where("uid", "==", authUid)
+      .where("leetcodeUsername", "==", leetcodeUsername)
+      .where("verified", "==", false)
+      .get();
+
+    const deletePromises = existingUnverifiedCodes.docs.map((doc) => doc.ref.delete());
+    await Promise.all(deletePromises);
+
+    if (deletePromises.length > 0) {
+      logger.info("Deleted old unverified codes before generating new one", {
+        uid: authUid,
+        username: leetcodeUsername,
+        count: deletePromises.length,
+      });
     }
 
     // Generate unique code (retry on collision)
