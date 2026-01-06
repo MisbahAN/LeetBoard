@@ -233,7 +233,8 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
       fetchFromRender<RenderBadgesResponse>(`${linkedUsername}/badges?_t=${cacheBuster}`),
     ]);
 
-    const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+    // Build calendar from recentSubmissions using Pacific Time dates
+    const parsedCalendar = buildCalendarFromSubmissions(stats.recentSubmissions ?? []);
 
     // Process recent submissions to deduplicate and filter for accepted only
     logger.info("DEBUG ingestLeetCode: About to process submissions", {
@@ -512,6 +513,40 @@ function sanitizeCalendarMap(map: Record<string, unknown>): SubmissionCalendarMa
     }
   }
   return result;
+}
+
+/**
+ * Build submission calendar from recentSubmissions using Pacific Time dates.
+ * Converts each submission timestamp to Pacific Time date (YYYY-MM-DD),
+ * then converts that date back to Unix timestamp at midnight PT.
+ */
+function buildCalendarFromSubmissions(submissions: Array<Record<string, unknown>>): Record<string, number> {
+  const calendar: Record<string, number> = {};
+
+  for (const sub of submissions) {
+    const timestamp = Number(sub.timestamp);
+    if (!Number.isFinite(timestamp)) continue;
+
+    // Convert to Pacific Time date
+    const date = new Date(timestamp * 1000);
+    const formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    });
+    const dateStr = formatter.format(date);
+
+    // Convert back to Unix timestamp at midnight PT
+    const [year, month, day] = dateStr.split('-').map(Number);
+    const midnightPT = new Date(Date.UTC(year, month - 1, day));
+    midnightPT.setUTCHours(midnightPT.getUTCHours() + 8); // PT is UTC-8
+    const dayTimestamp = Math.floor(midnightPT.getTime() / 1000).toString();
+
+    calendar[dayTimestamp] = (calendar[dayTimestamp] || 0) + 1;
+  }
+
+  return calendar;
 }
 
 /**
@@ -1262,8 +1297,8 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
       fetchFromRender<RenderBadgesResponse>(`${leetcodeUsername}/badges`),
     ]);
 
-    // Parse and compute calendar stats
-    const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+    // Build calendar from recentSubmissions using Pacific Time dates
+    const parsedCalendar = buildCalendarFromSubmissions(stats.recentSubmissions ?? []);
 
     // Process recent submissions to deduplicate and filter for accepted only
     const processedSubmissions = getUniqueAcceptedSubmissions(
@@ -1544,7 +1579,8 @@ async function syncUserProfile(
     fetchFromRender<RenderBadgesResponse>(`${username}/badges?_t=${cacheBuster}`),
   ]);
 
-  const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
+  // Build calendar from recentSubmissions using Pacific Time dates
+  const parsedCalendar = buildCalendarFromSubmissions(stats.recentSubmissions ?? []);
 
   // Process recent submissions to deduplicate and filter for accepted only
   const processedSubmissions = getUniqueAcceptedSubmissions(
