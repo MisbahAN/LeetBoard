@@ -32,32 +32,32 @@ const Onboarding = () => {
   }, [loading, userProfile]);
 
   const handleEmailVerified = (email: string) => {
-    setIsAnimating(true);
     setVerifiedEmail(email);
     setCompletedSteps((prev) => new Set([...prev, 1]));
+    setCurrentStep(2);
+    setIsAnimating(true);
     setTimeout(() => {
-      setCurrentStep(2);
       setIsAnimating(false);
-    }, 2200); // 1000ms line + 1200ms camera
+    }, 300);
   };
 
   const handleProfileComplete = () => {
-    setIsAnimating(true);
     setCompletedSteps((prev) => new Set([...prev, 2]));
+    setCurrentStep(3);
+    setIsAnimating(true);
     setTimeout(() => {
-      setCurrentStep(3);
       setIsAnimating(false);
-    }, 2200); // Match animation timing
+    }, 300);
   };
 
   const handleLeetCodeComplete = () => {
-    setIsAnimating(true);
     setCompletedSteps((prev) => new Set([...prev, 3]));
+    setIsAnimating(true);
     setTimeout(() => {
       setIsAnimating(false);
       // In real implementation: mark onboarding complete in Firestore
       navigate("/dashboard", { replace: true });
-    }, 2200);
+    }, 300);
   };
 
 
