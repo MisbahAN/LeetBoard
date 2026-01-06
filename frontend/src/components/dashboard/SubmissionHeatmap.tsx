@@ -312,9 +312,18 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
                           side="top"
                           className="bg-popover border-border px-3 py-2"
                         >
-                          <p className="font-medium text-sm">
-                            {isFuture ? "No submissions yet" : `${day.count} submission${day.count !== 1 ? "s" : ""}`}
-                          </p>
+                          <div className="text-sm">
+                            <p className="font-medium">
+                              {isFuture ? "No submissions yet" : `${day.count} submission${day.count !== 1 ? "s" : ""}`}
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-0.5">
+                              {day.date.toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric'
+                              })}
+                            </p>
+                          </div>
                         </TooltipContent>
                       )}
                     </Tooltip>
