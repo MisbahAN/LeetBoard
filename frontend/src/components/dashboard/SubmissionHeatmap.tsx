@@ -61,9 +61,6 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
   // Local state for selected year
   const [selectedYear, setSelectedYear] = useState(year);
 
-  // Check if we have any data
-  const hasData = submissionCalendar && Object.keys(submissionCalendar).length > 0;
-
   // Convert the calendar data to Pacific Time
   const normalizedCalendar = useMemo(() => {
     return convertCalendarData(submissionCalendar);
@@ -79,7 +76,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
     if (availableYears && availableYears.length > 0) {
       // Add all available years from props
       availableYears.forEach(y => years.add(y));
-    } else if (hasData) {
+    } else if (submissionCalendar && Object.keys(submissionCalendar).length > 0) {
       // Extract years from calendar data
       Object.keys(normalizedCalendar).forEach((dateStr) => {
         const yearNum = parseInt(dateStr.split("-")[0], 10);
@@ -90,7 +87,10 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
     }
 
     return Array.from(years).sort((a, b) => b - a); // Sort descending (newest first)
-  }, [availableYears, normalizedCalendar, hasData, year]);
+  }, [availableYears, normalizedCalendar, submissionCalendar, year]);
+
+  // Check if we have any activity across any years
+  const hasAnyActivity = yearsToShow.length > 0;
 
   // Handle year change
   const handleYearChange = (newYear: string) => {
@@ -192,7 +192,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
   }, [displayYear, normalizedCalendar]);
 
   // Empty state
-  if (!hasData) {
+  if (!hasAnyActivity) {
     return (
       <div className="bg-card rounded-xl border border-border p-6">
         <div className="flex items-center justify-between mb-4">
