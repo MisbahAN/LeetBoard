@@ -223,7 +223,7 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
 
   // Input state
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold mb-2">verify your university email</h1>
         <p className="text-muted-foreground">
@@ -234,7 +234,7 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
         </p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-5">
         <div className="space-y-2">
           <Label htmlFor="university">University</Label>
           <Select value={selectedDomain} onValueChange={handleDomainChange}>
