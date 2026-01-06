@@ -554,11 +554,18 @@ function getUniqueAcceptedSubmissions(
 function computeSolvedCurrentMonth(
   recentSubmissions: Array<Record<string, unknown>>
 ): number {
+  // Get current year and month in Pacific Time
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const currentMonth = now.getMonth(); // 0-11
+  const formatter = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Los_Angeles',
+    year: 'numeric',
+    month: 'numeric'
+  });
+  const parts = formatter.formatToParts(now);
+  const currentYear = Number(parts.find(p => p.type === 'year')?.value);
+  const currentMonth = Number(parts.find(p => p.type === 'month')?.value); // 1-12
 
-  // Filter to accepted submissions in current month
+  // Filter to accepted submissions in current month (using Pacific Time)
   const uniqueProblemsThisMonth = new Set<string>();
 
   for (const sub of recentSubmissions) {
@@ -567,11 +574,18 @@ function computeSolvedCurrentMonth(
     const timestamp = Number(sub.timestamp);
     if (!Number.isFinite(timestamp)) continue;
 
+    // Convert timestamp to Pacific Time date
     const subDate = new Date(timestamp * 1000);
-    if (
-      subDate.getFullYear() === currentYear &&
-      subDate.getMonth() === currentMonth
-    ) {
+    const subFormatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric',
+      month: 'numeric'
+    });
+    const subParts = subFormatter.formatToParts(subDate);
+    const subYear = Number(subParts.find(p => p.type === 'year')?.value);
+    const subMonth = Number(subParts.find(p => p.type === 'month')?.value);
+
+    if (subYear === currentYear && subMonth === currentMonth) {
       const slug = sub.titleSlug as string;
       if (slug) {
         uniqueProblemsThisMonth.add(slug);

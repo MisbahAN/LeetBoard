@@ -176,7 +176,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
         <h1 className="text-2xl font-bold mb-2">Verify LeetCode Profile</h1>
         <p className="text-muted-foreground">
@@ -232,7 +232,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
               </span>
               Add Code to Your LeetCode Profile
             </h3>
-            <div className="bg-muted p-4 rounded-lg space-y-3">
+            <div className="bg-card/50 p-4 rounded-lg space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <code className="text-lg font-mono font-bold">
                   {verificationCode}
@@ -247,7 +247,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
                   Copy
                 </Button>
               </div>
-              <div className="space-y-2 text-sm">
+              <div className="space-y-2 text-sm leading-relaxed">
                 <p>Follow these steps:</p>
                 <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
                   <li>Click the button below to open your LeetCode profile settings</li>
