@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 
 interface ProtectedRouteProps {
@@ -9,13 +9,6 @@ interface ProtectedRouteProps {
 
 const ProtectedRoute = ({ children, requireOnboarding = true }: ProtectedRouteProps) => {
   const { user, userProfile, loading } = useAuth();
-  const [searchParams] = useSearchParams();
-
-  // TESTING BYPASS: Check for ?bypass=true in URL
-  const bypassAuth = searchParams.get('bypass') === 'true';
-  if (bypassAuth) {
-    return <>{children}</>;
-  }
 
   // Show loading state while checking auth
   if (loading) {
