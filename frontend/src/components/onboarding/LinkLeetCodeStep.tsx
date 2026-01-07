@@ -176,23 +176,23 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold mb-2">Verify LeetCode Profile</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold mb-1">Verify LeetCode Profile</h1>
+        <p className="text-muted-foreground text-sm">
           Link your LeetCode account to track your progress on LeetBoard
         </p>
       </div>
 
       {/* Step 1: Enter Username */}
       <div className="space-y-2">
-        <h3 className="font-semibold flex items-center gap-2">
+        <h3 className="font-semibold flex items-center gap-2 text-sm">
           <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-sm">
             1
           </span>
           Enter Your LeetCode Username
         </h3>
-        <div className="flex gap-2">
+        <div className="flex gap-2 px-0.5">
           <Input
             type="text"
             placeholder="LeetCode username"
@@ -226,13 +226,13 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
       {verificationCode && (
         <>
           <div className="space-y-2">
-            <h3 className="font-semibold flex items-center gap-2">
+            <h3 className="font-semibold flex items-center gap-2 text-sm">
               <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-sm">
                 2
               </span>
               Add Code to Your LeetCode Profile
             </h3>
-            <div className="bg-card/50 p-4 rounded-lg space-y-3">
+            <div className="bg-card/50 p-3 rounded-lg space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <code className="text-lg font-mono font-bold">
                   {verificationCode}
@@ -247,23 +247,22 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
                   Copy
                 </Button>
               </div>
-              <div className="space-y-2 text-sm leading-relaxed">
-                <p>Follow these steps:</p>
-                <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
-                  <li>Click the button below to open your LeetCode profile settings</li>
-                  <li>Copy the verification code above: <code className="font-mono font-bold text-primary">{verificationCode}</code></li>
-                  <li>Paste it anywhere in your profile's "Summary" section</li>
-                  <li>Save your profile changes</li>
-                  <li>Come back here and click "Verify Profile" below</li>
+              <div className="space-y-1.5 text-xs leading-relaxed">
+                <p className="font-medium">Follow these steps:</p>
+                <ol className="list-decimal list-inside space-y-0.5 text-muted-foreground">
+                  <li>Click button below to open your LeetCode profile settings</li>
+                  <li>Paste code <code className="font-mono font-bold text-primary text-xs">{verificationCode}</code> in your "Summary" section</li>
+                  <li>Save changes, then click "Verify Profile" below</li>
                 </ol>
               </div>
               <Button
                 variant="outline"
+                size="sm"
                 className="w-full"
                 onClick={handleOpenLeetCode}
                 disabled={disabled}
               >
-                <ExternalLink className="mr-2 h-4 w-4" />
+                <ExternalLink className="mr-2 h-3 w-3" />
                 Open LeetCode Profile Settings
               </Button>
             </div>
@@ -271,7 +270,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
 
           {/* Step 3: Verify */}
           <div className="space-y-2">
-            <h3 className="font-semibold flex items-center gap-2">
+            <h3 className="font-semibold flex items-center gap-2 text-sm">
               <span className="flex items-center justify-center w-6 h-6 rounded-full bg-primary text-primary-foreground text-sm">
                 3
               </span>
@@ -293,8 +292,8 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
               )}
             </Button>
             {verifying && (
-              <p className="text-sm text-muted-foreground text-center">
-                This may take up to 30 seconds on first verification...
+              <p className="text-xs text-muted-foreground text-center">
+                This may take up to 30 seconds...
               </p>
             )}
           </div>

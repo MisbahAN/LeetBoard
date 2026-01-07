@@ -198,20 +198,32 @@ const Settings = () => {
       } : undefined}
     >
       {/* Header */}
-      <div className="max-w-2xl mx-auto px-4 py-4">
-        <h1 className="text-xl font-bold">Settings</h1>
-        <p className="text-sm text-muted-foreground">
+      <div className="max-w-4xl mx-auto px-12 pt-8 pb-12">
+        <h1 className="text-4xl font-bold mb-2">Settings</h1>
+        <p className="text-lg text-muted-foreground">
           Manage your profile and preferences
         </p>
       </div>
 
       {/* Main Content */}
-      <main className="max-w-2xl mx-auto px-4 py-6 space-y-8">
+      <main className="max-w-4xl mx-auto px-4 pb-16 space-y-6">
         {/* Profile Section */}
-        <section className="bg-card rounded-xl border border-border p-6">
+        <section
+          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-300"
+          style={{
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(231, 146, 19, 0.1)'
+          }}
+        >
+          {/* Hover glow effect */}
+          <div
+            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
+            style={{
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(231, 146, 19, 0.2)'
+            }}
+          />
           <div className="space-y-1 mb-6">
-            <h2 className="text-lg font-semibold">Profile</h2>
-            <p className="text-xs text-muted-foreground">
+            <h2 className="text-2xl font-bold">Profile</h2>
+            <p className="text-sm text-muted-foreground">
               Update your personal information
             </p>
           </div>
@@ -298,10 +310,21 @@ const Settings = () => {
         </section>
 
         {/* University Verification Section */}
-        <section className="bg-card rounded-xl border border-border p-6">
+        <section
+          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-300"
+          style={{
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(231, 146, 19, 0.1)'
+          }}
+        >
+          <div
+            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
+            style={{
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(231, 146, 19, 0.2)'
+            }}
+          />
           <div className="space-y-1 mb-6">
-            <h2 className="text-lg font-semibold">University Verification</h2>
-            <p className="text-xs text-muted-foreground">
+            <h2 className="text-2xl font-bold">University Verification</h2>
+            <p className="text-sm text-muted-foreground">
               Your verified university email
             </p>
           </div>
@@ -324,8 +347,19 @@ const Settings = () => {
         </section>
 
         {/* Privacy Settings Section */}
-        <section className="bg-card rounded-xl border border-border p-6">
-          <h2 className="text-lg font-semibold mb-6">Privacy Settings</h2>
+        <section
+          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-300"
+          style={{
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(231, 146, 19, 0.1)'
+          }}
+        >
+          <div
+            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
+            style={{
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(231, 146, 19, 0.2)'
+            }}
+          />
+          <h2 className="text-2xl font-bold mb-6">Privacy Settings</h2>
 
           <div className="space-y-6">
             {/* LeetCode Visibility Toggle */}
@@ -370,10 +404,21 @@ const Settings = () => {
         </section>
 
         {/* LeetCode Section */}
-        <section className="bg-card rounded-xl border border-border p-6">
+        <section
+          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-300"
+          style={{
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(231, 146, 19, 0.1)'
+          }}
+        >
+          <div
+            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
+            style={{
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(231, 146, 19, 0.2)'
+            }}
+          />
           <div className="space-y-1 mb-6">
-            <h2 className="text-lg font-semibold">LeetCode</h2>
-            <p className="text-xs text-muted-foreground">
+            <h2 className="text-2xl font-bold">LeetCode</h2>
+            <p className="text-sm text-muted-foreground">
               Manage your linked LeetCode account
             </p>
           </div>
@@ -408,13 +453,24 @@ const Settings = () => {
         </section>
 
         {/* Danger Zone */}
-        <section className="bg-card rounded-xl border border-destructive/30 p-6">
+        <section
+          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-destructive/50 hover:border-destructive/70 transition-all duration-300"
+          style={{
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(239, 68, 68, 0.1)'
+          }}
+        >
+          <div
+            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
+            style={{
+              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(239, 68, 68, 0.2)'
+            }}
+          />
           <div className="space-y-1 mb-6">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-destructive" />
-              <h2 className="text-lg font-semibold text-destructive">Danger Zone</h2>
+              <AlertTriangle className="w-6 h-6 text-destructive" />
+              <h2 className="text-2xl font-bold text-destructive">Danger Zone</h2>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               Permanently delete your account and all associated data.
             </p>
           </div>

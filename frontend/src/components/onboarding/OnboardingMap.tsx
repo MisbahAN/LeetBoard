@@ -41,7 +41,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
   const cameraOffset = -(currentStep - 1) * nodeSpacing + (typeof window !== 'undefined' ? window.innerWidth : 1024) / 2 - nodeSpacing / 2;
 
   return (
-    <div className="w-full h-full min-h-screen overflow-hidden relative">
+    <div className="w-full h-full min-h-screen overflow-x-hidden relative">
       {/* Camera viewport */}
       <div
         className={cn(
@@ -94,7 +94,7 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
               }}
             >
               <div className="flex justify-center px-8">
-                <div className="w-full max-w-md overflow-y-auto" style={{ maxHeight: 'calc(100vh - 16rem)' }}>
+                <div className="w-full max-w-md px-1 py-1">
                   {children}
                 </div>
               </div>

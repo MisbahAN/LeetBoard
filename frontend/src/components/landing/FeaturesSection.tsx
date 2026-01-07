@@ -3,21 +3,24 @@ import { ShieldCheck, Link, Trophy } from "lucide-react";
 const features = [
   {
     icon: ShieldCheck,
-    title: "students only",
+    title: "Verified students",
+    microLabel: ".edu verified",
     description:
-      "Verify with your .edu email. No randos. No fake accounts. Just real students competing fairly.",
+      "Verify with your .edu. No burners, no fake accounts.",
   },
   {
     icon: Link,
-    title: "your data, your control",
+    title: "Read-only sync",
+    microLabel: "revoke anytime",
     description:
-      "Link LeetCode with a temporary code. We sync your progress—nothing more. Remove it anytime.",
+      "We sync solved problems + streaks only. Disconnect in one click.",
   },
   {
     icon: Trophy,
-    title: "streaks that matter",
+    title: "Meaningful streaks",
+    microLabel: "daily heatmap",
     description:
-      "Heatmaps. Leaderboards. Private rooms with your friends. See who's actually putting in the work.",
+      "Heatmaps, leaderboards, and private rooms for your grind group.",
   },
 ];
 
@@ -30,9 +33,9 @@ const FeaturesSection = () => {
             No BS. Just progress.
           </h2>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-            We built this because existing tools don't cut it. Track what matters.
+            Your classmates are grinding. The leaderboard doesn't lie.
             <br />
-            Compare with peers who count.
+            Track your streak or watch theirs grow.
           </p>
         </div>
 
@@ -54,10 +57,18 @@ const FeaturesSection = () => {
                 }}
               />
 
-              <div className="flex justify-center mb-6">
-                <div className="p-3 rounded-xl bg-primary/10 group-hover:bg-primary/20 transition-colors duration-300">
-                  <feature.icon className="w-7 h-7 text-primary" />
+              <div className="flex flex-col items-center mb-6">
+                <div
+                  className="p-3 rounded-xl ring-1 ring-primary/20 group-hover:scale-105 transition-all duration-300"
+                  style={{
+                    background: 'radial-gradient(circle, hsl(36 85% 49% / 0.15) 0%, hsl(36 85% 49% / 0.10) 50%, hsl(36 85% 49% / 0.05) 100%)'
+                  }}
+                >
+                  <feature.icon className="w-8 h-8 text-primary" />
                 </div>
+                <span className="text-[10px] uppercase tracking-wider text-primary/60 mt-2 font-medium">
+                  {feature.microLabel}
+                </span>
               </div>
               <h3 className="text-xl font-semibold mb-3 text-center">{feature.title}</h3>
               <p className="text-muted-foreground text-sm leading-relaxed text-center">
