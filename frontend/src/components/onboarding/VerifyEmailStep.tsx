@@ -253,7 +253,7 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
 
         <div className="space-y-2">
           <Label htmlFor="email">University email</Label>
-          <div className="flex gap-2">
+          <div className="flex gap-2 px-0.5">
             <div className="relative flex-1">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
