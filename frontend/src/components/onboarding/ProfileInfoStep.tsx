@@ -87,18 +87,18 @@ const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps)
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold mb-2">tell us about you</h1>
-        <p className="text-muted-foreground">
+        <h1 className="text-2xl font-bold mb-1">tell us about you</h1>
+        <p className="text-muted-foreground text-sm">
           This information will be visible on leaderboards.
         </p>
       </div>
 
-      <div className="space-y-5">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="firstName">First name</Label>
+      <div className="space-y-3.5">
+        <div className="grid grid-cols-2 gap-3 px-0.5">
+          <div className="space-y-1.5">
+            <Label htmlFor="firstName" className="text-sm">First name</Label>
             <Input
               id="firstName"
               type="text"
@@ -109,8 +109,8 @@ const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps)
               disabled={isSubmitting}
             />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="lastName">Last name</Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="lastName" className="text-sm">Last name</Label>
             <Input
               id="lastName"
               type="text"
@@ -123,8 +123,8 @@ const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps)
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="degreeLevel">Degree level</Label>
+        <div className="space-y-1.5 px-0.5">
+          <Label htmlFor="degreeLevel" className="text-sm">Degree level</Label>
           <Select value={degreeLevel} onValueChange={setDegreeLevel} disabled={isSubmitting}>
             <SelectTrigger id="degreeLevel" className="bg-card">
               <SelectValue placeholder="Select degree level" />
@@ -139,8 +139,8 @@ const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps)
           </Select>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="program">Program</Label>
+        <div className="space-y-1.5 px-0.5">
+          <Label htmlFor="program" className="text-sm">Program</Label>
           <Input
             id="program"
             type="text"
@@ -152,8 +152,8 @@ const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps)
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="graduationYear">Expected graduation year</Label>
+        <div className="space-y-1.5 px-0.5">
+          <Label htmlFor="graduationYear" className="text-sm">Expected graduation year</Label>
           <Select value={graduationYear} onValueChange={setGraduationYear} disabled={isSubmitting}>
             <SelectTrigger id="graduationYear" className="bg-card">
               <SelectValue placeholder="Select year" />
