@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { ExternalLink, Flame, Trophy, Search } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -49,6 +50,7 @@ const UNIVERSITIES = [
 const USERS_PER_PAGE = 50;
 
 const Leaderboard = () => {
+  const navigate = useNavigate();
   const { user, userProfile } = useAuth();
   const [sortBy, setSortBy] = useState<SortOption>("currentStreak");
   const [universityFilter, setUniversityFilter] = useState("all");
@@ -57,6 +59,13 @@ const Leaderboard = () => {
   const [leaderboardData, setLeaderboardData] = useState<LeaderboardUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Redirect to onboarding if user hasn't completed it
+  useEffect(() => {
+    if (userProfile && !userProfile.onboardingComplete) {
+      navigate("/onboarding", { replace: true });
+    }
+  }, [userProfile, navigate]);
 
   const fetchLeaderboardData = useCallback(async () => {
     setLoading(true);
