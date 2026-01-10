@@ -168,6 +168,11 @@ const UniversityStandings = () => {
               onChange={(e) => setSearchQuery(e.target.value)}
               className="pl-10 bg-card"
             />
+            {searchQuery && filteredData.length > 0 && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Showing {filteredData.length} of {standingsData.length} universities
+              </p>
+            )}
           </div>
         </div>
       </div>
