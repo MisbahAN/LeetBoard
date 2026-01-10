@@ -2041,3 +2041,4 @@ export const deleteAccount = onCall(
 export {rebuildLeaderboardCache} from "./leaderboard/rebuildLeaderboardCache";
 export {refreshLeaderboardData} from "./leaderboard/refreshLeaderboardData";
 export {onUserProfileUpdate} from "./leaderboard/onUserProfileUpdate";
+export {rebuildUniversityStandingsCache} from "./universityStandings/rebuildUniversityStandingsCache";
