@@ -45,11 +45,12 @@ const OnboardingMap = ({ currentStep, completedSteps, children }: OnboardingMapP
       {/* Camera viewport */}
       <div
         className={cn(
-          "transition-transform duration-[1200ms] ease-in-out",
+          "transition-transform ease-in-out",
           "w-full h-full min-h-screen"
         )}
         style={{
           transform: `translateX(${cameraOffset}px)`,
+          transitionDuration: "1200ms",
         }}
       >
         {/* Map container */}
