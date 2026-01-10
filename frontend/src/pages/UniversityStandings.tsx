@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -48,11 +49,19 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
 
 const UniversityStandings = () => {
   const { user, userProfile } = useAuth();
+  const navigate = useNavigate();
   const [sortBy, setSortBy] = useState<SortOption>("totalSolved");
   const [searchQuery, setSearchQuery] = useState("");
   const [standingsData, setStandingsData] = useState<UniversityData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  // Redirect to onboarding if user hasn't completed it
+  useEffect(() => {
+    if (userProfile && !userProfile.onboardingComplete) {
+      navigate("/onboarding", { replace: true });
+    }
+  }, [userProfile, navigate]);
 
   const fetchStandingsData = useCallback(async () => {
     setLoading(true);
