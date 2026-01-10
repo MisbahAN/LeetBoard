@@ -13,6 +13,7 @@ import {
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/components/layout/AppLayout";
 import UniversityRankingCard from "@/components/universityStandings/UniversityRankingCard";
+import RecordCard from "@/components/universityStandings/RecordCard";
 
 type SortOption = "totalSolved" | "totalSolvedLast30" | "avgPerStudent" | "activeStudents";
 
@@ -216,7 +217,63 @@ const UniversityStandings = () => {
         </div>
       )}
 
-      {/* Records Section - will add in Task 5 */}
+      {/* Records Section */}
+      {!loading && !error && standingsData.length > 0 && (
+        <div className="max-w-5xl mx-auto px-4 pb-8">
+          <h2 className="text-xl font-bold mb-4">Records</h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Longest Streak Record */}
+            {(() => {
+              const champion = standingsData.reduce((max, u) =>
+                u.longestStreakRecord.value > max.longestStreakRecord.value ? u : max
+              );
+              return (
+                <RecordCard
+                  title="Longest Streak"
+                  recordHolder={champion.longestStreakRecord}
+                  universityName={champion.universityName}
+                  universityLogo={champion.universityLogo}
+                  icon="flame"
+                  valueUnit="days"
+                />
+              );
+            })()}
+
+            {/* Current Streak Record */}
+            {(() => {
+              const champion = standingsData.reduce((max, u) =>
+                u.currentStreakLeader.value > max.currentStreakLeader.value ? u : max
+              );
+              return (
+                <RecordCard
+                  title="Current Streak"
+                  recordHolder={champion.currentStreakLeader}
+                  universityName={champion.universityName}
+                  universityLogo={champion.universityLogo}
+                  icon="flame"
+                  valueUnit="days"
+                />
+              );
+            })()}
+
+            {/* Total Solved Record */}
+            {(() => {
+              const champion = standingsData.reduce((max, u) =>
+                u.individualTotalSolvedRecord.value > max.individualTotalSolvedRecord.value ? u : max
+              );
+              return (
+                <RecordCard
+                  title="Total Solved"
+                  recordHolder={champion.individualTotalSolvedRecord}
+                  universityName={champion.universityName}
+                  universityLogo={champion.universityLogo}
+                  icon="trophy"
+                />
+              );
+            })()}
+          </div>
+        </div>
+      )}
     </AppLayout>
   );
 };
