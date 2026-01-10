@@ -6,6 +6,7 @@ import {
   SortMetric,
   RawLeaderboardUser,
 } from "./utils";
+import {rebuildUniversityStandingsCacheInternal} from "../universityStandings/rebuildUniversityStandingsCache";
 
 const db = getFirestore();
 
@@ -107,6 +108,16 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
   logger.info(
     `Rebuilt leaderboard cache for ${allUsers.length} users (8 documents created)`
   );
+
+  // Also rebuild university standings cache
+  try {
+    logger.info("Triggering university standings cache rebuild");
+    await rebuildUniversityStandingsCacheInternal();
+    logger.info("University standings cache rebuild completed");
+  } catch (error) {
+    logger.error("Failed to rebuild university standings cache", {error});
+    // Don't throw - leaderboard rebuild succeeded, this is auxiliary
+  }
 
   return {
     totalUsers: allUsers.length,

@@ -552,6 +552,70 @@ This collection is **never accessed by the client** - only Cloud Functions read/
 
 ---
 
+## 12. `universityStandingsCache` collection
+
+### Purpose
+
+Pre-computed university standings and records for instant loading without aggregating from leaderboards collection.
+
+This collection stores 4 cache documents (one per sort metric) that are rebuilt whenever leaderboard data changes.
+
+### Used by
+
+- University Standings page
+- Fast sorting by aggregate metrics
+- Record champion lookups
+
+### Derived from
+
+- `leaderboards` collection
+- Rebuilt by `rebuildUniversityStandingsCache` Cloud Function
+
+### Stored data (actual schema)
+
+**Document keys:**
+- `main-totalSolved` - Universities sorted by total problems solved
+- `main-totalSolvedLast30` - Universities sorted by solved this month
+- `main-avgPerStudent` - Universities sorted by average per active student
+- `main-activeStudents` - Universities sorted by active student count
+
+**Document structure:**
+- `universities` - Array of university standing objects (array)
+- `lastUpdated` - Timestamp when cache was built (Firestore Timestamp)
+- `totalUniversities` - Total number of universities in this cache (number)
+
+**University object structure in array:**
+- `rank` - Computed rank based on sort metric (number)
+- `universityName` - University name (string)
+- `universityLogo` - Logo path (string)
+- `totalSolved` - Total problems solved by all students (number)
+- `totalSolvedLast30` - Total solved this month by all students (number)
+- `activeStudentCount` - Number of students with activity (number)
+- `avgSolvedPerActiveStudent` - Average problems per student (number)
+- `longestStreakRecord` - Record holder object (object)
+- `currentStreakLeader` - Record holder object (object)
+- `individualTotalSolvedRecord` - Record holder object (object)
+
+**Record holder object structure:**
+- `value` - Record value (number)
+- `userId` - Firebase Auth user ID (string)
+- `displayName` - Display name (string)
+- `leetcodeUsername` - LeetCode username if public (string, nullable)
+- `avatar` - Avatar URL (string, nullable)
+- `isPublic` - Is profile public? (boolean)
+
+**Cache Rebuild Triggers:**
+- Hourly scheduled refresh (via leaderboard rebuild)
+- Manual cache rebuild (`rebuildUniversityStandingsCache` callable function)
+- Leaderboard cache rebuild (automatic)
+
+**Performance:**
+- Eliminates need to aggregate from leaderboards on every page load
+- Ranks are pre-computed during cache build
+- Frontend reads single document based on selected metric
+
+---
+
 ## Firestore Rules Summary
 
 ### Protected Collections (Cloud Functions only)

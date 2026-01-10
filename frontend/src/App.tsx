@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import Onboarding from "./pages/Onboarding";
 import VerifyEmail from "./pages/VerifyEmail";
 import Leaderboard from "./pages/Leaderboard";
+import UniversityStandings from "./pages/UniversityStandings";
 import Rooms from "./pages/Rooms";
 import RoomDetail from "./pages/RoomDetail";
 import Settings from "./pages/Settings";
@@ -31,6 +32,7 @@ const App = () => (
             <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/how-it-works" element={<HowItWorks />} />
             <Route path="/leaderboard" element={<Leaderboard />} />
+            <Route path="/university-standings" element={<UniversityStandings />} />
 
             {/* Public route - email verification (handles auth internally) */}
             <Route path="/verify-email" element={<VerifyEmail />} />
