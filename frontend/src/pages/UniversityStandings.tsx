@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import AppLayout from "@/components/layout/AppLayout";
+import UniversityRankingCard from "@/components/universityStandings/UniversityRankingCard";
 
 type SortOption = "totalSolved" | "totalSolvedLast30" | "avgPerStudent" | "activeStudents";
 
@@ -179,7 +180,7 @@ const UniversityStandings = () => {
         </div>
       )}
 
-      {/* Rankings Section - will add in next task */}
+      {/* Rankings Section */}
       {!loading && !error && (
         <div className="max-w-5xl mx-auto px-4 pb-8">
           <div className="space-y-4">
@@ -188,9 +189,28 @@ const UniversityStandings = () => {
                 <p className="text-muted-foreground">No universities found.</p>
               </div>
             ) : (
-              <p className="text-muted-foreground">
-                Rankings will be displayed here ({filteredData.length} universities)
-              </p>
+              filteredData.map((university) => {
+                // Get primary metric value and label
+                const primaryMetric = {
+                  label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
+                  value: university[sortBy],
+                };
+
+                return (
+                  <UniversityRankingCard
+                    key={university.universityName}
+                    rank={university.rank}
+                    universityName={university.universityName}
+                    universityLogo={university.universityLogo}
+                    primaryMetric={primaryMetric}
+                    stats={{
+                      activeStudents: university.activeStudentCount,
+                      totalLast30: university.totalSolvedLast30,
+                      avgPerUser: university.avgSolvedPerActiveStudent,
+                    }}
+                  />
+                );
+              })
             )}
           </div>
         </div>
