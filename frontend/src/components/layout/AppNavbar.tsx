@@ -166,6 +166,14 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
         <Button
           variant="nav"
           size="sm"
+          onClick={() => navigate("/university-standings")}
+          className={`rounded-full px-4 ${isActive("/university-standings") ? "bg-muted" : ""}`}
+        >
+          Universities
+        </Button>
+        <Button
+          variant="nav"
+          size="sm"
           onClick={() => navigate("/rooms")}
           className={`rounded-full px-4 ${isActive("/rooms") || location.pathname.startsWith("/rooms/") ? "bg-muted" : ""}`}
         >
