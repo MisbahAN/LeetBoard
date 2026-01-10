@@ -47,6 +47,14 @@ const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "activeStudents", label: "Active students" },
 ];
 
+// Map sort options to actual property names in UniversityData
+const SORT_TO_PROPERTY_MAP: Record<SortOption, keyof UniversityData> = {
+  totalSolved: "totalSolved",
+  totalSolvedLast30: "totalSolvedLast30",
+  avgPerStudent: "avgSolvedPerActiveStudent",
+  activeStudents: "activeStudentCount",
+};
+
 const UniversityStandings = () => {
   const { user, userProfile } = useAuth();
   const navigate = useNavigate();
@@ -232,9 +240,10 @@ const UniversityStandings = () => {
             ) : (
               filteredData.map((university) => {
                 // Get primary metric value and label
+                const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
                 const primaryMetric = {
                   label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
-                  value: university[sortBy],
+                  value: university[propertyName],
                 };
 
                 return (
