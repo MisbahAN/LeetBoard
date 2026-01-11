@@ -6,7 +6,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Settings, LogOut } from "lucide-react";
+import { Settings, LogOut, ChevronDown } from "lucide-react";
 import { signOut, signInWithGoogle } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
 
@@ -105,21 +105,48 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
       <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
         <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1 relative overflow-hidden navbar-glow">
           <LogoButton />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="nav"
+                size="sm"
+                className="rounded-full px-4 flex items-center gap-1"
+              >
+                Features
+                <ChevronDown className="w-3 h-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56 bg-popover border-border">
+              <DropdownMenuItem
+                onClick={() => scrollToSection("public-leaderboard")}
+                className="cursor-pointer flex-col items-start gap-1 py-3"
+              >
+                <div className="font-medium">Leaderboard</div>
+                <div className="text-xs text-muted-foreground">View student rankings</div>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => scrollToSection("university-standings-preview")}
+                className="cursor-pointer flex-col items-start gap-1 py-3"
+              >
+                <div className="font-medium">Universities</div>
+                <div className="text-xs text-muted-foreground">University standings</div>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() => scrollToSection("private-rooms")}
+                className="cursor-pointer flex-col items-start gap-1 py-3"
+              >
+                <div className="font-medium">Rooms</div>
+                <div className="text-xs text-muted-foreground">Coming soon</div>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             variant="nav"
             size="sm"
-            onClick={() => scrollToSection("public-leaderboard")}
-            className="rounded-full px-4 font-medium hover:text-primary hover:underline hover:decoration-primary/40 hover:decoration-2 hover:underline-offset-4 transition-all"
-          >
-            Leaderboard
-          </Button>
-          <Button
-            variant="nav"
-            size="sm"
-            onClick={() => scrollToSection("private-rooms")}
+            onClick={() => navigate("/university-standings")}
             className="rounded-full px-4"
           >
-            Rooms
+            Universities
           </Button>
           <Button
             variant="nav"
