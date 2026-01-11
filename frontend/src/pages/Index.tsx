@@ -5,6 +5,7 @@ import AppNavbar from "@/components/layout/AppNavbar";
 import HeroSection from "@/components/landing/HeroSection";
 import UniversitiesSection from "@/components/landing/UniversitiesSection";
 import PublicLeaderboardSection from "@/components/landing/PublicLeaderboardSection";
+import UniversityStandingsPreviewSection from "@/components/landing/UniversityStandingsPreviewSection";
 import PrivateRoomsSection from "@/components/landing/PrivateRoomsSection";
 import Footer from "@/components/landing/Footer";
 import FeaturesSection from "@/components/landing/FeaturesSection";
@@ -70,6 +71,7 @@ const Index = () => {
       <UniversitiesSection />
       <FeaturesSection />
       <PublicLeaderboardSection />
+      <UniversityStandingsPreviewSection />
       <PrivateRoomsSection />
       <Footer />
     </div>
