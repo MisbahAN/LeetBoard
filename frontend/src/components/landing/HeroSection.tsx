@@ -23,7 +23,7 @@ interface TeamMember {
 const teamMembers: TeamMember[] = [
   {
     rank: 1,
-    name: "Misbah Ahmed",
+    name: "Misbah Ahmed Nauman",
     role: "SWE Intern",
     githubUsername: "misbahAN",
     linkedinUrl: "https://www.linkedin.com/in/misbahan",
@@ -32,7 +32,7 @@ const teamMembers: TeamMember[] = [
   },
   {
     rank: 2,
-    name: "Muhammad Zain",
+    name: "Muhammad Zain Asad",
     role: "ML Researcher",
     githubUsername: "MuhammadZain2005",
     linkedinUrl: "https://www.linkedin.com/in/mzainasad/",
@@ -45,7 +45,7 @@ const teamMembers: TeamMember[] = [
     role: "AI Researcher",
     githubUsername: "Raahim24",
     linkedinUrl: "https://www.linkedin.com/in/raahimk24/",
-    portfolioUrl: null,
+    portfolioUrl: "https://www.raahimk.me/",
     avatar: "https://github.com/Raahim24.png"
   }
 ];
