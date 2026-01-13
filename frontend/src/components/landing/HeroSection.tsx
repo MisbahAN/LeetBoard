@@ -1,78 +1,59 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { signInWithGoogle } from "@/lib/auth";
 import { useToast } from "@/hooks/use-toast";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { ExternalLink, Flame, Trophy } from "lucide-react";
+import { ExternalLink } from "lucide-react";
+import { FaGithub, FaLinkedin } from "react-icons/fa6";
 
 interface HeroSectionProps {
   isLoggedIn?: boolean;
 }
 
-interface LeaderboardUser {
+interface TeamMember {
   rank: number;
-  uid: string;
-  displayName: string;
-  avatar: string | null;
-  university: string;
-  totalSolved: number;
-  currentStreak: number;
-  leetcodeUsername: string | null;
+  name: string;
+  role: string;
+  githubUsername: string;
+  linkedinUrl: string;
+  portfolioUrl: string | null;
+  avatar: string;
 }
+
+const teamMembers: TeamMember[] = [
+  {
+    rank: 1,
+    name: "Misbah Ahmed",
+    role: "SWE Intern",
+    githubUsername: "misbahAN",
+    linkedinUrl: "https://www.linkedin.com/in/misbahan",
+    portfolioUrl: "https://www.misbahan.com/",
+    avatar: "https://github.com/misbahAN.png"
+  },
+  {
+    rank: 2,
+    name: "Muhammad Zain",
+    role: "ML Researcher",
+    githubUsername: "MuhammadZain2005",
+    linkedinUrl: "https://www.linkedin.com/in/mzainasad/",
+    portfolioUrl: "https://www.muhzain.me/",
+    avatar: "https://github.com/MuhammadZain2005.png"
+  },
+  {
+    rank: 3,
+    name: "Raahim Khan",
+    role: "AI Researcher",
+    githubUsername: "Raahim24",
+    linkedinUrl: "https://www.linkedin.com/in/raahimk24/",
+    portfolioUrl: null,
+    avatar: "https://github.com/Raahim24.png"
+  }
+];
 
 const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
-  const [topUsers, setTopUsers] = useState<LeaderboardUser[]>([]);
-  const [lastUpdated, setLastUpdated] = useState<string>("");
-
-  useEffect(() => {
-    const fetchTopUsers = async () => {
-      try {
-        const cacheDoc = await getDoc(
-          doc(db, "leaderboardCache", "public-currentStreak")
-        );
-
-        if (cacheDoc.exists()) {
-          const data = cacheDoc.data();
-          const users = data?.users || [];
-
-          // Only show specific users
-          const allowedUsernames = ['misbahan', 'muhzain05', 'raahim24k'];
-          const allowedDisplayNames = ['Raahim Khan'];
-          const filteredUsers = users.filter((user: LeaderboardUser) =>
-            allowedUsernames.includes(user.leetcodeUsername || '') ||
-            allowedDisplayNames.includes(user.displayName)
-          );
-
-          setTopUsers(filteredUsers.slice(0, 4));
-
-          // Format last updated time
-          if (data?.lastUpdated) {
-            const timestamp = data.lastUpdated;
-            const date = timestamp._seconds
-              ? new Date(timestamp._seconds * 1000)
-              : new Date(timestamp.seconds * 1000);
-            const timeStr = date.toLocaleTimeString('en-US', {
-              hour: 'numeric',
-              minute: '2-digit',
-              hour12: true
-            });
-            setLastUpdated(`Updated at ${timeStr}`);
-          } else {
-            setLastUpdated('Updated recently');
-          }
-        }
-      } catch (err) {
-        console.error("Error fetching top users:", err);
-      }
-    };
-
-    fetchTopUsers();
-  }, []);
 
   const handleContinueWithGoogle = async () => {
     setLoading(true);
@@ -94,12 +75,6 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
 
   const handleGoToDashboard = () => {
     navigate("/dashboard");
-  };
-
-  const handleRowClick = (leetcodeUsername: string | null) => {
-    if (leetcodeUsername) {
-      window.open(`https://leetcode.com/${leetcodeUsername}`, "_blank");
-    }
   };
 
   return (
@@ -172,116 +147,101 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
             <div className="bg-card rounded-xl border border-border overflow-hidden shadow-2xl">
               {/* Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-background/40">
-                <h3 className="text-base font-semibold text-foreground tracking-tight">Live Rankings</h3>
-                <span className="flex items-center gap-2 text-xs font-medium text-primary">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-                  </span>
-                  <span className="tracking-tight">{lastUpdated || 'Updated recently'}</span>
-                </span>
+                <h3 className="text-base font-semibold text-foreground tracking-tight">Built by Students</h3>
               </div>
 
               {/* Table Header */}
               <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground">
                 <div className="col-span-1">#</div>
-                <div className="col-span-5">User</div>
-                <div className="col-span-3">Solved</div>
-                <div className="col-span-3 text-right">Streak</div>
+                <div className="col-span-5">Name</div>
+                <div className="col-span-2 text-center">LinkedIn</div>
+                <div className="col-span-2 text-center">GitHub</div>
+                <div className="col-span-2 text-center">Portfolio</div>
               </div>
 
               {/* Table Body */}
               <div className="p-4 space-y-2">
-                {topUsers.length === 0 ? (
-                  <div className="py-12 text-center text-muted-foreground">
-                    Loading leaderboard...
-                  </div>
-                ) : (
-                  topUsers.map((user) => {
-                    const isClickable = user.leetcodeUsername !== null;
-
-                    return (
+                {teamMembers.map((member) => (
+                  <div
+                    key={member.rank}
+                    className="group grid grid-cols-12 gap-4 px-4 py-3.5 rounded-xl bg-background/70 border border-border/40 transition-all duration-200"
+                  >
+                    {/* Rank Badge - Col 1 */}
+                    <div className="col-span-1 flex items-center justify-center">
                       <div
-                        key={user.uid}
-                        onClick={() => handleRowClick(user.leetcodeUsername)}
-                        className={`group grid grid-cols-12 gap-4 px-4 py-3.5 rounded-xl bg-background/70 border border-border/40 transition-all duration-200 ${
-                          isClickable
-                            ? "cursor-pointer hover:border-primary/30 hover:bg-background/90"
-                            : ""
+                        className={`flex items-center justify-center w-7 h-7 rounded-lg font-bold text-sm ${
+                          member.rank === 1
+                            ? "bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/30"
+                            : member.rank === 2
+                            ? "bg-slate-400/20 text-slate-300 ring-1 ring-slate-400/30"
+                            : "bg-orange-600/20 text-orange-400 ring-1 ring-orange-600/30"
                         }`}
                       >
-                        {/* Rank */}
-                        <div className="col-span-1 flex items-center justify-center">
-                          <div
-                            className={`flex items-center justify-center w-7 h-7 rounded-lg font-bold text-sm ${
-                              user.rank === 1
-                                ? "bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/30"
-                                : user.rank === 2
-                                ? "bg-slate-400/20 text-slate-300 ring-1 ring-slate-400/30"
-                                : user.rank === 3
-                                ? "bg-orange-600/20 text-orange-400 ring-1 ring-orange-600/30"
-                                : "bg-primary/10 text-primary/90"
-                            }`}
-                          >
-                            {user.rank}
-                          </div>
-                        </div>
-
-                        {/* User */}
-                        <div className="col-span-5 flex items-center gap-3 min-w-0">
-                          {user.avatar ? (
-                            <img
-                              src={user.avatar}
-                              alt={user.displayName}
-                              className="w-8 h-8 rounded-full flex-shrink-0"
-                            />
-                          ) : (
-                            <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-medium flex-shrink-0">
-                              {user.displayName[0] || "?"}
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <p className={`font-semibold text-[15px] text-foreground tracking-tight truncate ${
-                              isClickable ? "group-hover:text-primary" : ""
-                            } transition-colors`}>
-                              {user.displayName}
-                            </p>
-                            {user.leetcodeUsername ? (
-                              <p className="text-xs text-muted-foreground truncate">
-                                @{user.leetcodeUsername}
-                              </p>
-                            ) : (
-                              <p className="text-xs text-muted-foreground truncate italic">
-                                Private profile
-                              </p>
-                            )}
-                          </div>
-                          {isClickable && (
-                            <ExternalLink className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0" />
-                          )}
-                        </div>
-
-                        {/* Solved */}
-                        <div className="col-span-3 flex items-center">
-                          <div className="text-lg font-bold text-foreground tracking-tight">
-                            {user.totalSolved}
-                          </div>
-                        </div>
-
-                        {/* Streak */}
-                        <div className="col-span-3 flex items-center justify-end gap-1.5">
-                          <Flame className="w-4 h-4 text-primary" />
-                          <span className="text-lg font-bold text-primary tracking-tight">
-                            {user.currentStreak}
-                          </span>
-                        </div>
-
-                        {/* Subtle hover glow */}
-                        <div className="absolute inset-0 rounded-xl bg-primary/0 group-hover:bg-primary/5 transition-colors pointer-events-none"></div>
+                        {member.rank}
                       </div>
-                    );
-                  })
-                )}
+                    </div>
+
+                    {/* Name & Avatar - Col 2 */}
+                    <div className="col-span-5 flex items-center gap-3 min-w-0">
+                      <img
+                        src={member.avatar}
+                        alt={member.name}
+                        className="w-8 h-8 rounded-full flex-shrink-0"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[15px] text-foreground tracking-tight truncate">
+                          {member.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {member.role}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* LinkedIn - Col 3 */}
+                    <div className="col-span-2 flex items-center justify-center">
+                      <a
+                        href={member.linkedinUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg hover:bg-primary/10 transition-colors"
+                        aria-label={`${member.name} LinkedIn`}
+                      >
+                        <FaLinkedin className="w-5 h-5 text-[#0A66C2]" />
+                      </a>
+                    </div>
+
+                    {/* GitHub - Col 4 */}
+                    <div className="col-span-2 flex items-center justify-center">
+                      <a
+                        href={`https://github.com/${member.githubUsername}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg hover:bg-primary/10 transition-colors"
+                        aria-label={`${member.name} GitHub`}
+                      >
+                        <FaGithub className="w-5 h-5 text-foreground" />
+                      </a>
+                    </div>
+
+                    {/* Portfolio - Col 5 */}
+                    <div className="col-span-2 flex items-center justify-center">
+                      {member.portfolioUrl ? (
+                        <a
+                          href={member.portfolioUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-2 rounded-lg hover:bg-primary/10 transition-colors"
+                          aria-label={`${member.name} Portfolio`}
+                        >
+                          <ExternalLink className="w-5 h-5 text-primary" />
+                        </a>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">—</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
 
