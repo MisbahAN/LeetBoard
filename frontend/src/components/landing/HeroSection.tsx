@@ -28,7 +28,7 @@ const teamMembers: TeamMember[] = [
     githubUsername: "misbahAN",
     linkedinUrl: "https://www.linkedin.com/in/misbahan",
     portfolioUrl: "https://www.misbahan.com/",
-    avatar: "https://github.com/misbahAN.png"
+    avatar: "https://github.com/misbahAN.png",
   },
   {
     rank: 2,
@@ -37,7 +37,7 @@ const teamMembers: TeamMember[] = [
     githubUsername: "MuhammadZain2005",
     linkedinUrl: "https://www.linkedin.com/in/mzainasad/",
     portfolioUrl: "https://www.muhzain.me/",
-    avatar: "https://github.com/MuhammadZain2005.png"
+    avatar: "https://github.com/MuhammadZain2005.png",
   },
   {
     rank: 3,
@@ -46,8 +46,8 @@ const teamMembers: TeamMember[] = [
     githubUsername: "Raahim24",
     linkedinUrl: "https://www.linkedin.com/in/raahimk24/",
     portfolioUrl: "https://www.raahimk.me/",
-    avatar: "https://github.com/Raahim24.png"
-  }
+    avatar: "https://github.com/Raahim24.png",
+  },
 ];
 
 const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
@@ -66,7 +66,8 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
       toast({
         variant: "destructive",
         title: "Sign-in failed",
-        description: errorMessage || "Could not sign in with Google. Please try again.",
+        description:
+          errorMessage || "Could not sign in with Google. Please try again.",
       });
     } finally {
       setLoading(false);
@@ -78,7 +79,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
   };
 
   return (
-    <section className="relative min-h-screen flex items-center px-4 pt-32 pb-20">
+    <section className="relative h-screen flex items-center px-4 pt-32 pb-20">
       <div className="max-w-7xl mx-auto w-full">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left Column - Content */}
@@ -89,14 +90,23 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
               <span className="text-primary">really stand.</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-muted-foreground mb-8 leading-relaxed animate-fade-in" style={{ animationDelay: "0.1s" }}>
-              See exactly where you stand against every CS student at your university.
+            <p
+              className="text-lg md:text-xl text-muted-foreground mb-8 leading-relaxed animate-fade-in"
+              style={{ animationDelay: "0.1s" }}
+            >
+              See exactly where you stand against every CS student at your
+              university.
               <br />
               <br />
-              <span className="text-primary">Live rankings. Real students. Updated live.</span>
+              <span className="text-primary">
+                Live rankings. Real students. Updated live.
+              </span>
             </p>
 
-            <div className="flex flex-col gap-4 animate-fade-in" style={{ animationDelay: "0.2s" }}>
+            <div
+              className="flex flex-col gap-4 animate-fade-in"
+              style={{ animationDelay: "0.2s" }}
+            >
               {isLoggedIn ? (
                 <Button
                   variant="cta"
@@ -143,11 +153,16 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
           </div>
 
           {/* Right Column - Leaderboard Preview */}
-          <div className="hidden lg:block relative animate-fade-in" style={{ animationDelay: "0.3s" }}>
+          <div
+            className="hidden lg:block relative animate-fade-in"
+            style={{ animationDelay: "0.3s" }}
+          >
             <div className="bg-card rounded-xl border border-border overflow-hidden shadow-2xl">
               {/* Header */}
               <div className="flex items-center justify-between px-6 py-4 border-b border-border bg-background/40">
-                <h3 className="text-base font-semibold text-foreground tracking-tight">Built by Students</h3>
+                <h3 className="text-base font-semibold text-foreground tracking-tight">
+                  Built by Students
+                </h3>
               </div>
 
               {/* Table Header */}
@@ -155,8 +170,18 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                 <div className="col-span-1">#</div>
                 <div className="col-span-5">Name</div>
                 <div className="col-span-2 text-center">LinkedIn</div>
-                <div className="col-span-2 text-center">GitHub</div>
-                <div className="col-span-2 text-center">Portfolio</div>
+                <div
+                  className="col-span-2 text-center"
+                  style={{ marginLeft: "-20px" }}
+                >
+                  GitHub
+                </div>
+                <div
+                  className="col-span-2 text-center"
+                  style={{ marginLeft: "-20px" }}
+                >
+                  Portfolio
+                </div>
               </div>
 
               {/* Table Body */}
@@ -199,7 +224,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                     </div>
 
                     {/* LinkedIn - Col 3 */}
-                    <div className="col-span-2 flex items-center justify-center">
+                    <div className="col-span-2 flex items-center justify-center justify-self-center">
                       <a
                         href={member.linkedinUrl}
                         target="_blank"
@@ -212,7 +237,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                     </div>
 
                     {/* GitHub - Col 4 */}
-                    <div className="col-span-2 flex items-center justify-center">
+                    <div className="col-span-2 flex items-center justify-center justify-self-center">
                       <a
                         href={`https://github.com/${member.githubUsername}`}
                         target="_blank"
@@ -225,7 +250,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                     </div>
 
                     {/* Portfolio - Col 5 */}
-                    <div className="col-span-2 flex items-center justify-center">
+                    <div className="col-span-2 flex items-center justify-center justify-self-center">
                       {member.portfolioUrl ? (
                         <a
                           href={member.portfolioUrl}
