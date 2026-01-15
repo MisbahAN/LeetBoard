@@ -87,12 +87,23 @@ export default {
             boxShadow: "0 0 30px 5px hsl(var(--primary) / 0.6), 0 6px 0 0 hsl(var(--primary) / 0.4)",
           },
         },
+        "pulse-flame": {
+          "0%, 100%": {
+            transform: "scale(1)",
+            filter: "drop-shadow(0 0 0px hsl(var(--primary)))"
+          },
+          "50%": {
+            transform: "scale(1.1)",
+            filter: "drop-shadow(0 0 8px hsl(var(--primary)))"
+          },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fade-in 0.5s ease-out forwards",
         "pulse-glow": "pulse-glow 2s ease-in-out infinite",
+        "pulse-flame": "pulse-flame 2s ease-in-out infinite",
       },
     },
   },
