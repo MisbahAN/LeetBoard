@@ -1,7 +1,11 @@
 /* Section Container */
 .universities-section {
+  height: 100vh;
   padding: 4rem 1.5rem;
   background: rgb(41, 41, 41);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 @media (min-width: 768px) {
