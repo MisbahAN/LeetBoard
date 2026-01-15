@@ -375,14 +375,14 @@ const HowItWorks = () => {
             <h2 className="text-2xl font-bold">Supported universities</h2>
             <p className="text-muted-foreground mt-2">More schools are being added regularly.</p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex flex-wrap gap-4 items-center">
             {SUPPORTED_UNIVERSITIES.map((university) => (
               <div
                 key={university.name}
-                className="flex items-center gap-3 p-3 rounded-xl border border-border/40 bg-card/30 hover:bg-card/50 hover:border-border/60 transition-all"
+                className="flex items-center gap-2 hover:opacity-80 transition-opacity"
               >
                 {/* Logo */}
-                <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
                   <img
                     src={university.logo}
                     alt=""
@@ -392,11 +392,9 @@ const HowItWorks = () => {
                 </div>
 
                 {/* Name */}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-foreground leading-tight">
-                    {university.name}
-                  </p>
-                </div>
+                <p className="text-sm font-medium text-foreground whitespace-nowrap">
+                  {university.name}
+                </p>
               </div>
             ))}
           </div>
