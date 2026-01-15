@@ -496,27 +496,20 @@ Built by **Misbah Ahmed Nauman**, **Muhammad Zain Asad**, and **Raahim Khan** as
 
 ### Team
 
-**Misbah Ahmed Nauman** - SWE Intern
+**Misbah Ahmed Nauman**
+
 - [GitHub](https://github.com/misbahAN)
 - [LinkedIn](https://www.linkedin.com/in/misbahan)
 - [Portfolio](https://www.misbahan.com/)
 
-**Muhammad Zain Asad** - ML Researcher
+**Muhammad Zain Asad**
+
 - [GitHub](https://github.com/MuhammadZain2005)
 - [LinkedIn](https://www.linkedin.com/in/mzainasad/)
 - [Portfolio](https://www.muhzain.me/)
 
-**Raahim Khan** - AI Researcher
+**Raahim Khan**
+
 - [GitHub](https://github.com/Raahim24)
 - [LinkedIn](https://www.linkedin.com/in/raahimk24/)
 - [Portfolio](https://www.raahimk.me/)
-
-**Powered by:**
-- Firebase (Google Cloud)
-- React & Vite
-- Tailwind CSS & shadcn/ui
-- LeetCode data
-
----
-
-**Made with 🔥 by LeetBoard Team**
