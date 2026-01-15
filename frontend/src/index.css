@@ -115,25 +115,31 @@
     bottom: 0;
     border-radius: 9999px;
     padding: 1px;
-    background: linear-gradient(
-      var(--glow-angle, 0deg),
-      transparent 0%,
-      transparent 40%,
-      hsl(var(--primary) / 0.8) 50%,
-      transparent 60%,
-      transparent 100%
+    background: conic-gradient(
+      from var(--glow-angle, 0deg),
+      transparent 0deg,
+      transparent 172deg,
+      hsl(var(--primary) / 0.3) 178deg,
+      hsl(var(--primary) / 0.5) 182deg,
+      hsl(var(--primary) / 0.7) 185deg,
+      hsl(var(--primary) / 0.9) 190deg,
+      hsl(var(--primary) / 0.7) 195deg,
+      hsl(var(--primary) / 0.5) 198deg,
+      hsl(var(--primary) / 0.3) 202deg,
+      transparent 208deg,
+      transparent 360deg
     );
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
-    animation: sparkle-travel 3s linear infinite;
+    animation: anticlockwise-travel 8s linear infinite;
     pointer-events: none;
   }
 
-  @keyframes sparkle-travel {
+  @keyframes anticlockwise-travel {
     0% { --glow-angle: 0deg; }
-    100% { --glow-angle: 360deg; }
+    100% { --glow-angle: -360deg; }
   }
 
   @property --glow-angle {
