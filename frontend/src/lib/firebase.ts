@@ -37,10 +37,8 @@ if (import.meta.env.DEV) {
     connectAuthEmulator(auth, "http://localhost:9099", { disableWarnings: true });
     connectFirestoreEmulator(db, "localhost", 8080);
     connectFunctionsEmulator(functions, "localhost", 5001);
-    console.log("🔧 Connected to Firebase Emulators");
   } catch (error) {
     // Emulators already connected or not running
-    console.log("⚠️ Firebase Emulators not connected:", error);
   }
 }
 
