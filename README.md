@@ -493,3 +493,30 @@ LeetBoard is open source. See `LICENSE` for details.
 ## Acknowledgments
 
 Built by **Misbah Ahmed Nauman**, **Muhammad Zain Asad**, and **Raahim Khan** as a passion project to make competitive programming more engaging and fair at Canadian universities.
+
+### Team
+
+**Misbah Ahmed Nauman** - SWE Intern
+- [GitHub](https://github.com/misbahAN)
+- [LinkedIn](https://www.linkedin.com/in/misbahan)
+- [Portfolio](https://www.misbahan.com/)
+
+**Muhammad Zain Asad** - ML Researcher
+- [GitHub](https://github.com/MuhammadZain2005)
+- [LinkedIn](https://www.linkedin.com/in/mzainasad/)
+- [Portfolio](https://www.muhzain.me/)
+
+**Raahim Khan** - AI Researcher
+- [GitHub](https://github.com/Raahim24)
+- [LinkedIn](https://www.linkedin.com/in/raahimk24/)
+- [Portfolio](https://www.raahimk.me/)
+
+**Powered by:**
+- Firebase (Google Cloud)
+- React & Vite
+- Tailwind CSS & shadcn/ui
+- LeetCode data
+
+---
+
+**Made with 🔥 by LeetBoard Team**
