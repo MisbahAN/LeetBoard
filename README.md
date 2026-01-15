@@ -34,7 +34,8 @@ Compete against every verified student on the platform. Sort by current streak, 
 
 See how your university ranks against others. View aggregate statistics: total problems solved, monthly activity, average per student, and active student count. Check university records for longest streak champion, current streak leader, and the student who solved the most problems. Compare your school's performance across Canada.
 
-<img src="docs/images/university-standings.png" alt="University Standings" width="650" />
+<img src="docs/images/university standing 1.png" alt="University Standings 1" width="650" />
+<img src="docs/images/university standing 2.png" alt="University Standings 2" width="650" />
 
 ---
 
@@ -54,7 +55,7 @@ LeetBoard automatically syncs your LeetCode data hourly for active users. Need f
 
 University of Alberta, University of Calgary, University of Waterloo, University of Toronto, University of British Columbia, Simon Fraser University, York University, University of Ottawa, Ontario Tech University, Toronto Metropolitan University, McGill University, McMaster University. More coming soon.
 
-<img src="docs/images/how-it-works.png" alt="How It Works" width="650" />
+<img src="docs/images/how it works.png" alt="How It Works" width="650" />
 
 ---
 
