@@ -5,6 +5,7 @@ import {logger} from "firebase-functions/logger";
 import * as admin from "firebase-admin";
 import {getFirestore, FieldValue, Timestamp} from "firebase-admin/firestore";
 import {updateLeaderboardCacheForUser} from "./leaderboard/updateLeaderboardCache.js";
+import {buildVerificationEmail} from "./emailTemplates.js";
 
 setGlobalOptions({maxInstances: 10});
 
@@ -47,6 +48,7 @@ const SUPPORTED_UNIVERSITIES = [
 ];
 
 const SUPPORTED_DOMAINS = SUPPORTED_UNIVERSITIES.map((u) => u.domain);
+const LEETBOARD_FROM_EMAIL = "LeetBoard <leetboard.app@gmail.com>";
 
 interface SendVerificationRequest {
   email: string;
@@ -752,47 +754,15 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     const verificationLink = `${baseUrl}/verify-email?token=${token}&email=${encodeURIComponent(email)}`;
 
     // Send email via Trigger Email extension
+    const emailContent = buildVerificationEmail(verificationLink);
     const mailDoc = {
       to: email,
       message: {
-        subject: "Verify your university email for LeetBoard",
-        html: `
-<!DOCTYPE html>
-<html>
-<head>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a1a; color: #ffffff; margin: 0; padding: 0; }
-    .container { max-width: 600px; margin: 40px auto; background: #282828; border-radius: 12px; padding: 40px; }
-    .logo { text-align: center; margin-bottom: 32px; }
-    .logo h1 { color: #e19119; font-size: 28px; margin: 0; }
-    .content { text-align: center; }
-    .content h2 { font-size: 24px; margin-bottom: 16px; color: #ffffff; }
-    .content p { font-size: 16px; color: #ffffff; line-height: 1.6; margin-bottom: 32px; }
-    .button { display: inline-block; background: #e19119; color: #ffffff; padding: 16px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px; }
-    .footer { text-align: center; margin-top: 32px; padding-top: 24px; border-top: 1px solid #424242; color: #666; font-size: 14px; }
-    .expiry { color: #999; font-size: 14px; margin-top: 16px; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <div class="logo">
-      <h1>LeetBoard</h1>
-    </div>
-    <div class="content">
-      <h2>Verify your university email</h2>
-      <p>Click the button below to verify your university email address and complete your LeetBoard onboarding.</p>
-      <a href="${verificationLink}" class="button">Verify Email</a>
-      <p class="expiry">This link expires in 15 minutes.</p>
-    </div>
-    <div class="footer">
-      <p>If you didn't request this email, you can safely ignore it.</p>
-      <p>LeetBoard - University-only LeetCode leaderboard</p>
-    </div>
-  </div>
-</body>
-</html>
-        `,
-        text: `Verify your university email for LeetBoard\n\nClick this link to verify: ${verificationLink}\n\nThis link expires in 15 minutes.\n\nIf you didn't request this email, you can safely ignore it.\n\nLeetBoard - University-only LeetCode leaderboard`,
+        from: LEETBOARD_FROM_EMAIL,
+        replyTo: LEETBOARD_FROM_EMAIL,
+        subject: "Claim your LeetBoard leaderboard spot",
+        html: emailContent.html,
+        text: emailContent.text,
       },
     };
 
