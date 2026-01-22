@@ -4,6 +4,12 @@ A university-only competitive programming leaderboard that helps students benchm
 
 ---
 
+<div align="center">
+  <img src="docs/images/leetboard.png" alt="LeetBoard Screens" width="850" />
+</div>
+
+---
+
 ## Overview
 
 LeetBoard brings competitive programming to universities with verified student-only rankings, submission heatmaps, and university-wide standings. Sign in with Google, verify your university email, link your LeetCode profile, and start competing.
