@@ -18,7 +18,9 @@ LeetBoard brings competitive programming to universities with verified student-o
 
 View your competitive programming stats in one place: total problems solved, difficulty breakdown (easy/medium/hard), current and longest streaks, a GitHub-style submission heatmap, recent submissions, and earned badges. Manually refresh your data anytime (with a 60-second cooldown to prevent abuse).
 
-<img src="docs/images/dashboard.png" alt="Dashboard" width="650" />
+<div align="center">
+  <img src="docs/images/dashboard.png" alt="Dashboard" width="650" />
+</div>
 
 ---
 
@@ -26,7 +28,9 @@ View your competitive programming stats in one place: total problems solved, dif
 
 Compete against every verified student on the platform. Sort by current streak, total problems solved, solved this month, or longest streak. Filter by university to see how you rank within your school. Search by name or username to find friends. Your LeetCode username visibility is controlled in settings—keep it private or show it publicly.
 
-<img src="docs/images/leaderboard.png" alt="Leaderboard" width="650" />
+<div align="center">
+  <img src="docs/images/leaderboard.png" alt="Leaderboard" width="650" />
+</div>
 
 ---
 
@@ -34,8 +38,13 @@ Compete against every verified student on the platform. Sort by current streak, 
 
 See how your university ranks against others. View aggregate statistics: total problems solved, monthly activity, average per student, and active student count. Check university records for longest streak champion, current streak leader, and the student who solved the most problems. Compare your school's performance across Canada.
 
-<img src="docs/images/university standing 1.png" alt="University Standings 1" width="650" />
-<img src="docs/images/university standing 2.png" alt="University Standings 2" width="650" />
+<div align="center">
+  <img src="docs/images/university standing 1.png" alt="University Standings 1" width="650" />
+</div>
+
+<div align="center">
+  <img src="docs/images/university standing 2.png" alt="University Standings 2" width="650" />
+</div>
 
 ---
 
@@ -55,7 +64,9 @@ LeetBoard automatically syncs your LeetCode data hourly for active users. Need f
 
 University of Alberta, University of Calgary, University of Waterloo, University of Toronto, University of British Columbia, Simon Fraser University, York University, University of Ottawa, Ontario Tech University, Toronto Metropolitan University, McGill University, McMaster University. More coming soon.
 
-<img src="docs/images/how it works.png" alt="How It Works" width="650" />
+<div align="center">
+  <img src="docs/images/how it works.png" alt="How It Works" width="650" />
+</div>
 
 ---
 
@@ -139,7 +150,9 @@ Your dashboard is now live. See your stats, heatmap, and streaks. Check the glob
 
 How everything connects:
 
-<img src="docs/images/system-architecture.png" alt="System Architecture Diagram" width="700" />
+<div align="center">
+  <img src="docs/images/system-architecture.png" alt="System Architecture Diagram" width="700" />
+</div>
 
 **4-Tier Architecture:**
 
