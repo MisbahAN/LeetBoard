@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Trophy, Flame, Code2 } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import AppLayout from "@/components/layout/AppLayout";
 import UniversityRankingCard from "@/components/universityStandings/UniversityRankingCard";
 import RecordCard from "@/components/universityStandings/RecordCard";
+import "./UniversityStandings.css";
 
 type SortOption = "totalSolved" | "totalSolvedLast30" | "avgPerStudent" | "activeStudents";
 
@@ -137,20 +138,22 @@ const UniversityStandings = () => {
       } : undefined}
     >
       {/* Header */}
-      <div className="max-w-5xl mx-auto px-4 py-4">
-        <h1 className="text-2xl font-bold">University Standings</h1>
-        <p className="text-sm text-muted-foreground">
-          Compare universities across the platform
-        </p>
+      <div className="standings-header">
+        <div className="standings-container">
+          <h1 className="standings-title">University Standings</h1>
+          <p className="standings-description">
+            Compare universities across the platform
+          </p>
+        </div>
       </div>
 
       {/* Controls */}
-      <div className="max-w-5xl mx-auto px-4 py-4">
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="standings-controls">
+        <div className="standings-container">
+          <div className="controls-group">
             {/* Sort dropdown */}
-            <div className="flex items-center gap-2">
-              <span className="text-sm text-muted-foreground">Sort by:</span>
+            <div className="sort-control">
+              <span className="sort-label">Sort by:</span>
               <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
                 <SelectTrigger className="w-[220px] bg-card">
                   <SelectValue />
@@ -164,103 +167,195 @@ const UniversityStandings = () => {
                 </SelectContent>
               </Select>
             </div>
-          </div>
 
-          {/* Search bar */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              type="text"
-              placeholder="Search universities..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-card"
-            />
-            {searchQuery && filteredData.length > 0 && (
-              <p className="text-xs text-muted-foreground mt-1">
-                Showing {filteredData.length} of {standingsData.length} universities
-              </p>
-            )}
+            {/* Search bar */}
+            <div className="search-container">
+              <Input
+                type="text"
+                placeholder="Search universities..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="search-input"
+              />
+              {searchQuery && filteredData.length > 0 && (
+                <p className="search-hint">
+                  Showing {filteredData.length} of {standingsData.length} universities
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
       {/* Loading state */}
       {loading && (
-        <div className="max-w-5xl mx-auto px-4 pb-8">
-          <div className="space-y-4">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <div
-                key={i}
-                className="bg-card rounded-xl border border-border p-6 animate-pulse"
-              >
-                <div className="flex items-center gap-4">
-                  {/* Rank placeholder */}
-                  <div className="w-8 h-8 bg-muted rounded" />
-                  {/* Logo placeholder */}
-                  <div className="w-12 h-12 bg-muted rounded" />
-                  {/* Content placeholder */}
-                  <div className="flex-1 space-y-3">
-                    <div className="h-5 bg-muted rounded w-1/3" />
-                    <div className="flex gap-4">
-                      <div className="h-4 bg-muted rounded w-24" />
-                      <div className="h-4 bg-muted rounded w-24" />
-                      <div className="h-4 bg-muted rounded w-24" />
+        <div className="standings-list">
+          <div className="standings-container">
+            <div className="standings-grid">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="skeleton-item">
+                  <div className="skeleton-content">
+                    {/* Rank placeholder */}
+                    <div className="skeleton-badge" />
+                    {/* Logo placeholder */}
+                    <div className="skeleton-logo" />
+                    {/* Content placeholder */}
+                    <div className="skeleton-text">
+                      <div className="skeleton-line wide" />
+                      <div className="skeleton-line" style={{ width: "60%" }} />
+                    </div>
+                    {/* Metric placeholder */}
+                    <div style={{ marginLeft: "auto" }}>
+                      <div className="skeleton-metric" />
                     </div>
                   </div>
-                  {/* Metric placeholder */}
-                  <div className="text-right space-y-2">
-                    <div className="h-6 bg-muted rounded w-16 ml-auto" />
-                    <div className="h-3 bg-muted rounded w-20 ml-auto" />
-                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       )}
 
       {/* Error state */}
       {error && (
-        <div className="max-w-5xl mx-auto px-4 pb-8">
-          <div className="bg-card rounded-xl border border-border p-12 text-center">
-            <p className="text-destructive">{error}</p>
+        <div className="standings-list">
+          <div className="standings-container">
+            <div className="error-state">
+              <p className="error-text">{error}</p>
+            </div>
           </div>
         </div>
       )}
 
       {/* Rankings Section */}
       {!loading && !error && (
-        <div className="max-w-5xl mx-auto px-4 pb-8">
-          <div className="space-y-4">
+        <div className="standings-list">
+          <div className="standings-container">
             {filteredData.length === 0 ? (
-              <div className="bg-card rounded-xl border border-border p-12 text-center">
-                <p className="text-muted-foreground">No universities found.</p>
+              <div className="empty-state">
+                <p className="empty-state-text">No universities found.</p>
               </div>
             ) : (
-              filteredData.map((university) => {
-                // Get primary metric value and label
-                const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
-                const primaryMetric = {
-                  label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
-                  value: university[propertyName],
-                };
+              <>
+                {/* Podium for Top 3 */}
+                {filteredData.length >= 3 && (
+                  <div className="podium-section">
+                    <h3 className="podium-title">Top 3 Universities</h3>
+                    <div className="podium-container">
+                      {filteredData.slice(0, 3).map((university) => {
+                        const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
+                        const primaryMetric = {
+                          label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
+                          value: university[propertyName],
+                        };
 
-                return (
-                  <UniversityRankingCard
-                    key={university.universityName}
-                    rank={university.rank}
-                    universityName={university.universityName}
-                    universityLogo={university.universityLogo}
-                    primaryMetric={primaryMetric}
-                    stats={{
-                      activeStudents: university.activeStudentCount,
-                      totalLast30: university.totalSolvedLast30,
-                      avgPerUser: university.avgSolvedPerActiveStudent,
-                    }}
-                  />
-                );
-              })
+                        const getPodiumPosition = (rank: number) => {
+                          if (rank === 1) return { order: 2, height: "h-48" };
+                          if (rank === 2) return { order: 1, height: "h-40" };
+                          if (rank === 3) return { order: 3, height: "h-32" };
+                          return { order: rank, height: "h-24" };
+                        };
+
+                        const getTrophyColor = (rank: number) => {
+                          if (rank === 1) return "text-primary";
+                          if (rank === 2) return "text-muted-foreground";
+                          if (rank === 3) return "text-yellow-600";
+                          return "text-muted-foreground";
+                        };
+
+                        const { order, height } = getPodiumPosition(university.rank);
+
+                        return (
+                          <div
+                            key={university.universityName}
+                            className="podium-item"
+                            style={{ order }}
+                            data-rank={university.rank}
+                          >
+                            <Trophy className={`podium-trophy ${getTrophyColor(university.rank)}`} />
+
+                            <div className={`podium-card ${height}`}>
+                              <img
+                                src={university.universityLogo}
+                                alt={university.universityName}
+                                className="podium-logo"
+                              />
+                              <p className="podium-name">{university.universityName}</p>
+                              <p className="podium-value">
+                                {primaryMetric.value.toLocaleString()}
+                              </p>
+                              <p className="podium-label">{primaryMetric.label}</p>
+                            </div>
+
+                            <div className="podium-rank">
+                              <span>#{university.rank}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Rest of Rankings - Vertical Stack */}
+                {filteredData.length > 3 && (
+                  <div className="rest-rankings-section">
+                    <h3 className="rest-rankings-title">Full Rankings</h3>
+                    <div className="rest-rankings-grid">
+                      {filteredData.slice(3).map((university) => {
+                        const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
+                        const primaryMetric = {
+                          label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
+                          value: university[propertyName],
+                        };
+
+                        return (
+                          <UniversityRankingCard
+                            key={university.universityName}
+                            rank={university.rank}
+                            universityName={university.universityName}
+                            universityLogo={university.universityLogo}
+                            primaryMetric={primaryMetric}
+                            stats={{
+                              activeStudents: university.activeStudentCount,
+                              totalLast30: university.totalSolvedLast30,
+                              avgPerUser: university.avgSolvedPerActiveStudent,
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Show all as cards if only 1-3 results */}
+                {filteredData.length <= 3 && (
+                  <div className="standings-grid">
+                    {filteredData.map((university) => {
+                      const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
+                      const primaryMetric = {
+                        label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
+                        value: university[propertyName],
+                      };
+
+                      return (
+                        <UniversityRankingCard
+                          key={university.universityName}
+                          rank={university.rank}
+                          universityName={university.universityName}
+                          universityLogo={university.universityLogo}
+                          primaryMetric={primaryMetric}
+                          stats={{
+                            activeStudents: university.activeStudentCount,
+                            totalLast30: university.totalSolvedLast30,
+                            avgPerUser: university.avgSolvedPerActiveStudent,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -268,58 +363,63 @@ const UniversityStandings = () => {
 
       {/* Records Section */}
       {!loading && !error && standingsData.length > 0 && (
-        <div className="max-w-5xl mx-auto px-4 pb-8">
-          <h2 className="text-xl font-bold mb-4">Records</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {/* Longest Streak Record */}
-            {(() => {
-              const champion = standingsData.reduce((max, u) =>
-                u.longestStreakRecord.value > max.longestStreakRecord.value ? u : max
-              );
-              return (
-                <RecordCard
-                  title="Longest Streak"
-                  recordHolder={champion.longestStreakRecord}
-                  universityName={champion.universityName}
-                  universityLogo={champion.universityLogo}
-                  icon="flame"
-                  valueUnit="days"
-                />
-              );
-            })()}
+        <div className="records-section">
+          <div className="standings-container">
+            <h2 className="records-title">Records</h2>
+            <div className="records-grid">
+              {/* Longest Streak Record */}
+              {(() => {
+                const champion = standingsData.reduce((max, u) =>
+                  u.longestStreakRecord.value > max.longestStreakRecord.value ? u : max
+                );
+                return (
+                  <RecordCard
+                    key="longest-streak"
+                    title="Longest Streak"
+                    recordHolder={champion.longestStreakRecord}
+                    universityName={champion.universityName}
+                    universityLogo={champion.universityLogo}
+                    icon={Trophy}
+                    valueUnit="days"
+                  />
+                );
+              })()}
 
-            {/* Current Streak Record */}
-            {(() => {
-              const champion = standingsData.reduce((max, u) =>
-                u.currentStreakLeader.value > max.currentStreakLeader.value ? u : max
-              );
-              return (
-                <RecordCard
-                  title="Current Streak"
-                  recordHolder={champion.currentStreakLeader}
-                  universityName={champion.universityName}
-                  universityLogo={champion.universityLogo}
-                  icon="flame"
-                  valueUnit="days"
-                />
-              );
-            })()}
+              {/* Current Streak Record */}
+              {(() => {
+                const champion = standingsData.reduce((max, u) =>
+                  u.currentStreakLeader.value > max.currentStreakLeader.value ? u : max
+                );
+                return (
+                  <RecordCard
+                    key="current-streak"
+                    title="Current Streak"
+                    recordHolder={champion.currentStreakLeader}
+                    universityName={champion.universityName}
+                    universityLogo={champion.universityLogo}
+                    icon={Flame}
+                    valueUnit="days"
+                  />
+                );
+              })()}
 
-            {/* Total Solved Record */}
-            {(() => {
-              const champion = standingsData.reduce((max, u) =>
-                u.individualTotalSolvedRecord.value > max.individualTotalSolvedRecord.value ? u : max
-              );
-              return (
-                <RecordCard
-                  title="Total Solved"
-                  recordHolder={champion.individualTotalSolvedRecord}
-                  universityName={champion.universityName}
-                  universityLogo={champion.universityLogo}
-                  icon="trophy"
-                />
-              );
-            })()}
+              {/* Total Solved Record */}
+              {(() => {
+                const champion = standingsData.reduce((max, u) =>
+                  u.individualTotalSolvedRecord.value > max.individualTotalSolvedRecord.value ? u : max
+                );
+                return (
+                  <RecordCard
+                    key="total-solved"
+                    title="Total Solved"
+                    recordHolder={champion.individualTotalSolvedRecord}
+                    universityName={champion.universityName}
+                    universityLogo={champion.universityLogo}
+                    icon={Code2}
+                  />
+                );
+              })()}
+            </div>
           </div>
         </div>
       )}

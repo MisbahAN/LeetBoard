@@ -81,6 +81,14 @@ const Settings = () => {
   // Delete account state
   const [isDeleting, setIsDeleting] = useState(false);
 
+  const sectionCardClasses =
+    "relative rounded-2xl border border-border/60 bg-card/90 p-7 shadow-[0_25px_60px_rgba(0,0,0,0.45),0_0_0_1px_rgba(250,186,99,0.08)]";
+  const sectionHeaderClasses = "space-y-1 mb-6 pb-5 border-b border-border/50";
+  const labelClasses = "text-xs font-medium text-white/70";
+  const inputClasses =
+    "bg-card border border-border/60 text-white text-sm placeholder:text-white/40 focus-visible:ring-1 focus-visible:ring-amber-400/70 focus:border-amber-400/50 transition-all";
+  const selectContentClasses = "bg-card border border-border/60 text-white";
+
   // Update state when userProfile loads from Firestore
   useEffect(() => {
     if (userProfile) {
@@ -198,65 +206,53 @@ const Settings = () => {
       } : undefined}
     >
       {/* Header */}
-      <div className="max-w-4xl mx-auto px-12 pt-8 pb-12">
-        <h1 className="text-4xl font-bold mb-2">Settings</h1>
-        <p className="text-lg text-muted-foreground">
-          Manage your profile and preferences
+      <div className="max-w-2xl mx-auto px-4 pt-12 pb-8">
+        <h1 className="text-4xl font-bold text-white/90 mb-3">Settings</h1>
+        <p className="text-sm text-white/60">
+          Manage your account and preferences
         </p>
       </div>
 
       {/* Main Content */}
-      <main className="max-w-4xl mx-auto px-4 pb-16 space-y-6">
+      <main className="max-w-2xl mx-auto px-4 pb-20 space-y-5">
         {/* Profile Section */}
-        <section
-          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-300"
-          style={{
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(231, 146, 19, 0.1)'
-          }}
-        >
-          {/* Hover glow effect */}
-          <div
-            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
-            style={{
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(231, 146, 19, 0.2)'
-            }}
-          />
-          <div className="space-y-1 mb-6">
-            <h2 className="text-2xl font-bold">Profile</h2>
-            <p className="text-sm text-muted-foreground">
-              Update your personal information
+        <section className={sectionCardClasses}>
+          <div className={sectionHeaderClasses}>
+            <h2 className="text-lg font-semibold text-white">Profile Information</h2>
+            <p className="text-xs text-white/60">
+              Update your personal details
             </p>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="firstName">First name</Label>
+                <Label htmlFor="firstName" className={labelClasses}>First name</Label>
                 <Input
                   id="firstName"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="bg-background"
+                  className={inputClasses}
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="lastName">Last name</Label>
+                <Label htmlFor="lastName" className={labelClasses}>Last name</Label>
                 <Input
                   id="lastName"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="bg-background"
+                  className={inputClasses}
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="degreeLevel">Degree level</Label>
+              <Label htmlFor="degreeLevel" className={labelClasses}>Degree level</Label>
               <Select value={degreeLevel} onValueChange={setDegreeLevel}>
-                <SelectTrigger id="degreeLevel" className="bg-background">
+                <SelectTrigger id="degreeLevel" className={inputClasses}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-popover border-border z-50">
+                <SelectContent className={`${selectContentClasses} z-50`}>
                   {DEGREE_LEVELS.map((degree) => (
                     <SelectItem key={degree.value} value={degree.value}>
                       {degree.label}
@@ -267,22 +263,22 @@ const Settings = () => {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="program">Program</Label>
+              <Label htmlFor="program" className={labelClasses}>Program</Label>
               <Input
                 id="program"
                 value={program}
                 onChange={(e) => setProgram(e.target.value)}
-                className="bg-background"
+                className={inputClasses}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="graduationYear">Graduation year</Label>
+              <Label htmlFor="graduationYear" className={labelClasses}>Graduation year</Label>
               <Select value={graduationYear} onValueChange={setGraduationYear}>
-                <SelectTrigger id="graduationYear" className="bg-background">
+                <SelectTrigger id="graduationYear" className={inputClasses}>
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent className="bg-popover border-border z-50">
+                <SelectContent className={`${selectContentClasses} z-50`}>
                   {GRADUATION_YEARS.map((year) => (
                     <SelectItem key={year} value={year.toString()}>
                       {year}
@@ -295,7 +291,7 @@ const Settings = () => {
             <Button
               onClick={handleSaveProfile}
               disabled={isSavingProfile || !hasProfileChanges}
-              className="w-full sm:w-auto"
+              className="w-auto mt-2 bg-amber-400/90 hover:bg-amber-300 text-black font-semibold transition-all"
             >
               {isSavingProfile ? (
                 <>
@@ -310,85 +306,65 @@ const Settings = () => {
         </section>
 
         {/* University Verification Section */}
-        <section
-          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-300"
-          style={{
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(231, 146, 19, 0.1)'
-          }}
-        >
-          <div
-            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
-            style={{
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(231, 146, 19, 0.2)'
-            }}
-          />
-          <div className="space-y-1 mb-6">
-            <h2 className="text-2xl font-bold">University Verification</h2>
-            <p className="text-sm text-muted-foreground">
+        <section className={sectionCardClasses}>
+          <div className={sectionHeaderClasses}>
+            <h2 className="text-lg font-semibold text-white">University Verification</h2>
+            <p className="text-xs text-white/60">
               Your verified university email
             </p>
           </div>
 
-          <div className="space-y-2">
-            <Label>Verified email</Label>
+          <div className="space-y-3">
+            <Label className={labelClasses}>Verified email</Label>
             <div className="flex items-center gap-3">
-              <div className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-muted-foreground">
+              <div className="flex-1 px-4 py-2.5 bg-card/80 rounded-lg border border-border/60 text-white/80 text-sm">
                 {userProfile?.universityEmail || "Not verified"}
               </div>
-              <span className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1.5 rounded-full">
+              <span className="flex items-center gap-1.5 text-[11px] text-white/70 bg-card/80 px-3 py-2 rounded-lg border border-border/60 uppercase tracking-wide">
                 <Lock className="w-3 h-3" />
                 locked
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-white/55">
               University email cannot be changed after verification.
             </p>
           </div>
         </section>
 
         {/* Privacy Settings Section */}
-        <section
-          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-300"
-          style={{
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(231, 146, 19, 0.1)'
-          }}
-        >
-          <div
-            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
-            style={{
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(231, 146, 19, 0.2)'
-            }}
-          />
-          <h2 className="text-2xl font-bold mb-6">Privacy Settings</h2>
+        <section className={sectionCardClasses}>
+          <div className={sectionHeaderClasses}>
+            <h2 className="text-lg font-semibold text-white">Privacy Settings</h2>
+          </div>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             {/* LeetCode Visibility Toggle */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1 flex-1">
+            <div className="flex items-start justify-between gap-4 p-4 bg-card/80 rounded-2xl border border-border/60">
+              <div className="space-y-2 flex-1">
                 <div className="flex items-center gap-2">
                   {!userProfile?.leetcodeVerified ? (
-                    <Lock className="w-4 h-4 text-muted-foreground" />
+                    <Lock className="w-4 h-4 text-white/50" />
                   ) : leetcodeProfilePublic ? (
-                    <Globe className="w-4 h-4 text-primary" />
+                    <Globe className="w-4 h-4 text-amber-400" />
                   ) : (
-                    <Lock className="w-4 h-4 text-muted-foreground" />
+                    <Lock className="w-4 h-4 text-white/50" />
                   )}
-                  <Label htmlFor="leetcodePublicToggle" className="text-sm font-medium cursor-pointer">
+                  <Label htmlFor="leetcodePublicToggle" className="text-sm font-medium cursor-pointer text-white">
                     LeetCode visibility
                   </Label>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-white/60">
                   {!userProfile?.leetcodeVerified ? (
                     <>
-                      <span className="text-muted-foreground font-medium">Link your LeetCode account first</span>
+                      <span className="font-medium">Link your LeetCode account first</span>
                     </>
                   ) : leetcodeProfilePublic ? (
                     <>
-                      <span className="text-primary font-medium">Public:</span> Your LeetCode profile is visible to others
+                      <span className="text-amber-300 font-medium">Public:</span> Your LeetCode profile is visible to others
                     </>
                   ) : (
                     <>
-                      <span className="text-muted-foreground font-medium">Private:</span> Your LeetCode profile is hidden from others
+                      <span className="font-medium">Private:</span> Your LeetCode profile is hidden from others
                     </>
                   )}
                 </p>
@@ -404,35 +380,24 @@ const Settings = () => {
         </section>
 
         {/* LeetCode Section */}
-        <section
-          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-border/50 hover:border-primary/30 transition-all duration-300"
-          style={{
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(231, 146, 19, 0.1)'
-          }}
-        >
-          <div
-            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
-            style={{
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(231, 146, 19, 0.2)'
-            }}
-          />
-          <div className="space-y-1 mb-6">
-            <h2 className="text-2xl font-bold">LeetCode</h2>
-            <p className="text-sm text-muted-foreground">
-              Manage your linked LeetCode account
+        <section className={sectionCardClasses}>
+          <div className={sectionHeaderClasses}>
+            <h2 className="text-lg font-semibold text-white">LeetCode Account</h2>
+            <p className="text-xs text-white/60">
+              Manage your linked LeetCode profile
             </p>
           </div>
 
           {userProfile?.leetcodeVerified ? (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Linked account</Label>
+                <Label className={labelClasses}>Linked account</Label>
                 <div className="flex items-center gap-3">
                   <a
                     href={`https://leetcode.com/${userProfile?.leetcodeUsername}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 px-3 py-2 bg-background rounded-lg border border-border text-primary hover:underline inline-flex items-center gap-2"
+                    className="flex-1 px-4 py-2.5 bg-card/80 rounded-lg border border-border/60 text-amber-300 inline-flex items-center gap-2 text-sm hover:border-amber-400/60 transition-colors"
                   >
                     @{userProfile?.leetcodeUsername}
                     <ExternalLink className="w-3 h-3" />
@@ -442,10 +407,10 @@ const Settings = () => {
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-white/60">
                 No LeetCode account linked. Link your account to unlock your dashboard.
               </p>
-              <Button onClick={() => navigate("/onboarding")}>
+              <Button onClick={() => navigate("/onboarding")} className="bg-amber-400/90 hover:bg-amber-300 text-black font-semibold">
                 Link LeetCode
               </Button>
             </div>
@@ -453,31 +418,20 @@ const Settings = () => {
         </section>
 
         {/* Danger Zone */}
-        <section
-          className="group relative bg-card/50 backdrop-blur-sm rounded-2xl p-8 border border-destructive/50 hover:border-destructive/70 transition-all duration-300"
-          style={{
-            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba(239, 68, 68, 0.1)'
-          }}
-        >
-          <div
-            className="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none -z-10"
-            style={{
-              boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05), 0 0 30px rgba(239, 68, 68, 0.2)'
-            }}
-          />
-          <div className="space-y-1 mb-6">
+        <section className="relative rounded-2xl border border-red-900/40 bg-card/90 p-7 shadow-[0_25px_60px_rgba(0,0,0,0.65),0_0_0_1px_rgba(239,68,68,0.12)]">
+          <div className="space-y-1 mb-6 pb-5 border-b border-red-900/30">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-6 h-6 text-destructive" />
-              <h2 className="text-2xl font-bold text-destructive">Danger Zone</h2>
+              <AlertTriangle className="w-5 h-5 text-red-500" />
+              <h2 className="text-lg font-semibold text-red-500">Danger Zone</h2>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-white/60">
               Permanently delete your account and all associated data.
             </p>
           </div>
 
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="destructive" disabled={isDeleting}>
+              <Button variant="destructive" disabled={isDeleting} className="bg-red-600/90 hover:bg-red-500 text-white">
                 {isDeleting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -488,18 +442,18 @@ const Settings = () => {
                 )}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-background-secondary border-border">
+            <AlertDialogContent className="bg-card border border-border/60">
               <AlertDialogHeader>
-                <AlertDialogTitle>Delete your account?</AlertDialogTitle>
-                <AlertDialogDescription>
+                <AlertDialogTitle className="text-white">Delete your account?</AlertDialogTitle>
+                <AlertDialogDescription className="text-white/60">
                   This permanently deletes your LeetBoard profile, rooms membership, and cached stats.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="bg-card border border-border/60 text-white/70">Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleDeleteAccount}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  className="bg-red-600/90 text-white hover:bg-red-500"
                 >
                   Delete permanently
                 </AlertDialogAction>
