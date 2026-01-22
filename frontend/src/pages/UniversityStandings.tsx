@@ -379,7 +379,7 @@ const UniversityStandings = () => {
                     recordHolder={champion.longestStreakRecord}
                     universityName={champion.universityName}
                     universityLogo={champion.universityLogo}
-                    icon="flame"
+                    icon="trophy"
                     valueUnit="days"
                   />
                 );

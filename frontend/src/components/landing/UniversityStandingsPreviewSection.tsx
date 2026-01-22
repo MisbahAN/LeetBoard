@@ -145,7 +145,7 @@ const UniversityStandingsPreviewSection = () => {
                       recordHolder={longestStreakChampion.longestStreakRecord}
                       universityName={longestStreakChampion.universityName}
                       universityLogo={longestStreakChampion.universityLogo}
-                      icon="flame"
+                      icon="trophy"
                       valueUnit="days"
                     />
                   );
