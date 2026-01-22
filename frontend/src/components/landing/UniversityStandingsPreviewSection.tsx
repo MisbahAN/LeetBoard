@@ -72,7 +72,7 @@ const UniversityStandingsPreviewSection = () => {
   };
 
   return (
-    <section id="university-standings-preview" className="h-screen py-20 px-4 bg-background flex items-center">
+    <section id="university-standings-preview" className="py-20 px-4 bg-background">
       <div className="max-w-6xl mx-auto">
         <div className="text-center mb-12">
           <h2 className="text-2xl md:text-3xl font-bold mb-3">
