@@ -29,6 +29,7 @@ const RecordCard = ({
   icon,
   valueUnit,
 }: RecordCardProps) => {
+  // Each RecordCard instance has its own independent expanded state
   const [expanded, setExpanded] = useState(false);
 
   const IconComponent = icon === "flame" ? Flame : Trophy;
@@ -74,7 +75,10 @@ const RecordCard = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setExpanded(!expanded)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setExpanded(!expanded);
+            }}
             className="expand-button"
           >
             {expanded ? (
