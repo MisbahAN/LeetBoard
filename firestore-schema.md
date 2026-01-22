@@ -486,7 +486,7 @@ This collection is **written by Cloud Functions** and **read by the Trigger Emai
 
 **Email templates:**
 - University email verification: Contains magic link with token
-- Format: `https://leetboard.vercel.app/verify-email?token={token}`
+- Format: `https://leetboard.dev/verify-email?token={token}`
 
 ---
 

@@ -748,7 +748,7 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
     // Create verification link (use localhost in emulator, production URL otherwise)
     const baseUrl = process.env.FUNCTIONS_EMULATOR === "true"
       ? "http://localhost:5173"
-      : "https://leetboard-self.vercel.app";
+      : "https://leetboard.dev";
     const verificationLink = `${baseUrl}/verify-email?token=${token}&email=${encodeURIComponent(email)}`;
 
     // Send email via Trigger Email extension
