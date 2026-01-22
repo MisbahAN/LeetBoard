@@ -1,4 +1,4 @@
-# LeetBoard (trigger vercel deployment)
+# LeetBoard
 
 A university-only competitive programming leaderboard that helps students benchmark their LeetCode progress against classmates and rival universities. Track streaks, compete fairly, and discover top performers at your school.
 
