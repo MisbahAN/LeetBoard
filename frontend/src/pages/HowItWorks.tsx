@@ -217,7 +217,7 @@ const HowItWorks = () => {
         </div>
 
         {/* SECTION A: Getting Started (Sequential Steps) */}
-        <div className="max-w-4xl mx-auto space-y-6 mb-20">
+        <div className="max-w-3xl mx-auto space-y-6 mb-20">
           <div className="mb-8">
             <p className="text-sm uppercase tracking-[0.15em] font-semibold text-primary mb-2">Getting Started</p>
             <h2 className="text-2xl font-bold">4 simple steps to get started</h2>
@@ -370,29 +370,29 @@ const HowItWorks = () => {
         </div>
 
         {/* Supported Universities */}
-        <div className="max-w-4xl mx-auto mt-20">
+        <div className="max-w-3xl mx-auto mt-20">
           <div className="mb-8">
             <h2 className="text-2xl font-bold">Supported universities</h2>
             <p className="text-muted-foreground mt-2">More schools are being added regularly.</p>
           </div>
-          <div className="flex flex-wrap gap-4 items-center">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {SUPPORTED_UNIVERSITIES.map((university) => (
               <div
                 key={university.name}
-                className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+                className="rounded-lg border border-border/50 bg-card/40 backdrop-blur-sm p-4 flex flex-col items-center text-center gap-3 hover:bg-card/60 hover:border-primary/30 transition-all duration-300"
               >
                 {/* Logo */}
-                <div className="w-8 h-8 rounded-lg overflow-hidden flex-shrink-0 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-md overflow-hidden flex items-center justify-center">
                   <img
                     src={university.logo}
-                    alt=""
+                    alt={university.name}
                     className="w-full h-full object-contain"
                     loading="lazy"
                   />
                 </div>
 
                 {/* Name */}
-                <p className="text-sm font-medium text-foreground whitespace-nowrap">
+                <p className="text-xs md:text-sm font-medium text-foreground line-clamp-2">
                   {university.name}
                 </p>
               </div>
