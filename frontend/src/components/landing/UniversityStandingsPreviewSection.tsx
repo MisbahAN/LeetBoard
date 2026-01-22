@@ -67,7 +67,7 @@ const UniversityStandingsPreviewSection = () => {
   const getTrophyColor = (rank: number) => {
     if (rank === 1) return "text-primary";
     if (rank === 2) return "text-muted-foreground";
-    if (rank === 3) return "text-medium";
+    if (rank === 3) return "text-yellow-600";
     return "text-muted-foreground";
   };
 
