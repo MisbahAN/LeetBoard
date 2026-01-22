@@ -1,0 +1,233 @@
+/* University Ranking Card - Premium Dark Luxury */
+
+.university-ranking-card {
+  position: relative;
+  background: #1a1a1a;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Gradient border effect */
+.university-ranking-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(231, 146, 19, 0.2),
+    rgba(231, 146, 19, 0.05),
+    rgba(255, 255, 255, 0.1)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+  pointer-events: none;
+}
+
+/* Glow effect on hover */
+.card-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  background: radial-gradient(
+    circle at 100% 0%,
+    rgba(231, 146, 19, 0.15),
+    transparent 50%
+  );
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+  pointer-events: none;
+}
+
+.university-ranking-card:hover::before {
+  opacity: 1;
+}
+
+.university-ranking-card:hover .card-glow {
+  opacity: 1;
+}
+
+.university-ranking-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(231, 146, 19, 0.3);
+  box-shadow:
+    0 15px 30px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(231, 146, 19, 0.2),
+    0 0 40px rgba(231, 146, 19, 0.25);
+}
+
+.card-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Card Header */
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Ranking Badge */
+.ranking-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  font-weight: bold;
+  font-size: 1.25rem;
+  transition: all 300ms ease-out;
+}
+
+.ranking-badge.rank-1 {
+  background: linear-gradient(135deg, rgba(231, 146, 19, 0.3), rgba(231, 146, 19, 0.1));
+  border: 1px solid rgba(231, 146, 19, 0.5);
+  color: #e79213;
+  box-shadow: 0 0 20px rgba(231, 146, 19, 0.3);
+}
+
+.ranking-badge.rank-2 {
+  background: rgba(200, 200, 200, 0.1);
+  border: 1px solid rgba(200, 200, 200, 0.3);
+  color: #c8c8c8;
+  box-shadow: 0 0 15px rgba(200, 200, 200, 0.15);
+}
+
+.ranking-badge.rank-3 {
+  background: linear-gradient(135deg, rgba(205, 127, 50, 0.2), rgba(205, 127, 50, 0.1));
+  border: 1px solid rgba(205, 127, 50, 0.4);
+  color: #cd7f32;
+  box-shadow: 0 0 15px rgba(205, 127, 50, 0.2);
+}
+
+.ranking-badge.rank-other {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.university-ranking-card:hover .ranking-badge.rank-1 {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px rgba(231, 146, 19, 0.5);
+}
+
+/* University Info */
+.university-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.university-logo {
+  width: 2.5rem;
+  height: 2.5rem;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.university-name {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #f5f5f5;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+
+/* Primary Metric Section */
+.primary-metric {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.metric-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #e79213;
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 20px rgba(231, 146, 19, 0.2);
+}
+
+.metric-label {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+
+/* Stats Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+
+.stat-item {
+  text-align: center;
+}
+
+.stat-value {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #f5f5f5;
+  margin: 0 0 0.25rem 0;
+}
+
+.stat-label {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .university-ranking-card {
+    padding: 1.25rem;
+  }
+
+  .card-header {
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .ranking-badge {
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1rem;
+  }
+
+  .university-name {
+    font-size: 1rem;
+  }
+
+  .metric-value {
+    font-size: 2rem;
+  }
+
+  .stat-value {
+    font-size: 1.125rem;
+  }
+}

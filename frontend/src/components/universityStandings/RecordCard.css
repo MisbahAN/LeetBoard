@@ -1,0 +1,277 @@
+/* Record Card - Premium Dark Luxury */
+
+.record-card {
+  position: relative;
+  background: #1a1a1a;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Gradient border effect */
+.record-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  padding: 1px;
+  background: linear-gradient(
+    135deg,
+    rgba(231, 146, 19, 0.2),
+    rgba(231, 146, 19, 0.05),
+    rgba(255, 255, 255, 0.1)
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+  pointer-events: none;
+}
+
+/* Glow effect */
+.card-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  background: radial-gradient(
+    circle at 100% 0%,
+    rgba(231, 146, 19, 0.15),
+    transparent 50%
+  );
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+  pointer-events: none;
+}
+
+.record-card:hover::before {
+  opacity: 1;
+}
+
+.record-card:hover .card-glow {
+  opacity: 1;
+}
+
+.record-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(231, 146, 19, 0.3);
+  box-shadow:
+    0 15px 30px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(231, 146, 19, 0.2),
+    0 0 40px rgba(231, 146, 19, 0.25);
+}
+
+.card-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* Icon Container */
+.icon-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.icon-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(231, 146, 19, 0.3), rgba(231, 146, 19, 0.1));
+  border: 1px solid rgba(231, 146, 19, 0.5);
+  color: #e79213;
+  transition: all 300ms ease-out;
+  box-shadow: 0 0 20px rgba(231, 146, 19, 0.3);
+}
+
+.record-card:hover .icon-badge {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px rgba(231, 146, 19, 0.5);
+}
+
+/* Title */
+.record-title {
+  text-align: center;
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #f5f5f5;
+  margin: 0 0 1.5rem 0;
+  letter-spacing: -0.01em;
+}
+
+/* University Info */
+.university-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-bottom: 1.5rem;
+}
+
+.university-info .university-logo {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}
+
+.university-info .university-name {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Record Value */
+.record-value-container {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.record-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #e79213;
+  margin: 0;
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 20px rgba(231, 146, 19, 0.2);
+}
+
+.value-unit {
+  font-size: 1.5rem;
+  margin-left: 0.5rem;
+}
+
+/* Expand Button Container */
+.expand-button-container {
+  display: flex;
+  justify-content: center;
+}
+
+.expand-button {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.6) !important;
+  transition: all 200ms ease-out;
+  background: transparent !important;
+  border: none !important;
+  gap: 0.25rem;
+}
+
+.expand-button:hover {
+  color: rgba(231, 146, 19, 0.8) !important;
+}
+
+/* Expanded Section */
+.expanded-section {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  animation: slideIn 300ms ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Record Holder Info */
+.record-holder-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.holder-avatar,
+.holder-avatar-fallback {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.holder-avatar {
+  object-fit: cover;
+  border: 1px solid rgba(231, 146, 19, 0.3);
+}
+
+.holder-avatar-fallback {
+  background: rgba(231, 146, 19, 0.1);
+  border: 1px solid rgba(231, 146, 19, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  color: #e79213;
+  font-size: 0.875rem;
+}
+
+.holder-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.holder-name {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #f5f5f5;
+  margin: 0 0 0.25rem 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.holder-username {
+  font-size: 0.75rem;
+  color: rgba(231, 146, 19, 0.7);
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.holder-private {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin: 0;
+  font-style: italic;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .record-card {
+    padding: 1.25rem;
+  }
+
+  .icon-badge {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .record-title {
+    font-size: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .record-value {
+    font-size: 2rem;
+  }
+
+  .value-unit {
+    font-size: 1.25rem;
+  }
+}
