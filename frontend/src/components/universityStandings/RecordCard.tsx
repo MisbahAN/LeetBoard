@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Flame, Trophy, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import "./RecordCard.css";
 
 interface RecordHolder {
   value: number;
@@ -33,104 +34,109 @@ const RecordCard = ({
   const IconComponent = icon === "flame" ? Flame : Trophy;
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6 hover:border-primary/50 transition-colors">
-      {/* Icon */}
-      <div className="flex justify-center mb-4">
-        <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
-          <IconComponent className="w-6 h-6 text-primary" />
-        </div>
-      </div>
+    <div className="record-card">
+      {/* Gradient border background */}
+      <div className="card-glow"></div>
 
-      {/* Title */}
-      <h3 className="text-center text-lg font-semibold mb-4">{title}</h3>
-
-      {/* University Info */}
-      <div className="flex items-center gap-3 justify-center mb-4">
-        {universityLogo && (
-          <img
-            src={universityLogo}
-            alt={universityName}
-            className="w-8 h-8 object-contain"
-          />
-        )}
-        <p className="text-sm text-muted-foreground">{universityName}</p>
-      </div>
-
-      {/* Record Value */}
-      <div className="text-center mb-4">
-        <p className="text-4xl font-bold text-primary">
-          {recordHolder.value.toLocaleString()}
-          {valueUnit && <span className="text-2xl ml-1">{valueUnit}</span>}
-        </p>
-      </div>
-
-      {/* Expand/Collapse Button */}
-      <div className="flex justify-center">
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setExpanded(!expanded)}
-          className="text-xs text-muted-foreground hover:text-foreground gap-1"
-        >
-          {expanded ? (
-            <>
-              Hide record holder <ChevronUp className="w-3 h-3" />
-            </>
-          ) : (
-            <>
-              View record holder <ChevronDown className="w-3 h-3" />
-            </>
-          )}
-        </Button>
-      </div>
-
-      {/* Expanded Section */}
-      {expanded && (
-        <div className="mt-4 pt-4 border-t border-border animate-in slide-in-from-top-2">
-          <div className="flex items-center gap-3 mb-3">
-            {recordHolder.avatar ? (
-              <img
-                src={recordHolder.avatar}
-                alt={recordHolder.displayName}
-                className="w-10 h-10 rounded-full"
-              />
-            ) : (
-              <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                <span className="text-sm font-medium">
-                  {recordHolder.displayName.charAt(0).toUpperCase()}
-                </span>
-              </div>
-            )}
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">
-                {recordHolder.displayName}
-              </p>
-              {recordHolder.isPublic && recordHolder.leetcodeUsername ? (
-                <p className="text-xs text-muted-foreground truncate">
-                  @{recordHolder.leetcodeUsername}
-                </p>
-              ) : (
-                <p className="text-xs text-muted-foreground italic">
-                  Private profile
-                </p>
-              )}
-            </div>
+      <div className="card-content">
+        {/* Icon */}
+        <div className="icon-container">
+          <div className="icon-badge">
+            <IconComponent className="w-6 h-6" />
           </div>
-
-          {recordHolder.isPublic && recordHolder.leetcodeUsername && (
-            <a
-              href={`https://leetcode.com/${recordHolder.leetcodeUsername}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block"
-            >
-              <Button variant="outline" size="sm" className="w-full text-xs gap-2">
-                View LeetCode Profile <ExternalLink className="w-3 h-3" />
-              </Button>
-            </a>
-          )}
         </div>
-      )}
+
+        {/* Title */}
+        <h3 className="record-title">{title}</h3>
+
+        {/* University Info */}
+        <div className="university-info">
+          {universityLogo && (
+            <img
+              src={universityLogo}
+              alt={universityName}
+              className="university-logo"
+            />
+          )}
+          <p className="university-name">{universityName}</p>
+        </div>
+
+        {/* Record Value */}
+        <div className="record-value-container">
+          <p className="record-value">
+            {recordHolder.value.toLocaleString()}
+            {valueUnit && <span className="value-unit">{valueUnit}</span>}
+          </p>
+        </div>
+
+        {/* Expand/Collapse Button */}
+        <div className="expand-button-container">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setExpanded(!expanded)}
+            className="expand-button"
+          >
+            {expanded ? (
+              <>
+                Hide record holder <ChevronUp className="w-3 h-3" />
+              </>
+            ) : (
+              <>
+                View record holder <ChevronDown className="w-3 h-3" />
+              </>
+            )}
+          </Button>
+        </div>
+
+        {/* Expanded Section */}
+        {expanded && (
+          <div className="expanded-section">
+            <div className="record-holder-info">
+              {recordHolder.avatar ? (
+                <img
+                  src={recordHolder.avatar}
+                  alt={recordHolder.displayName}
+                  className="holder-avatar"
+                />
+              ) : (
+                <div className="holder-avatar-fallback">
+                  <span>
+                    {recordHolder.displayName.charAt(0).toUpperCase()}
+                  </span>
+                </div>
+              )}
+              <div className="holder-details">
+                <p className="holder-name">
+                  {recordHolder.displayName}
+                </p>
+                {recordHolder.isPublic && recordHolder.leetcodeUsername ? (
+                  <p className="holder-username">
+                    @{recordHolder.leetcodeUsername}
+                  </p>
+                ) : (
+                  <p className="holder-private">
+                    Private profile
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {recordHolder.isPublic && recordHolder.leetcodeUsername && (
+              <a
+                href={`https://leetcode.com/${recordHolder.leetcodeUsername}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block"
+              >
+                <Button variant="outline" size="sm" className="w-full text-xs gap-2">
+                  View LeetCode Profile <ExternalLink className="w-3 h-3" />
+                </Button>
+              </a>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

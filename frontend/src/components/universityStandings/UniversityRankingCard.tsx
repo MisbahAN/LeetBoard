@@ -1,4 +1,5 @@
 import { Trophy } from "lucide-react";
+import "./UniversityRankingCard.css";
 
 interface UniversityRankingCardProps {
   rank: number;
@@ -25,70 +26,75 @@ const UniversityRankingCard = ({
   const getRankDisplay = () => {
     if (rank === 1) {
       return (
-        <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
-          <Trophy className="w-6 h-6 text-primary" />
+        <div className="ranking-badge rank-1">
+          <Trophy className="w-6 h-6" />
         </div>
       );
     }
     if (rank === 2) {
       return (
-        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-          <Trophy className="w-6 h-6 text-muted-foreground" />
+        <div className="ranking-badge rank-2">
+          <Trophy className="w-6 h-6" />
         </div>
       );
     }
     if (rank === 3) {
       return (
-        <div className="w-12 h-12 rounded-full bg-medium/20 flex items-center justify-center">
-          <Trophy className="w-6 h-6 text-medium" />
+        <div className="ranking-badge rank-3">
+          <Trophy className="w-6 h-6" />
         </div>
       );
     }
     return (
-      <div className="w-12 h-12 flex items-center justify-center text-2xl font-bold text-muted-foreground">
+      <div className="ranking-badge rank-other">
         {rank}
       </div>
     );
   };
 
   return (
-    <div className="bg-card rounded-xl border border-border p-6 hover:border-primary/50 transition-colors">
-      {/* Header: Rank + University */}
-      <div className="flex items-center gap-4 mb-6">
-        {getRankDisplay()}
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          {universityLogo && (
-            <img
-              src={universityLogo}
-              alt={universityName}
-              className="w-10 h-10 object-contain flex-shrink-0"
-            />
-          )}
-          <h3 className="text-lg font-semibold truncate">{universityName}</h3>
-        </div>
-      </div>
+    <div className="university-ranking-card">
+      {/* Gradient border background */}
+      <div className="card-glow"></div>
 
-      {/* Primary Metric */}
-      <div className="text-center mb-6">
-        <p className="text-4xl font-bold text-primary mb-1">
-          {primaryMetric.value.toLocaleString()}
-        </p>
-        <p className="text-sm text-muted-foreground">{primaryMetric.label}</p>
-      </div>
+      <div className="card-content">
+        {/* Header: Rank + University */}
+        <div className="card-header">
+          {getRankDisplay()}
+          <div className="university-info">
+            {universityLogo && (
+              <img
+                src={universityLogo}
+                alt={universityName}
+                className="university-logo"
+              />
+            )}
+            <h3 className="university-name">{universityName}</h3>
+          </div>
+        </div>
 
-      {/* Supplementary Stats */}
-      <div className="grid grid-cols-3 gap-4 pt-4 border-t border-border">
-        <div className="text-center">
-          <p className="text-lg font-semibold">{stats.activeStudents}</p>
-          <p className="text-xs text-muted-foreground">Active Students</p>
+        {/* Primary Metric */}
+        <div className="primary-metric">
+          <p className="metric-value">
+            {primaryMetric.value.toLocaleString()}
+          </p>
+          <p className="metric-label">{primaryMetric.label}</p>
         </div>
-        <div className="text-center">
-          <p className="text-lg font-semibold">{stats.totalLast30}</p>
-          <p className="text-xs text-muted-foreground">This Month</p>
-        </div>
-        <div className="text-center">
-          <p className="text-lg font-semibold">{stats.avgPerUser}</p>
-          <p className="text-xs text-muted-foreground">Avg/Student</p>
+
+        {/* Supplementary Stats */}
+        <div className="stats-grid">
+          <div className="stat-item">
+            <p className="stat-value">{stats.activeStudents}</p>
+            <p className="stat-label">Active Students</p>
+          </div>
+          <div className="stat-item">
+            <p className="stat-value">{stats.totalLast30}</p>
+            <p className="stat-label">This Month</p>
+          </div>
+          <div className="stat-item">
+            <p className="stat-value">{stats.avgPerUser}</p>
+            <p className="stat-label">Avg/Student</p>
+          </div>
         </div>
       </div>
     </div>

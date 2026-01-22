@@ -1,0 +1,255 @@
+/* University Standings Page - Premium Dark Luxury */
+
+.standings-container {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 1rem;
+}
+
+/* Header */
+.standings-header {
+  padding: 2rem 1rem;
+}
+
+.standings-title {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #f5f5f5;
+  margin: 0 0 0.5rem 0;
+  letter-spacing: -0.02em;
+}
+
+.standings-description {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+}
+
+/* Controls Section */
+.standings-controls {
+  padding: 1rem;
+  margin-bottom: 2rem;
+}
+
+.controls-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sort-label {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 500;
+}
+
+/* Search Bar */
+.search-container {
+  position: relative;
+}
+
+.search-input {
+  padding-left: 2.5rem;
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.75rem;
+  color: #f5f5f5;
+  transition: all 250ms ease-out;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: rgba(231, 146, 19, 0.3);
+  box-shadow: 0 0 20px rgba(231, 146, 19, 0.15);
+}
+
+.search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1rem;
+  height: 1rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.search-hint {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 0.5rem;
+}
+
+/* Standings List */
+.standings-list {
+  padding: 1rem;
+  margin-bottom: 2rem;
+}
+
+.standings-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+
+/* Empty State */
+.empty-state {
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.empty-state-text {
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* Loading Skeleton */
+.skeleton-item {
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  padding: 1.5rem;
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.skeleton-content {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.skeleton-badge {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.skeleton-logo {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.5rem;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.skeleton-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.skeleton-line {
+  height: 0.5rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 0.25rem;
+}
+
+.skeleton-line.wide {
+  width: 80%;
+}
+
+.skeleton-metric {
+  width: 4rem;
+  height: 1rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 0.25rem;
+}
+
+/* Error State */
+.error-state {
+  background: #1a1a1a;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1rem;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.error-text {
+  color: #ff6b6b;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* Records Section */
+.records-section {
+  padding: 1rem;
+  margin-bottom: 3rem;
+}
+
+.records-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #f5f5f5;
+  margin: 0 0 1.5rem 0;
+  letter-spacing: -0.01em;
+}
+
+.records-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+}
+
+/* Responsive */
+@media (min-width: 768px) {
+  .standings-container {
+    max-width: 80rem;
+  }
+
+  .standings-header {
+    padding: 2rem 1rem;
+  }
+
+  .standings-title {
+    font-size: 2.25rem;
+  }
+
+  .controls-group {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sort-control {
+    flex: 0 0 auto;
+  }
+
+  .search-container {
+    flex: 1 1 auto;
+    max-width: 20rem;
+  }
+
+  .records-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Dark theme integration */
+:root {
+  --primary-color: #e79213;
+  --bg-dark: #1a1a1a;
+  --bg-darker: #0f0f0f;
+  --text-light: #f5f5f5;
+  --text-muted: rgba(255, 255, 255, 0.6);
+  --border-light: rgba(255, 255, 255, 0.08);
+}
