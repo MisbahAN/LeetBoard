@@ -166,36 +166,42 @@
   pointer-events: none;
 }
 
-.podium-card::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 1rem 1rem 0 0;
-  background: radial-gradient(
-    circle at 100% 0%,
-    rgba(231, 146, 19, 0.15),
-    transparent 50%
-  );
-  opacity: 0;
-  transition: opacity 300ms ease-out;
-  pointer-events: none;
-}
-
 .podium-item:hover .podium-card::before {
   opacity: 1;
 }
 
-.podium-item:hover .podium-card::after {
-  opacity: 1;
+/* Position 1 - Gold/Primary color */
+.podium-container .podium-item:nth-child(2) .podium-card {
+  border-color: rgba(231, 146, 19, 0.5);
+  background: linear-gradient(135deg, rgba(231, 146, 19, 0.08), rgba(231, 146, 19, 0.02));
+  box-shadow:
+    0 20px 40px rgba(231, 146, 19, 0.25),
+    0 0 0 1px rgba(231, 146, 19, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+/* Position 2 - Medium highlight */
+.podium-container .podium-item:nth-child(1) .podium-card {
+  border-color: rgba(231, 146, 19, 0.3);
+  background: linear-gradient(135deg, rgba(231, 146, 19, 0.04), rgba(231, 146, 19, 0.01));
+  box-shadow:
+    0 15px 30px rgba(231, 146, 19, 0.15),
+    0 0 0 1px rgba(231, 146, 19, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+/* Position 3 - Light highlight */
+.podium-container .podium-item:nth-child(3) .podium-card {
+  border-color: rgba(231, 146, 19, 0.2);
+  background: linear-gradient(135deg, rgba(231, 146, 19, 0.02), rgba(231, 146, 19, 0.005));
+  box-shadow:
+    0 10px 20px rgba(231, 146, 19, 0.1),
+    0 0 0 1px rgba(231, 146, 19, 0.15),
+    inset 0 1px 0 rgba(255, 255, 255, 0.02);
 }
 
 .podium-item:hover .podium-card {
   transform: translateY(-4px);
-  border-color: rgba(231, 146, 19, 0.3);
-  box-shadow:
-    0 15px 30px rgba(0, 0, 0, 0.3),
-    0 0 0 1px rgba(231, 146, 19, 0.2),
-    0 0 40px rgba(231, 146, 19, 0.25);
 }
 
 .podium-logo {
@@ -250,9 +256,22 @@
   transition: all 300ms ease-out;
 }
 
-.podium-item:hover .podium-rank {
+/* Position 1 rank styling */
+.podium-container .podium-item:nth-child(2) .podium-rank {
+  border-color: rgba(231, 146, 19, 0.5);
+  background: rgba(231, 146, 19, 0.08);
+}
+
+/* Position 2 rank styling */
+.podium-container .podium-item:nth-child(1) .podium-rank {
   border-color: rgba(231, 146, 19, 0.3);
-  background: rgba(231, 146, 19, 0.05);
+  background: rgba(231, 146, 19, 0.04);
+}
+
+/* Position 3 rank styling */
+.podium-container .podium-item:nth-child(3) .podium-rank {
+  border-color: rgba(231, 146, 19, 0.2);
+  background: rgba(231, 146, 19, 0.02);
 }
 
 .podium-rank span {
