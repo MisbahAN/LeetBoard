@@ -374,6 +374,7 @@ const UniversityStandings = () => {
                 );
                 return (
                   <RecordCard
+                    key="longest-streak"
                     title="Longest Streak"
                     recordHolder={champion.longestStreakRecord}
                     universityName={champion.universityName}
@@ -391,6 +392,7 @@ const UniversityStandings = () => {
                 );
                 return (
                   <RecordCard
+                    key="current-streak"
                     title="Current Streak"
                     recordHolder={champion.currentStreakLeader}
                     universityName={champion.universityName}
@@ -408,6 +410,7 @@ const UniversityStandings = () => {
                 );
                 return (
                   <RecordCard
+                    key="total-solved"
                     title="Total Solved"
                     recordHolder={champion.individualTotalSolvedRecord}
                     universityName={champion.universityName}

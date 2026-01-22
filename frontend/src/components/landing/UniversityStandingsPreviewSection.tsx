@@ -140,6 +140,7 @@ const UniversityStandingsPreviewSection = () => {
 
                   return (
                     <RecordCard
+                      key="preview-longest-streak"
                       title="Longest Streak"
                       recordHolder={longestStreakChampion.longestStreakRecord}
                       universityName={longestStreakChampion.universityName}
@@ -157,6 +158,7 @@ const UniversityStandingsPreviewSection = () => {
 
                   return (
                     <RecordCard
+                      key="preview-current-streak"
                       title="Current Streak"
                       recordHolder={currentStreakChampion.currentStreakLeader}
                       universityName={currentStreakChampion.universityName}
@@ -174,6 +176,7 @@ const UniversityStandingsPreviewSection = () => {
 
                   return (
                     <RecordCard
+                      key="preview-total-solved"
                       title="Total Solved"
                       recordHolder={totalSolvedChampion.individualTotalSolvedRecord}
                       universityName={totalSolvedChampion.universityName}
