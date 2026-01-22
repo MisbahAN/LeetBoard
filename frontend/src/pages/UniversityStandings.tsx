@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, Trophy } from "lucide-react";
+import { Trophy } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -170,7 +170,6 @@ const UniversityStandings = () => {
 
             {/* Search bar */}
             <div className="search-container">
-              <Search className="search-icon" />
               <Input
                 type="text"
                 placeholder="Search universities..."
