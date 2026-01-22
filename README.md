@@ -14,7 +14,7 @@ A university-only competitive programming leaderboard that helps students benchm
 
 LeetBoard brings competitive programming to universities with verified student-only rankings, submission heatmaps, and university-wide standings. Sign in with Google, verify your university email, link your LeetCode profile, and start competing.
 
-**Live at:** https://leetboard.vercel.app
+**Live at:** https://leetboard.dev
 
 <div align="center">
   <img src="docs/images/landing page.png" alt="Landing Page" width="800" />
