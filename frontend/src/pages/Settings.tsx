@@ -82,12 +82,12 @@ const Settings = () => {
   const [isDeleting, setIsDeleting] = useState(false);
 
   const sectionCardClasses =
-    "relative rounded-2xl border border-white/10 bg-[#09090d]/90 p-7 backdrop-blur-xl shadow-[0_25px_60px_rgba(0,0,0,0.55),0_0_0_1px_rgba(250,186,99,0.08)]";
-  const sectionHeaderClasses = "space-y-1 mb-6 pb-5 border-b border-white/5";
+    "relative rounded-2xl border border-border/60 bg-card/90 p-7 shadow-[0_25px_60px_rgba(0,0,0,0.45),0_0_0_1px_rgba(250,186,99,0.08)]";
+  const sectionHeaderClasses = "space-y-1 mb-6 pb-5 border-b border-border/50";
   const labelClasses = "text-xs font-medium text-white/70";
   const inputClasses =
-    "bg-[#101012] border-white/10 text-white text-sm placeholder:text-white/40 focus-visible:ring-1 focus-visible:ring-amber-400/70 focus:border-amber-400/50 transition-all";
-  const selectContentClasses = "bg-[#0b0b0e] border-white/10 text-white";
+    "bg-card border border-border/60 text-white text-sm placeholder:text-white/40 focus-visible:ring-1 focus-visible:ring-amber-400/70 focus:border-amber-400/50 transition-all";
+  const selectContentClasses = "bg-card border border-border/60 text-white";
 
   // Update state when userProfile loads from Firestore
   useEffect(() => {
@@ -317,10 +317,10 @@ const Settings = () => {
           <div className="space-y-3">
             <Label className={labelClasses}>Verified email</Label>
             <div className="flex items-center gap-3">
-              <div className="flex-1 px-4 py-2.5 bg-[#101012] rounded-lg border border-white/10 text-white/80 text-sm">
+              <div className="flex-1 px-4 py-2.5 bg-card/80 rounded-lg border border-border/60 text-white/80 text-sm">
                 {userProfile?.universityEmail || "Not verified"}
               </div>
-              <span className="flex items-center gap-1.5 text-[11px] text-white/70 bg-[#101012] px-3 py-2 rounded-lg border border-white/10 uppercase tracking-wide">
+              <span className="flex items-center gap-1.5 text-[11px] text-white/70 bg-card/80 px-3 py-2 rounded-lg border border-border/60 uppercase tracking-wide">
                 <Lock className="w-3 h-3" />
                 locked
               </span>
@@ -339,7 +339,7 @@ const Settings = () => {
 
           <div className="space-y-4">
             {/* LeetCode Visibility Toggle */}
-            <div className="flex items-start justify-between gap-4 p-4 bg-[#0d0d11] rounded-2xl border border-white/5">
+            <div className="flex items-start justify-between gap-4 p-4 bg-card/80 rounded-2xl border border-border/60">
               <div className="space-y-2 flex-1">
                 <div className="flex items-center gap-2">
                   {!userProfile?.leetcodeVerified ? (
@@ -397,7 +397,7 @@ const Settings = () => {
                     href={`https://leetcode.com/${userProfile?.leetcodeUsername}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 px-4 py-2.5 bg-[#101012] rounded-lg border border-white/10 text-amber-300 inline-flex items-center gap-2 text-sm hover:border-amber-400/60 transition-colors"
+                    className="flex-1 px-4 py-2.5 bg-card/80 rounded-lg border border-border/60 text-amber-300 inline-flex items-center gap-2 text-sm hover:border-amber-400/60 transition-colors"
                   >
                     @{userProfile?.leetcodeUsername}
                     <ExternalLink className="w-3 h-3" />
@@ -418,7 +418,7 @@ const Settings = () => {
         </section>
 
         {/* Danger Zone */}
-        <section className="relative rounded-2xl border border-red-900/40 bg-[#150808]/90 p-7 backdrop-blur-xl shadow-[0_25px_60px_rgba(0,0,0,0.65),0_0_0_1px_rgba(239,68,68,0.12)]">
+        <section className="relative rounded-2xl border border-red-900/40 bg-card/90 p-7 shadow-[0_25px_60px_rgba(0,0,0,0.65),0_0_0_1px_rgba(239,68,68,0.12)]">
           <div className="space-y-1 mb-6 pb-5 border-b border-red-900/30">
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-5 h-5 text-red-500" />
@@ -442,7 +442,7 @@ const Settings = () => {
                 )}
               </Button>
             </AlertDialogTrigger>
-            <AlertDialogContent className="bg-[#0c0c0f] border-white/10">
+            <AlertDialogContent className="bg-card border border-border/60">
               <AlertDialogHeader>
                 <AlertDialogTitle className="text-white">Delete your account?</AlertDialogTitle>
                 <AlertDialogDescription className="text-white/60">
@@ -450,7 +450,7 @@ const Settings = () => {
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogCancel className="bg-[#101012] border-white/10 text-white/70">Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="bg-card border border-border/60 text-white/70">Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={handleDeleteAccount}
                   className="bg-red-600/90 text-white hover:bg-red-500"
