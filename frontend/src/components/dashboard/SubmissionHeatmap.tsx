@@ -47,13 +47,14 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /**
  * Get color class based on submission count
+ * Brightened for better contrast
  */
 const getIntensityClass = (count: number): string => {
   if (count === 0) return "bg-muted/50";
-  if (count === 1) return "bg-easy/25";
-  if (count <= 3) return "bg-easy/40";
-  if (count <= 5) return "bg-easy/60";
-  if (count <= 8) return "bg-easy/80";
+  if (count === 1) return "bg-easy/40";
+  if (count <= 3) return "bg-easy/60";
+  if (count <= 5) return "bg-easy/75";
+  if (count <= 8) return "bg-easy/90";
   return "bg-easy";
 };
 
@@ -191,10 +192,48 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
     return { weeks: result, monthLabels: labels, totalSubmissions: total };
   }, [displayYear, normalizedCalendar]);
 
+  // Calculate stats: this week, this month
+  const stats = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let thisWeekCount = 0;
+    let thisMonthCount = 0;
+
+    // This Week: Last 7 days including today
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      // Format date to match normalizedCalendar keys (YYYY-MM-DD)
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      const dateStr = `${year}-${month}-${day}`;
+      thisWeekCount += normalizedCalendar[dateStr] || 0;
+    }
+
+    // This Month: All days in current month so far
+    const thisMonth = today.getMonth();
+    const thisYear = today.getFullYear();
+    for (let day = 1; day <= today.getDate(); day++) {
+      const date = new Date(thisYear, thisMonth, day);
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const dayStr = String(date.getDate()).padStart(2, '0');
+      const dateStr = `${year}-${month}-${dayStr}`;
+      thisMonthCount += normalizedCalendar[dateStr] || 0;
+    }
+
+    return {
+      thisWeek: thisWeekCount,
+      thisMonth: thisMonthCount,
+    };
+  }, [normalizedCalendar]);
+
   // Empty state
   if (!hasAnyActivity) {
     return (
-      <div className="bg-card rounded-xl border border-border p-6">
+      <div className="bg-card rounded-xl border border-border p-6 transition-all duration-200 hover:shadow-lg hover:shadow-primary/10 hover:border-primary/30">
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm text-muted-foreground">activity</h3>
           <span className="text-sm text-muted-foreground">{year}</span>
@@ -207,7 +246,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
   }
 
   return (
-    <div className="bg-card rounded-xl border border-border p-5">
+    <div className="bg-card rounded-xl border border-border p-5 transition-all duration-200 hover:shadow-lg hover:shadow-primary/10 hover:border-primary/30">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
@@ -227,11 +266,17 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
           {/* Optional streak display - only show for current year */}
           {streak && displayYear === year && (
             <div className="flex items-center gap-4">
+              {/* Current Streak */}
               <div className="flex items-center gap-1.5">
-                <Flame className="w-4 h-4 text-primary" />
+                <Flame
+                  className={`w-4 h-4 text-primary ${
+                    streak.currentStreak > 0 ? 'animate-pulse-flame' : ''
+                  }`}
+                />
                 <span className="text-sm font-medium">{streak.currentStreak}</span>
                 <span className="text-xs text-muted-foreground">day streak</span>
               </div>
+              {/* Longest Streak */}
               <div className="flex items-center gap-1.5">
                 <Trophy className="w-4 h-4 text-muted-foreground" />
                 <span className="text-sm font-medium">{streak.longestStreak}</span>
@@ -291,9 +336,11 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
             {weeks.map((week, weekIndex) => (
               <div key={weekIndex} className="flex flex-col gap-[3px]">
                 {week.map((day) => {
-                  const today = new Date();
-                  today.setHours(0, 0, 0, 0);
-                  const isFuture = day.date > today;
+                  // Get today in Pacific Time for consistent comparison
+                  const todayPT = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+                  todayPT.setHours(0, 0, 0, 0);
+                  const isFuture = day.date > todayPT;
+                  const isToday = day.date.getTime() === todayPT.getTime();
 
                   return (
                     <Tooltip key={day.dateStr}>
@@ -302,6 +349,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
                           className={`w-[12px] h-[12px] rounded-sm border transition-all
                             ${!day.isCurrentYear ? "bg-transparent border-transparent" :
                               isFuture ? "bg-muted/30 border-border/20" :
+                              isToday ? getIntensityClass(day.count) + " border-primary ring-1 ring-primary/50" :
                               getIntensityClass(day.count) + " border-border/30"}
                             ${day.isCurrentYear && !isFuture ? "cursor-pointer hover:border-foreground/40" : ""}
                           `}
@@ -334,18 +382,35 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
           </div>
         </div>
 
-        {/* Legend */}
-        <div className="flex items-center justify-end gap-2 mt-4 text-xs text-muted-foreground">
-          <span>Less</span>
-          <div className="flex gap-1">
-            <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-muted/50" />
-            <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy/25" />
-            <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy/40" />
-            <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy/60" />
-            <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy/80" />
-            <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy" />
+        {/* Legend and Stats */}
+        <div className="flex items-center justify-between mt-4">
+          {/* Stats - only show for current year */}
+          {displayYear === year && (
+            <div className="flex items-center gap-4">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">This Week:</span>
+                <span className="text-sm font-semibold">{stats.thisWeek}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">This Month:</span>
+                <span className="text-sm font-semibold">{stats.thisMonth}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Legend */}
+          <div className="flex items-center gap-2 text-xs text-muted-foreground ml-auto">
+            <span>Less</span>
+            <div className="flex gap-1">
+              <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-muted/50" />
+              <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy/40" />
+              <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy/60" />
+              <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy/75" />
+              <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy/90" />
+              <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-easy" />
+            </div>
+            <span>More</span>
           </div>
-          <span>More</span>
         </div>
         {/* Timezone helper text */}
         <div className="flex items-center justify-end mt-2 text-xs text-muted-foreground">
