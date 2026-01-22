@@ -175,6 +175,10 @@
   padding-top: 1.5rem;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   animation: slideIn 300ms ease-out;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
 }
 
 @keyframes slideIn {
@@ -191,15 +195,17 @@
 /* Record Holder Info */
 .record-holder-info {
   display: flex;
+  flex-direction: column;
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 1rem;
+  text-align: center;
 }
 
 .holder-avatar,
 .holder-avatar-fallback {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 3rem;
+  height: 3rem;
   border-radius: 50%;
   flex-shrink: 0;
 }
@@ -223,6 +229,7 @@
 .holder-details {
   flex: 1;
   min-width: 0;
+  text-align: center;
 }
 
 .holder-name {
@@ -249,6 +256,11 @@
   color: rgba(255, 255, 255, 0.5);
   margin: 0;
   font-style: italic;
+}
+
+/* Expanded section button styling */
+.expanded-section .block {
+  width: 100%;
 }
 
 /* Responsive */
