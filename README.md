@@ -68,10 +68,8 @@ LeetBoard automatically syncs your LeetCode data hourly for active users. Need f
 
 ### 🎓 Supported Universities
 
-University of Alberta, University of Calgary, University of Waterloo, University of Toronto, University of British Columbia, Simon Fraser University, York University, University of Ottawa, Ontario Tech University, Toronto Metropolitan University, McGill University, McMaster University. More coming soon.
-
 <div align="center">
-  <img src="docs/images/how it works.png" alt="How It Works" width="650" />
+  <img src="docs/images/universities-list.png" alt="Supported Universities" width="900" />
 </div>
 
 ---
@@ -88,21 +86,9 @@ Create invite-only study groups to compete with friends. Room owners manage memb
 
 ## How It Works
 
-### **4 Simple Steps to Get Started**
-
-**1. Sign In with Google**
-Click "Continue with Google" and approve access. We store your Google email, name, and profile picture securely.
-
-**2. Verify Your University Email**
-Enter your university email (e.g., misbahan@ualberta.ca). We'll send a verification link to your inbox. Click it to confirm you're a student. Your email is then locked—we never ask you to change it.
-
-**3. Verify Your LeetCode Profile**
-Enter your LeetCode username. We generate a verification code. Add it to your LeetCode profile's "About Me" section. Click verify. We check your profile, confirm the code, and link your LeetCode account. You can remove the code after verification.
-
-**4. Start Competing**
-Your dashboard is now live. See your stats, heatmap, and streaks. Check the global leaderboard to see where you rank. Compete with your university. That's it!
-
-**Data is always kept fresh:** We automatically sync your LeetCode stats every hour. Want an immediate update? Manually refresh anytime (60-second cooldown applies).
+<div align="center">
+  <img src="docs/images/how it works.png" alt="How It Works Overview" width="900" />
+</div>
 
 ---
 
