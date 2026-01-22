@@ -104,6 +104,7 @@ const UniversityStandingsPreviewSection = () => {
                       key={university.universityName}
                       className="podium-item flex flex-col items-center"
                       style={{ order }}
+                      data-rank={university.rank}
                     >
                       <Trophy className={`podium-trophy w-8 h-8 mb-2 ${getTrophyColor(university.rank)}`} />
 
