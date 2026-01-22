@@ -20,12 +20,20 @@ describe("buildVerificationEmail", () => {
       "CTA link missing verification URL"
     );
     assert.ok(
-      result.html.includes("background: #ffffff"),
-      "CTA should have white background"
+      result.html.includes("background: linear-gradient(120deg, #ffd26f, #ffb347, #ff8c05);"),
+      "CTA should use gold gradient background"
     );
     assert.ok(
       !result.html.includes("5K+ verified students"),
       "stats row should be removed"
+    );
+    assert.ok(
+      result.html.includes("color: #ffffff;"),
+      "CTA text should be white"
+    );
+    assert.ok(
+      result.html.includes("background: #121212;"),
+      "body background should match dashboard grey"
     );
     assert.ok(
       result.text.includes("Claim your spot on the leaderboard"),

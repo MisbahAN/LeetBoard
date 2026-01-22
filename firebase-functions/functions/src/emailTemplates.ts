@@ -11,7 +11,7 @@ export function buildVerificationEmail(verificationLink: string) {
       body {
         margin: 0;
         padding: 32px 16px;
-        background: #0f0f0f;
+        background: #121212;
         font-family: 'Barlow Semi Condensed', 'Montserrat', 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         color: #fefefe;
       }
@@ -20,7 +20,7 @@ export function buildVerificationEmail(verificationLink: string) {
         margin: 0 auto;
       }
       .card {
-        background: #181818;
+        background: #1d1d1d;
         border-radius: 20px;
         overflow: hidden;
         border: 1px solid rgba(255,255,255,0.08);
@@ -38,17 +38,17 @@ export function buildVerificationEmail(verificationLink: string) {
         text-align: center;
       }
       .logo {
-        display: inline-flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 8px;
+        text-align: center;
         margin-bottom: 24px;
       }
       .logo img {
         width: 72px;
         height: 72px;
+        display: block;
+        margin: 0 auto 8px;
       }
       .logo span {
+        display: block;
         font-weight: 600;
         font-size: 18px;
         letter-spacing: 0.08em;
@@ -78,15 +78,15 @@ export function buildVerificationEmail(verificationLink: string) {
         display: inline-block;
         margin: 16px auto 24px;
         padding: 16px 36px;
-        background: #ffffff;
-        color: #0f0f0f;
+        background: linear-gradient(120deg, #ffd26f, #ffb347, #ff8c05);
+        color: #ffffff;
         font-weight: 700;
         text-decoration: none;
         border-radius: 999px;
-        box-shadow: 0 12px 20px rgba(255, 255, 255, 0.2);
+        box-shadow: 0 12px 20px rgba(255, 140, 5, 0.35);
       }
       .cta:hover {
-        filter: brightness(0.95);
+        filter: brightness(1.05);
       }
       .expiry {
         color: rgba(255, 255, 255, 0.65);
@@ -148,4 +148,3 @@ export function buildVerificationEmail(verificationLink: string) {
 
   return { html, text };
 }
-
