@@ -263,15 +263,15 @@
 
 /* Heights for podium positions */
 .podium-card.h-48 {
-  height: 12rem;
+  height: 16rem;
 }
 
 .podium-card.h-40 {
-  height: 10rem;
+  height: 14rem;
 }
 
 .podium-card.h-32 {
-  height: 8rem;
+  height: 12rem;
 }
 
 /* Rest Rankings Section */
