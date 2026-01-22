@@ -79,7 +79,10 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
   };
 
   return (
-    <section id="hero" className="py-24 px-4 bg-background border-b border-white/5">
+    <section
+      id="hero"
+      className="min-h-screen flex items-center py-24 px-4 bg-background border-b border-white/5"
+    >
       <div className="max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left Column - Content */}
@@ -167,19 +170,12 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
 
               {/* Table Header */}
               <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground">
-                <div className="col-span-1">#</div>
-                <div className="col-span-5">Name</div>
+                <div className="col-span-6">Name</div>
                 <div className="col-span-2 text-center">LinkedIn</div>
-                <div
-                  className="col-span-2 text-center"
-                  style={{ marginLeft: "-20px" }}
-                >
+                <div className="col-span-2 text-center" style={{ marginLeft: "-20px" }}>
                   GitHub
                 </div>
-                <div
-                  className="col-span-2 text-center"
-                  style={{ marginLeft: "-20px" }}
-                >
+                <div className="col-span-2 text-center" style={{ marginLeft: "-20px" }}>
                   Portfolio
                 </div>
               </div>
@@ -191,23 +187,8 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                     key={member.rank}
                     className="group grid grid-cols-12 gap-4 px-4 py-3.5 rounded-xl bg-background/70 border border-border/40 transition-all duration-200"
                   >
-                    {/* Rank Badge - Col 1 */}
-                    <div className="col-span-1 flex items-center justify-center">
-                      <div
-                        className={`flex items-center justify-center w-7 h-7 rounded-lg font-bold text-sm ${
-                          member.rank === 1
-                            ? "bg-amber-500/20 text-amber-400 ring-1 ring-amber-500/30"
-                            : member.rank === 2
-                            ? "bg-slate-400/20 text-slate-300 ring-1 ring-slate-400/30"
-                            : "bg-orange-600/20 text-orange-400 ring-1 ring-orange-600/30"
-                        }`}
-                      >
-                        {member.rank}
-                      </div>
-                    </div>
-
-                    {/* Name & Avatar - Col 2 */}
-                    <div className="col-span-5 flex items-center gap-3 min-w-0">
+                    {/* Name & Avatar */}
+                    <div className="col-span-6 flex items-center gap-3 min-w-0">
                       <img
                         src={member.avatar}
                         alt={member.name}
@@ -223,7 +204,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                       </div>
                     </div>
 
-                    {/* LinkedIn - Col 3 */}
+                    {/* LinkedIn */}
                     <div className="col-span-2 flex items-center justify-center justify-self-center">
                       <a
                         href={member.linkedinUrl}
@@ -236,7 +217,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                       </a>
                     </div>
 
-                    {/* GitHub - Col 4 */}
+                    {/* GitHub */}
                     <div className="col-span-2 flex items-center justify-center justify-self-center">
                       <a
                         href={`https://github.com/${member.githubUsername}`}
@@ -249,7 +230,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                       </a>
                     </div>
 
-                    {/* Portfolio - Col 5 */}
+                    {/* Portfolio */}
                     <div className="col-span-2 flex items-center justify-center justify-self-center">
                       {member.portfolioUrl ? (
                         <a
