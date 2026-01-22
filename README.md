@@ -4,11 +4,21 @@ A university-only competitive programming leaderboard that helps students benchm
 
 ---
 
+<div align="center">
+  <img src="docs/images/leetboard.png" alt="LeetBoard Screens" width="850" />
+</div>
+
+---
+
 ## Overview
 
 LeetBoard brings competitive programming to universities with verified student-only rankings, submission heatmaps, and university-wide standings. Sign in with Google, verify your university email, link your LeetCode profile, and start competing.
 
 **Live at:** https://leetboard.vercel.app
+
+<div align="center">
+  <img src="docs/images/landing page.png" alt="Landing Page" width="800" />
+</div>
 
 ---
 
@@ -18,7 +28,9 @@ LeetBoard brings competitive programming to universities with verified student-o
 
 View your competitive programming stats in one place: total problems solved, difficulty breakdown (easy/medium/hard), current and longest streaks, a GitHub-style submission heatmap, recent submissions, and earned badges. Manually refresh your data anytime (with a 60-second cooldown to prevent abuse).
 
-<img src="docs/images/dashboard.png" alt="Dashboard" width="650" />
+<div align="center">
+  <img src="docs/images/dashboard.png" alt="Dashboard" width="650" />
+</div>
 
 ---
 
@@ -26,7 +38,9 @@ View your competitive programming stats in one place: total problems solved, dif
 
 Compete against every verified student on the platform. Sort by current streak, total problems solved, solved this month, or longest streak. Filter by university to see how you rank within your school. Search by name or username to find friends. Your LeetCode username visibility is controlled in settings—keep it private or show it publicly.
 
-<img src="docs/images/leaderboard.png" alt="Leaderboard" width="650" />
+<div align="center">
+  <img src="docs/images/leaderboard.png" alt="Leaderboard" width="650" />
+</div>
 
 ---
 
@@ -34,8 +48,9 @@ Compete against every verified student on the platform. Sort by current streak, 
 
 See how your university ranks against others. View aggregate statistics: total problems solved, monthly activity, average per student, and active student count. Check university records for longest streak champion, current streak leader, and the student who solved the most problems. Compare your school's performance across Canada.
 
-<img src="docs/images/university standing 1.png" alt="University Standings 1" width="650" />
-<img src="docs/images/university standing 2.png" alt="University Standings 2" width="650" />
+<div align="center">
+  <img src="docs/images/university standing.png" alt="University Standings" width="650" />
+</div>
 
 ---
 
@@ -53,9 +68,9 @@ LeetBoard automatically syncs your LeetCode data hourly for active users. Need f
 
 ### 🎓 Supported Universities
 
-University of Alberta, University of Calgary, University of Waterloo, University of Toronto, University of British Columbia, Simon Fraser University, York University, University of Ottawa, Ontario Tech University, Toronto Metropolitan University, McGill University, McMaster University. More coming soon.
-
-<img src="docs/images/how it works.png" alt="How It Works" width="650" />
+<div align="center">
+  <img src="docs/images/universities-list.png" alt="Supported Universities" width="900" />
+</div>
 
 ---
 
@@ -63,25 +78,17 @@ University of Alberta, University of Calgary, University of Waterloo, University
 
 Create invite-only study groups to compete with friends. Room owners manage members, share invite codes, and everyone sees a scoped leaderboard just for the room with heatmaps and 7-day activity snapshots.
 
+<div align="center">
+  <img src="docs/images/rooms-preview.png" alt="Private Rooms Preview" width="650" />
+</div>
+
 ---
 
 ## How It Works
 
-### **4 Simple Steps to Get Started**
-
-**1. Sign In with Google**
-Click "Continue with Google" and approve access. We store your Google email, name, and profile picture securely.
-
-**2. Verify Your University Email**
-Enter your university email (e.g., misbahan@ualberta.ca). We'll send a verification link to your inbox. Click it to confirm you're a student. Your email is then locked—we never ask you to change it.
-
-**3. Verify Your LeetCode Profile**
-Enter your LeetCode username. We generate a verification code. Add it to your LeetCode profile's "About Me" section. Click verify. We check your profile, confirm the code, and link your LeetCode account. You can remove the code after verification.
-
-**4. Start Competing**
-Your dashboard is now live. See your stats, heatmap, and streaks. Check the global leaderboard to see where you rank. Compete with your university. That's it!
-
-**Data is always kept fresh:** We automatically sync your LeetCode stats every hour. Want an immediate update? Manually refresh anytime (60-second cooldown applies).
+<div align="center">
+  <img src="docs/images/how it works.png" alt="How It Works Overview" width="900" />
+</div>
 
 ---
 
@@ -139,7 +146,9 @@ Your dashboard is now live. See your stats, heatmap, and streaks. Check the glob
 
 How everything connects:
 
-<img src="docs/images/system-architecture.png" alt="System Architecture Diagram" width="700" />
+<div align="center">
+  <img src="docs/system-architecture.png" alt="System Architecture Diagram" width="700" />
+</div>
 
 **4-Tier Architecture:**
 

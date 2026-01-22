@@ -79,8 +79,8 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
   };
 
   return (
-    <section className="relative h-screen flex items-center px-4 pt-32 pb-20">
-      <div className="max-w-7xl mx-auto w-full">
+    <section id="hero" className="py-24 px-4 bg-background border-b border-white/5">
+      <div className="max-w-6xl mx-auto">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Left Column - Content */}
           <div className="max-w-2xl">
