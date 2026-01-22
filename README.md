@@ -10,6 +10,10 @@ LeetBoard brings competitive programming to universities with verified student-o
 
 **Live at:** https://leetboard.vercel.app
 
+<div align="center">
+  <img src="docs/images/landing page.png" alt="Landing Page" width="800" />
+</div>
+
 ---
 
 ## Features
@@ -39,11 +43,7 @@ Compete against every verified student on the platform. Sort by current streak, 
 See how your university ranks against others. View aggregate statistics: total problems solved, monthly activity, average per student, and active student count. Check university records for longest streak champion, current streak leader, and the student who solved the most problems. Compare your school's performance across Canada.
 
 <div align="center">
-  <img src="docs/images/university standing 1.png" alt="University Standings 1" width="650" />
-</div>
-
-<div align="center">
-  <img src="docs/images/university standing 2.png" alt="University Standings 2" width="650" />
+  <img src="docs/images/university standing.png" alt="University Standings" width="650" />
 </div>
 
 ---
@@ -73,6 +73,10 @@ University of Alberta, University of Calgary, University of Waterloo, University
 ### 🚀 Coming Soon: Private Rooms
 
 Create invite-only study groups to compete with friends. Room owners manage members, share invite codes, and everyone sees a scoped leaderboard just for the room with heatmaps and 7-day activity snapshots.
+
+<div align="center">
+  <img src="docs/images/rooms-preview.png" alt="Private Rooms Preview" width="650" />
+</div>
 
 ---
 
@@ -151,7 +155,7 @@ Your dashboard is now live. See your stats, heatmap, and streaks. Check the glob
 How everything connects:
 
 <div align="center">
-  <img src="docs/images/system-architecture.png" alt="System Architecture Diagram" width="700" />
+  <img src="docs/system-architecture.png" alt="System Architecture Diagram" width="700" />
 </div>
 
 **4-Tier Architecture:**
