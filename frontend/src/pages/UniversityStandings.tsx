@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
+import { Search, Trophy } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -237,31 +237,125 @@ const UniversityStandings = () => {
                 <p className="empty-state-text">No universities found.</p>
               </div>
             ) : (
-              <div className="standings-grid">
-                {filteredData.map((university) => {
-                  // Get primary metric value and label
-                  const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
-                  const primaryMetric = {
-                    label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
-                    value: university[propertyName],
-                  };
+              <>
+                {/* Podium for Top 3 */}
+                {filteredData.length >= 3 && (
+                  <div className="podium-section">
+                    <h3 className="podium-title">Top 3 Universities</h3>
+                    <div className="podium-container">
+                      {filteredData.slice(0, 3).map((university) => {
+                        const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
+                        const primaryMetric = {
+                          label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
+                          value: university[propertyName],
+                        };
 
-                  return (
-                    <UniversityRankingCard
-                      key={university.universityName}
-                      rank={university.rank}
-                      universityName={university.universityName}
-                      universityLogo={university.universityLogo}
-                      primaryMetric={primaryMetric}
-                      stats={{
-                        activeStudents: university.activeStudentCount,
-                        totalLast30: university.totalSolvedLast30,
-                        avgPerUser: university.avgSolvedPerActiveStudent,
-                      }}
-                    />
-                  );
-                })}
-              </div>
+                        const getPodiumPosition = (rank: number) => {
+                          if (rank === 1) return { order: 2, height: "h-48" };
+                          if (rank === 2) return { order: 1, height: "h-40" };
+                          if (rank === 3) return { order: 3, height: "h-32" };
+                          return { order: rank, height: "h-24" };
+                        };
+
+                        const getTrophyColor = (rank: number) => {
+                          if (rank === 1) return "text-primary";
+                          if (rank === 2) return "text-muted-foreground";
+                          if (rank === 3) return "text-medium";
+                          return "text-muted-foreground";
+                        };
+
+                        const { order, height } = getPodiumPosition(university.rank);
+
+                        return (
+                          <div
+                            key={university.universityName}
+                            className="podium-item"
+                            style={{ order }}
+                          >
+                            <Trophy className={`podium-trophy ${getTrophyColor(university.rank)}`} />
+
+                            <div className={`podium-card ${height}`}>
+                              <img
+                                src={university.universityLogo}
+                                alt={university.universityName}
+                                className="podium-logo"
+                              />
+                              <p className="podium-name">{university.universityName}</p>
+                              <p className="podium-value">
+                                {primaryMetric.value.toLocaleString()}
+                              </p>
+                              <p className="podium-label">{primaryMetric.label}</p>
+                            </div>
+
+                            <div className="podium-rank">
+                              <span>#{university.rank}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Rest of Rankings - Vertical Stack */}
+                {filteredData.length > 3 && (
+                  <div className="rest-rankings-section">
+                    <h3 className="rest-rankings-title">Full Rankings</h3>
+                    <div className="rest-rankings-grid">
+                      {filteredData.slice(3).map((university) => {
+                        const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
+                        const primaryMetric = {
+                          label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
+                          value: university[propertyName],
+                        };
+
+                        return (
+                          <UniversityRankingCard
+                            key={university.universityName}
+                            rank={university.rank}
+                            universityName={university.universityName}
+                            universityLogo={university.universityLogo}
+                            primaryMetric={primaryMetric}
+                            stats={{
+                              activeStudents: university.activeStudentCount,
+                              totalLast30: university.totalSolvedLast30,
+                              avgPerUser: university.avgSolvedPerActiveStudent,
+                            }}
+                          />
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Show all as cards if only 1-3 results */}
+                {filteredData.length <= 3 && (
+                  <div className="standings-grid">
+                    {filteredData.map((university) => {
+                      const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
+                      const primaryMetric = {
+                        label: SORT_OPTIONS.find(opt => opt.value === sortBy)?.label || "Metric",
+                        value: university[propertyName],
+                      };
+
+                      return (
+                        <UniversityRankingCard
+                          key={university.universityName}
+                          rank={university.rank}
+                          universityName={university.universityName}
+                          universityLogo={university.universityLogo}
+                          primaryMetric={primaryMetric}
+                          stats={{
+                            activeStudents: university.activeStudentCount,
+                            totalLast30: university.totalSolvedLast30,
+                            avgPerUser: university.avgSolvedPerActiveStudent,
+                          }}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
