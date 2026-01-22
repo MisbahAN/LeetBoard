@@ -1,0 +1,40 @@
+/* Record holders section adjustments */
+.mb-12 .record-card {
+  padding: 1rem;
+  min-height: auto;
+}
+
+.mb-12 .icon-badge {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.mb-12 .record-title {
+  font-size: 1rem;
+  margin-bottom: 1rem;
+}
+
+.mb-12 .record-value {
+  font-size: 2rem;
+}
+
+.mb-12 .value-unit {
+  font-size: 1.25rem;
+}
+
+.mb-12 .university-info {
+  margin-bottom: 1rem;
+}
+
+.mb-12 .record-value-container {
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+}
+
+.mb-12 .expand-button-container {
+  margin-top: 0.5rem;
+}
+
+.mb-12 .expand-button {
+  font-size: 0.7rem;
+}
