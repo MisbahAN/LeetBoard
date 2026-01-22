@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trophy, ArrowRight } from "lucide-react";
+import { Trophy, Flame, Code2, ArrowRight } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { Button } from "@/components/ui/button";
@@ -146,7 +146,7 @@ const UniversityStandingsPreviewSection = () => {
                       recordHolder={longestStreakChampion.longestStreakRecord}
                       universityName={longestStreakChampion.universityName}
                       universityLogo={longestStreakChampion.universityLogo}
-                      icon="trophy"
+                      icon={Trophy}
                       valueUnit="days"
                     />
                   );
@@ -164,7 +164,7 @@ const UniversityStandingsPreviewSection = () => {
                       recordHolder={currentStreakChampion.currentStreakLeader}
                       universityName={currentStreakChampion.universityName}
                       universityLogo={currentStreakChampion.universityLogo}
-                      icon="flame"
+                      icon={Flame}
                       valueUnit="days"
                     />
                   );
@@ -182,7 +182,7 @@ const UniversityStandingsPreviewSection = () => {
                       recordHolder={totalSolvedChampion.individualTotalSolvedRecord}
                       universityName={totalSolvedChampion.universityName}
                       universityLogo={totalSolvedChampion.universityLogo}
-                      icon="trophy"
+                      icon={Code2}
                     />
                   );
                 })()}

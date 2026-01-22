@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Flame, Trophy, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { Flame, Trophy, Code2, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import "./RecordCard.css";
 
@@ -17,7 +18,7 @@ interface RecordCardProps {
   recordHolder: RecordHolder;
   universityName: string;
   universityLogo: string;
-  icon: "flame" | "trophy";
+  icon: LucideIcon;
   valueUnit?: string; // e.g., "days"
 }
 
@@ -26,13 +27,11 @@ const RecordCard = ({
   recordHolder,
   universityName,
   universityLogo,
-  icon,
+  icon: IconComponent,
   valueUnit,
 }: RecordCardProps) => {
   // Each RecordCard instance has its own independent expanded state
   const [expanded, setExpanded] = useState(false);
-
-  const IconComponent = icon === "flame" ? Flame : Trophy;
 
   return (
     <div className="record-card">

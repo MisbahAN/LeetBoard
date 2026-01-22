@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { Trophy } from "lucide-react";
+import { Trophy, Flame, Code2 } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/contexts/AuthContext";
@@ -378,7 +378,7 @@ const UniversityStandings = () => {
                     recordHolder={champion.longestStreakRecord}
                     universityName={champion.universityName}
                     universityLogo={champion.universityLogo}
-                    icon="trophy"
+                    icon={Trophy}
                     valueUnit="days"
                   />
                 );
@@ -396,7 +396,7 @@ const UniversityStandings = () => {
                     recordHolder={champion.currentStreakLeader}
                     universityName={champion.universityName}
                     universityLogo={champion.universityLogo}
-                    icon="flame"
+                    icon={Flame}
                     valueUnit="days"
                   />
                 );
@@ -414,7 +414,7 @@ const UniversityStandings = () => {
                     recordHolder={champion.individualTotalSolvedRecord}
                     universityName={champion.universityName}
                     universityLogo={champion.universityLogo}
-                    icon="trophy"
+                    icon={Code2}
                   />
                 );
               })()}
