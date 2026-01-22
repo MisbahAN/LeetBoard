@@ -270,6 +270,7 @@ const UniversityStandings = () => {
                             key={university.universityName}
                             className="podium-item"
                             style={{ order }}
+                            data-rank={university.rank}
                           >
                             <Trophy className={`podium-trophy ${getTrophyColor(university.rank)}`} />
 
