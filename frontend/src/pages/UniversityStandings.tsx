@@ -64,7 +64,6 @@ const UniversityStandings = () => {
   const [standingsData, setStandingsData] = useState<UniversityData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
   // Redirect to onboarding if user hasn't completed it
   useEffect(() => {
     if (userProfile && !userProfile.onboardingComplete) {

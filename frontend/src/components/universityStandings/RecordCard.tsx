@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Flame, Trophy, Code2, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,8 @@ interface RecordCardProps {
   universityLogo: string;
   icon: LucideIcon;
   valueUnit?: string; // e.g., "days"
+  isExpanded?: boolean;
+  onToggle?: () => void;
 }
 
 const RecordCard = ({
@@ -29,9 +31,22 @@ const RecordCard = ({
   universityLogo,
   icon: IconComponent,
   valueUnit,
+  isExpanded,
+  onToggle,
 }: RecordCardProps) => {
   // Each RecordCard instance has its own independent expanded state
-  const [expanded, setExpanded] = useState(false);
+  const [internalExpanded, setInternalExpanded] = useState(false);
+  const expanded = typeof isExpanded === "boolean" ? isExpanded : internalExpanded;
+
+  const handleToggle = (e: MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+
+    if (onToggle) {
+      onToggle();
+    } else {
+      setInternalExpanded((prev) => !prev);
+    }
+  };
 
   return (
     <div className="record-card">
@@ -74,10 +89,7 @@ const RecordCard = ({
           <Button
             variant="ghost"
             size="sm"
-            onClick={(e) => {
-              e.stopPropagation();
-              setExpanded(!expanded);
-            }}
+            onClick={handleToggle}
             className="expand-button"
           >
             {expanded ? (
