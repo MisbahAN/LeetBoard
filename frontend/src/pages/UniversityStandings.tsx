@@ -64,7 +64,7 @@ const UniversityStandings = () => {
   const [standingsData, setStandingsData] = useState<UniversityData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [expandedRecord, setExpandedRecord] = useState<string | null>(null);
+  const [expandedRecords, setExpandedRecords] = useState<Record<string, boolean>>({});
 
   // Redirect to onboarding if user hasn't completed it
   useEffect(() => {
@@ -128,7 +128,10 @@ const UniversityStandings = () => {
   }, [standingsData, searchQuery]);
 
   const toggleRecordCard = (cardId: string) => {
-    setExpandedRecord((prev) => (prev === cardId ? null : cardId));
+    setExpandedRecords((prev) => ({
+      ...prev,
+      [cardId]: !prev[cardId],
+    }));
   };
 
   return (
@@ -387,7 +390,7 @@ const UniversityStandings = () => {
                     universityLogo={champion.universityLogo}
                     icon={Trophy}
                     valueUnit="days"
-                    isExpanded={expandedRecord === cardId}
+                    isExpanded={!!expandedRecords[cardId]}
                     onToggle={() => toggleRecordCard(cardId)}
                   />
                 );
@@ -408,7 +411,7 @@ const UniversityStandings = () => {
                     universityLogo={champion.universityLogo}
                     icon={Flame}
                     valueUnit="days"
-                    isExpanded={expandedRecord === cardId}
+                    isExpanded={!!expandedRecords[cardId]}
                     onToggle={() => toggleRecordCard(cardId)}
                   />
                 );
@@ -428,7 +431,7 @@ const UniversityStandings = () => {
                     universityName={champion.universityName}
                     universityLogo={champion.universityLogo}
                     icon={Code2}
-                    isExpanded={expandedRecord === cardId}
+                    isExpanded={!!expandedRecords[cardId]}
                     onToggle={() => toggleRecordCard(cardId)}
                   />
                 );
