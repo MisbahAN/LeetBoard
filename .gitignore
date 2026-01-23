@@ -70,3 +70,4 @@ firebase-functions/functions/.env.local
 
 .vscode/
 .idea
+.worktrees/
