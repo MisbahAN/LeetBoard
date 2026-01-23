@@ -64,8 +64,6 @@ const UniversityStandings = () => {
   const [standingsData, setStandingsData] = useState<UniversityData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [expandedRecord, setExpandedRecord] = useState<string | null>(null);
-
   // Redirect to onboarding if user hasn't completed it
   useEffect(() => {
     if (userProfile && !userProfile.onboardingComplete) {
@@ -126,10 +124,6 @@ const UniversityStandings = () => {
       u.universityName.toLowerCase().includes(query)
     );
   }, [standingsData, searchQuery]);
-
-  const toggleRecordCard = (cardId: string) => {
-    setExpandedRecord((prev) => (prev === cardId ? null : cardId));
-  };
 
   return (
     <AppLayout
@@ -377,7 +371,6 @@ const UniversityStandings = () => {
                 const champion = standingsData.reduce((max, u) =>
                   u.longestStreakRecord.value > max.longestStreakRecord.value ? u : max
                 );
-                const cardId = "longest-streak";
                 return (
                   <RecordCard
                     key="longest-streak"
@@ -387,8 +380,6 @@ const UniversityStandings = () => {
                     universityLogo={champion.universityLogo}
                     icon={Trophy}
                     valueUnit="days"
-                    isExpanded={expandedRecord === cardId}
-                    onToggle={() => toggleRecordCard(cardId)}
                   />
                 );
               })()}
@@ -398,7 +389,6 @@ const UniversityStandings = () => {
                 const champion = standingsData.reduce((max, u) =>
                   u.currentStreakLeader.value > max.currentStreakLeader.value ? u : max
                 );
-                const cardId = "current-streak";
                 return (
                   <RecordCard
                     key="current-streak"
@@ -408,8 +398,6 @@ const UniversityStandings = () => {
                     universityLogo={champion.universityLogo}
                     icon={Flame}
                     valueUnit="days"
-                    isExpanded={expandedRecord === cardId}
-                    onToggle={() => toggleRecordCard(cardId)}
                   />
                 );
               })()}
@@ -419,7 +407,6 @@ const UniversityStandings = () => {
                 const champion = standingsData.reduce((max, u) =>
                   u.individualTotalSolvedRecord.value > max.individualTotalSolvedRecord.value ? u : max
                 );
-                const cardId = "total-solved";
                 return (
                   <RecordCard
                     key="total-solved"
@@ -428,8 +415,6 @@ const UniversityStandings = () => {
                     universityName={champion.universityName}
                     universityLogo={champion.universityLogo}
                     icon={Code2}
-                    isExpanded={expandedRecord === cardId}
-                    onToggle={() => toggleRecordCard(cardId)}
                   />
                 );
               })()}
