@@ -11,31 +11,31 @@ const steps: OnboardingStep[] = [
   {
     step: 1,
     title: "Enter university email",
-    description: "Pick your school, drop your .edu, and request the verification link.",
+    description: "Request verification link",
     image: "/onboarding-steps/1.png",
   },
   {
     step: 2,
     title: "Check your inbox",
-    description: "Click the verification link sent to your university email.",
+    description: "Click the verification link",
     image: "/onboarding-steps/2.png",
   },
   {
     step: 3,
     title: "Complete your profile",
-    description: "Fill in your details and choose LeetCode profile visibility.",
+    description: "Fill in your details",
     image: "/onboarding-steps/3.png",
   },
   {
     step: 4,
     title: "Link your LeetCode",
-    description: "Enter your LeetCode username to get your verification code.",
+    description: "Get your verification code",
     image: "/onboarding-steps/4.png",
   },
   {
     step: 5,
     title: "Verify and start competing",
-    description: "Add the code to your LeetCode profile summary and hit verify.",
+    description: "Add code to LeetCode profile",
     image: "/onboarding-steps/5.png",
   },
 ];
@@ -106,21 +106,22 @@ const OnboardingScrollStack = () => {
         minHeight: `${steps.length * 85}vh`,
       }}
     >
-      {/* Header Section */}
-      <div className="text-center pt-24 pb-16 px-4">
-        <h2 className="text-3xl md:text-4xl font-bold mb-4">
-          Onboarding steps
-        </h2>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          5 simple steps away from competing with your classmates.
-          <br />
-          Get verified and start tracking your grind.
-        </p>
-      </div>
-
-      {/* Sticky Cards Container */}
+      {/* Sticky Container */}
       <div className="relative" style={{ minHeight: `${(steps.length - 1) * 110}vh` }}>
         <div className="sticky top-24">
+          {/* Header */}
+          <div className="text-center pt-8 pb-8 px-4">
+            <h2 className="text-3xl md:text-4xl font-bold mb-4">
+              Onboarding steps
+            </h2>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              5 simple steps away from competing with your classmates.
+              <br />
+              Get verified and start tracking your grind.
+            </p>
+          </div>
+
+          {/* Cards */}
           <div className="max-w-5xl mx-auto px-4">
             {/* Only show active card */}
             <div className="relative w-full">
@@ -141,11 +142,11 @@ const OnboardingScrollStack = () => {
                     </div>
 
                     {/* Text Content - ABOVE image */}
-                    <div className="mb-6 text-center">
-                      <h3 className="text-2xl md:text-3xl font-bold mb-3">
+                    <div className="mb-4 text-center">
+                      <h3 className="text-xl md:text-2xl font-semibold mb-2">
                         {step.title}
                       </h3>
-                      <p className="text-base md:text-lg text-muted-foreground max-w-2xl mx-auto">
+                      <p className="text-sm md:text-base text-muted-foreground max-w-xl mx-auto">
                         {step.description}
                       </p>
                     </div>
