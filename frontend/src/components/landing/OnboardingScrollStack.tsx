@@ -43,6 +43,7 @@ const steps: OnboardingStep[] = [
 const OnboardingScrollStack = () => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const prevIndexRef = useRef(0);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -88,7 +89,11 @@ const OnboardingScrollStack = () => {
         newIndex = stepsCount - 1;
       }
 
-      setActiveIndex(newIndex);
+      // Only update if index actually changed
+      if (newIndex !== prevIndexRef.current) {
+        prevIndexRef.current = newIndex;
+        setActiveIndex(newIndex);
+      }
     };
 
     window.addEventListener("scroll", handleScroll, { passive: true });
@@ -132,7 +137,7 @@ const OnboardingScrollStack = () => {
                 return (
                   <div
                     key={step.step}
-                    className="w-full animate-in fade-in duration-300"
+                    className="w-full animate-in fade-in slide-in-from-bottom-4 duration-500"
                   >
                     {/* Step Badge */}
                     <div className="flex justify-end mb-3">
