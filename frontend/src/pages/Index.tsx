@@ -8,7 +8,7 @@ import PublicLeaderboardSection from "@/components/landing/PublicLeaderboardSect
 import UniversityStandingsPreviewSection from "@/components/landing/UniversityStandingsPreviewSection";
 import PrivateRoomsSection from "@/components/landing/PrivateRoomsSection";
 import Footer from "@/components/landing/Footer";
-import FeaturesSection from "@/components/landing/FeaturesSection";
+import OnboardingScrollStack from "@/components/landing/OnboardingScrollStack";
 
 const Index = () => {
   const location = useLocation();
@@ -69,7 +69,7 @@ const Index = () => {
       />
       <HeroSection isLoggedIn={!!user} />
       <UniversitiesSection />
-      <FeaturesSection />
+      <OnboardingScrollStack />
       <PublicLeaderboardSection />
       <UniversityStandingsPreviewSection />
       <PrivateRoomsSection />
