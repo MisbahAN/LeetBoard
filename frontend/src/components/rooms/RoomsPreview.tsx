@@ -124,7 +124,7 @@ const RoomsPreview = () => {
                     <span className="text-sm text-muted-foreground">{currentRoom.members} members</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-1 px-1.5 py-1 bg-background/60 rounded-lg text-xs sm:text-sm text-muted-foreground border border-border/40 flex-shrink-0 whitespace-nowrap">
+                <div className="inline-flex items-center gap-0.5 px-1 py-0.5 bg-background/60 rounded-lg text-xs sm:text-sm text-muted-foreground border border-border/40 whitespace-nowrap">
                   <Lock className="w-3 h-3" />
                   {currentRoom.code}
                 </div>
