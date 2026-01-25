@@ -117,10 +117,7 @@ const RoomsPreview = () => {
                     <Users className="w-6 h-6 text-primary" />
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold text-lg">{currentRoom.name}</h3>
-                      <Crown className="w-5 h-5 text-primary flex-shrink-0" />
-                    </div>
+                    <h3 className="font-semibold text-lg">{currentRoom.name}</h3>
                     <span className="text-sm text-muted-foreground">{currentRoom.members} members</span>
                   </div>
                 </div>
@@ -136,9 +133,10 @@ const RoomsPreview = () => {
                   {currentRoom.avatars.map((avatar, i) => (
                     <div
                       key={i}
-                      className="w-10 h-10 rounded-full bg-muted border-2 border-card flex items-center justify-center text-sm font-medium"
+                      className={`w-10 h-10 rounded-full bg-muted border-2 border-card flex items-center justify-center text-sm font-medium ${i === 0 ? 'relative' : ''}`}
                     >
                       {avatar}
+                      {i === 0 && <Crown className="w-4 h-4 text-primary absolute -top-1 -right-1" />}
                     </div>
                   ))}
                 </div>
