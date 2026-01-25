@@ -157,7 +157,7 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
 
           {/* Right Column - Leaderboard Preview */}
           <div
-            className="hidden lg:block relative animate-fade-in"
+            className="relative animate-fade-in"
             style={{ animationDelay: "0.3s" }}
           >
             <div className="bg-card rounded-xl border border-border overflow-hidden shadow-2xl">

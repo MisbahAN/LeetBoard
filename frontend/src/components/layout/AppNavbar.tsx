@@ -144,7 +144,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/university-standings")}
-            className="rounded-full px-4"
+            className="rounded-full px-4 hidden sm:inline-flex"
           >
             Universities
           </Button>
@@ -152,7 +152,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/how-it-works")}
-            className="rounded-full px-4"
+            className="rounded-full px-4 hidden md:inline-flex"
           >
             How it works
           </Button>
