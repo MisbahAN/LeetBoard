@@ -109,7 +109,7 @@ const OnboardingScrollStack = () => {
       style={{
         // More scroll space = slower transitions
         minHeight: `${steps.length * 85}vh`,
-        paddingBottom: "100vh",
+        paddingBottom: "40vh",
       }}
     >
       {/* Sticky Container */}
