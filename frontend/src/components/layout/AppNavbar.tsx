@@ -95,7 +95,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
       className="mr-1 md:mr-2 flex items-center rounded-full p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
       aria-label="Go to home"
     >
-      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-6 md:h-8 w-auto" />
+      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-8 w-auto" />
     </button>
   );
 
@@ -144,7 +144,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/university-standings")}
-            className="rounded-full px-2 md:px-4 text-xs md:text-sm hidden sm:inline-flex"
+            className="rounded-full px-2 md:px-4 text-xs md:text-sm"
           >
             Universities
           </Button>
@@ -152,7 +152,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/how-it-works")}
-            className="rounded-full px-2 md:px-4 text-xs md:text-sm hidden md:inline-flex"
+            className="rounded-full px-2 md:px-4 text-xs md:text-sm"
           >
             How it works
           </Button>
