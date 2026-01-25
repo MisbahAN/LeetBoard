@@ -111,7 +111,7 @@ const RoomsPreview = () => {
             {/* Full detailed card for current room */}
             <div className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border/60 p-8 shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/20 transition-shadow">
               {/* Header */}
-              <div className="flex items-center gap-4 mb-6 justify-between sm:justify-start">
+              <div className="flex items-center gap-4 mb-6">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center ring-1 ring-primary/20">
                     <Users className="w-6 h-6 text-primary" />
@@ -121,7 +121,7 @@ const RoomsPreview = () => {
                     <span className="text-sm text-muted-foreground">{currentRoom.members} members</span>
                   </div>
                 </div>
-                <div className="inline-flex items-center gap-0.5 px-1 py-0.5 bg-background/60 rounded-lg text-xs sm:text-sm text-muted-foreground border border-border/40 whitespace-nowrap w-fit">
+                <div className="inline-flex items-center gap-0.5 px-1 py-0.5 bg-background/60 rounded-lg text-xs sm:text-sm text-muted-foreground border border-border/40 whitespace-nowrap w-fit ml-auto">
                   <Lock className="w-3 h-3" />
                   {currentRoom.code}
                 </div>
@@ -136,7 +136,7 @@ const RoomsPreview = () => {
                       className={`w-10 h-10 rounded-full bg-muted border-2 border-card flex items-center justify-center text-sm font-medium ${i === 0 ? 'relative' : ''}`}
                     >
                       {avatar}
-                      {i === 0 && <Crown className="w-4 h-4 text-primary absolute -top-1 -right-1" />}
+                      {i === 0 && <Crown className="w-4 h-4 text-primary absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2" />}
                     </div>
                   ))}
                 </div>
