@@ -117,10 +117,10 @@ const RoomsPreview = () => {
                     <Users className="w-6 h-6 text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-lg flex items-center gap-2">
-                      {currentRoom.name}
-                      <Crown className="w-5 h-5 text-primary" />
-                    </h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-lg">{currentRoom.name}</h3>
+                      <Crown className="w-5 h-5 text-primary flex-shrink-0" />
+                    </div>
                     <span className="text-sm text-muted-foreground">{currentRoom.members} members</span>
                   </div>
                 </div>
