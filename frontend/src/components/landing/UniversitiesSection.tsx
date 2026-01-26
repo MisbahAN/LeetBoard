@@ -17,9 +17,9 @@ const UniversitiesSection = () => {
             {SUPPORTED_UNIVERSITIES.map((uni) => (
               <div
                 key={uni.name}
-                className="rounded-lg border border-white/10 bg-white/5 backdrop-blur-sm p-4 flex flex-col items-center text-center gap-3 hover:bg-white/10 hover:border-primary/30 transition-all duration-300"
+                className="p-4 rounded-lg flex flex-col items-center text-center gap-3 transition-all duration-300"
               >
-                <div className="w-10 h-10 rounded-md overflow-hidden flex items-center justify-center bg-white/5">
+                <div className="w-10 h-10 rounded-md overflow-hidden flex items-center justify-center">
                   <img
                     src={uni.logo}
                     alt={`${uni.name} logo`}
