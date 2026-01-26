@@ -91,11 +91,8 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            setVisibleSection(entry.target.id);
-          }
-        });
+        const visibleSections = entries.filter((e) => e.isIntersecting).map((e) => e.target.id);
+        setVisibleSection(visibleSections.length > 0 ? visibleSections[0] : null);
       },
       { threshold: 0.3 }
     );
