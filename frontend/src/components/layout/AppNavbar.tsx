@@ -103,14 +103,14 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
     // Logged out navbar
     return (
       <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
-        <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1 md:gap-2 relative overflow-hidden navbar-glow">
+        <div className="glass-nav rounded-full px-1.5 py-1.5 md:px-2 md:py-2 flex items-center gap-0.5 md:gap-2 relative overflow-hidden navbar-glow">
           <LogoButton />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="nav"
                 size="sm"
-                className="rounded-full px-2 md:px-4 text-xs md:text-sm flex items-center gap-1"
+                className="rounded-full px-1.5 md:px-4 text-xs md:text-sm flex items-center gap-1"
               >
                 Features
                 <ChevronDown className="w-3 h-3" />
@@ -144,7 +144,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/university-standings")}
-            className="rounded-full px-2 md:px-4 text-xs md:text-sm"
+            className="rounded-full px-1.5 md:px-4 text-xs md:text-sm"
           >
             Universities
           </Button>
@@ -152,14 +152,14 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/how-it-works")}
-            className="rounded-full px-2 md:px-4 text-xs md:text-sm"
+            className="rounded-full px-1.5 md:px-4 text-xs md:text-sm"
           >
             How it works
           </Button>
           <Button
             variant="cta"
             size="sm"
-            className="rounded-full px-3 md:px-6 text-xs md:text-sm"
+            className="rounded-full px-2 md:px-6 text-xs md:text-sm"
             onClick={handleSignIn}
           >
             Sign in
