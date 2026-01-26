@@ -92,10 +92,10 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const LogoButton = () => (
     <button
       onClick={handleHomeNavigation}
-      className="mr-0.5 md:mr-2 flex items-center rounded-full p-0.5 md:p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
+      className="mr-1 md:mr-2 flex items-center rounded-full p-1 md:p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
       aria-label="Go to home"
     >
-      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-6 md:h-8 w-auto" />
+      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-7 md:h-8 w-auto" />
     </button>
   );
 
@@ -172,7 +172,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   // Logged in navbar
   return (
     <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
-      <div className="glass-nav rounded-full px-1 py-1 md:px-2 md:py-2 flex items-center gap-0.5 md:gap-1">
+      <div className="glass-nav rounded-full px-1.5 py-1.5 md:px-2 md:py-2 flex items-center gap-0.5 md:gap-1">
         <LogoButton />
         <Button
           variant="nav"
@@ -218,7 +218,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
         {/* Avatar dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="ml-0.5 md:ml-2 w-6 md:w-8 h-6 md:h-8 rounded-full bg-secondary flex items-center justify-center text-xs md:text-sm font-semibold text-primary hover:ring-2 hover:ring-primary/50 transition-all overflow-hidden">
+            <button className="ml-0.5 md:ml-2 w-7 md:w-8 h-7 md:h-8 rounded-full bg-secondary flex items-center justify-center text-xs md:text-sm font-semibold text-primary hover:ring-2 hover:ring-primary/50 transition-all overflow-hidden">
               {avatarUrl ? (
                 <img
                   src={avatarUrl}
