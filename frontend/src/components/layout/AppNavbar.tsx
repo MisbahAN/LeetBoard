@@ -1,3 +1,4 @@
+import React, { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +26,32 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const [visibleSection, setVisibleSection] = React.useState<string | null>(null);
+
+  useEffect(() => {
+    // Track which section is visible on the landing page
+    if (location.pathname !== "/") {
+      setVisibleSection(null);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visibleSections = entries.filter((e) => e.isIntersecting).map((e) => e.target.id);
+        setVisibleSection(visibleSections.length > 0 ? visibleSections[0] : null);
+      },
+      { threshold: 0.3 }
+    );
+
+    const sections = document.querySelectorAll(
+      "#public-leaderboard, #university-standings-preview, #private-rooms"
+    );
+    sections.forEach((section) => observer.observe(section));
+
+    return () => {
+      sections.forEach((section) => observer.unobserve(section));
+    };
+  }, [location.pathname]);
 
   const scrollToSection = (id: string) => {
     // If not on landing page, navigate there first
@@ -81,6 +108,11 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   };
 
   const isActive = (path: string) => location.pathname === path;
+  const isFeaturesActive =
+    location.pathname === "/" &&
+    (visibleSection === "public-leaderboard" ||
+      visibleSection === "university-standings-preview" ||
+      visibleSection === "private-rooms");
 
   const initials = user
     ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.trim() || user.displayName?.[0] || '?'
@@ -110,7 +142,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
               <Button
                 variant="nav"
                 size="sm"
-                className="rounded-full px-4 flex items-center gap-1"
+                className={`rounded-full px-4 flex items-center gap-1 ${isFeaturesActive ? "bg-muted" : ""}`}
               >
                 Features
                 <ChevronDown className="w-3 h-3" />
@@ -144,7 +176,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/university-standings")}
-            className="rounded-full px-4"
+            className={`rounded-full px-4 ${isActive("/university-standings") ? "bg-muted" : ""}`}
           >
             Universities
           </Button>
@@ -152,7 +184,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/how-it-works")}
-            className="rounded-full px-4"
+            className={`rounded-full px-4 ${isActive("/how-it-works") ? "bg-muted" : ""}`}
           >
             How it works
           </Button>
