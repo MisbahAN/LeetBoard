@@ -85,16 +85,16 @@ const Leaderboard = () => {
           setLeaderboardData(users);
         } else {
           console.error("Invalid leaderboard data format:", data);
-          setError("Leaderboard data is malformed. Please try again later.");
+          setError("Something went wrong. Try again.");
           setLeaderboardData([]);
         }
       } else {
-        setError("Leaderboard data not available. Please try again later.");
+        setError("Couldn't load leaderboard. Try again.");
         setLeaderboardData([]);
       }
     } catch (err) {
       console.error("Error fetching leaderboard:", err);
-      setError("Failed to load leaderboard. Please try again later.");
+      setError("Couldn't load leaderboard. Try again.");
       setLeaderboardData([]);
     } finally {
       setLoading(false);
@@ -361,7 +361,7 @@ const Leaderboard = () => {
       <div className="max-w-5xl mx-auto px-4 py-4">
         <h1 className="text-2xl font-bold">leaderboard</h1>
         <p className="text-sm text-muted-foreground">
-          verified LeetCode students only
+          12 universities. Real students. Updated hourly.
         </p>
       </div>
 
@@ -502,7 +502,9 @@ const Leaderboard = () => {
             {/* Table Body */}
             {filteredData.length === 0 ? (
               <div className="px-4 py-12 text-center text-muted-foreground">
-                No verified users found{universityFilter !== "all" ? " for this university" : ""}.
+                {universityFilter === "all"
+                  ? "No verified users found."
+                  : "No verified users at this school yet."}
               </div>
             ) : (
               <>

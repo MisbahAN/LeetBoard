@@ -139,9 +139,9 @@ const UniversityStandings = () => {
       {/* Header */}
       <div className="standings-header">
         <div className="standings-container">
-          <h1 className="standings-title">University Standings</h1>
+          <h1 className="standings-title">university standings</h1>
           <p className="standings-description">
-            Compare universities across the platform
+            See where your school ranks.
           </p>
         </div>
       </div>

@@ -88,22 +88,16 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
           {/* Left Column - Content */}
           <div className="max-w-2xl">
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold mb-6 leading-tight animate-fade-in">
-              See where you
+              Your classmates are grinding.
               <br />
-              <span className="text-primary">really stand.</span>
+              <span className="text-primary">Are you keeping up?</span>
             </h1>
 
             <p
               className="text-lg md:text-xl text-muted-foreground mb-8 leading-relaxed animate-fade-in"
               style={{ animationDelay: "0.1s" }}
             >
-              See exactly where you stand against every CS student at your
-              university.
-              <br />
-              <br />
-              <span className="text-primary">
-                Live rankings. Real students. Updated live.
-              </span>
+              Real rankings. Real students. Your university.
             </p>
 
             <div
@@ -145,12 +139,12 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                       d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
                     />
                   </svg>
-                  {loading ? "Signing in..." : "Continue with Google"}
+                  {loading ? "Signing in..." : "Get ranked"}
                 </Button>
               )}
 
               <p className="text-sm font-medium text-muted-foreground/80 tracking-wide uppercase">
-                For verified university students only
+                12 Canadian universities. Verified university emails only.
               </p>
             </div>
           </div>
