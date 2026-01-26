@@ -1,3 +1,4 @@
+import React, { useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +26,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
+  const [visibleSection, setVisibleSection] = React.useState<string | null>(null);
 
   const scrollToSection = (id: string) => {
     // If not on landing page, navigate there first
@@ -80,7 +82,40 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
     }
   };
 
+  useEffect(() => {
+    // Track which section is visible on the landing page
+    if (location.pathname !== "/") {
+      setVisibleSection(null);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setVisibleSection(entry.target.id);
+          }
+        });
+      },
+      { threshold: 0.3 }
+    );
+
+    const sections = document.querySelectorAll(
+      "#public-leaderboard, #university-standings-preview, #private-rooms"
+    );
+    sections.forEach((section) => observer.observe(section));
+
+    return () => {
+      sections.forEach((section) => observer.unobserve(section));
+    };
+  }, [location.pathname]);
+
   const isActive = (path: string) => location.pathname === path;
+  const isFeaturesActive =
+    location.pathname === "/" &&
+    (visibleSection === "public-leaderboard" ||
+      visibleSection === "university-standings-preview" ||
+      visibleSection === "private-rooms");
 
   const initials = user
     ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.trim() || user.displayName?.[0] || '?'
@@ -101,8 +136,6 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
 
   if (!isLoggedIn) {
     // Logged out navbar
-    const isOnLandingPage = location.pathname === "/";
-
     return (
       <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
         <div className="glass-nav rounded-full px-1.5 py-1.5 md:px-2 md:py-2 flex items-center gap-0.5 md:gap-2 relative overflow-hidden navbar-glow">
@@ -112,7 +145,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
               <Button
                 variant="nav"
                 size="sm"
-                className={`rounded-full px-1.5 md:px-4 text-xs md:text-sm flex items-center gap-1 ${isOnLandingPage ? "bg-muted" : ""}`}
+                className={`rounded-full px-1.5 md:px-4 text-xs md:text-sm flex items-center gap-1 ${isFeaturesActive ? "bg-muted" : ""}`}
               >
                 Features
                 <ChevronDown className="w-3 h-3" />
