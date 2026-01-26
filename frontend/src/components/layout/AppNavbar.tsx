@@ -37,10 +37,18 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
 
     const observer = new IntersectionObserver(
       (entries) => {
-        const visibleSections = entries.filter((e) => e.isIntersecting).map((e) => e.target.id);
-        setVisibleSection(visibleSections.length > 0 ? visibleSections[0] : null);
+        // Find the section that is most visible (highest intersectionRatio)
+        const visibleEntries = entries.filter((e) => e.isIntersecting);
+        if (visibleEntries.length > 0) {
+          const mostVisible = visibleEntries.reduce((max, current) =>
+            current.intersectionRatio > max.intersectionRatio ? current : max
+          );
+          setVisibleSection(mostVisible.target.id);
+        } else {
+          setVisibleSection(null);
+        }
       },
-      { threshold: 0.3 }
+      { threshold: 0 }
     );
 
     const sections = document.querySelectorAll(
