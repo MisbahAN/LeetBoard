@@ -7,27 +7,30 @@ const UniversitiesSection = () => {
       <div className="universities-container">
         <div className="universities-header">
           <h2 className="universities-title">verified students only</h2>
-          <p className="universities-subtitle">
-            Your university email gets you in. Everyone else stays out.
-          </p>
+          <p className="universities-subtitle">Your university email gets you in.</p>
         </div>
 
-        <div className="universities-grid">
-          {SUPPORTED_UNIVERSITIES.map((uni) => (
-            <div key={uni.name} className="university-card">
-              <div className="university-card-inner">
-                <div className="university-logo-container">
+        <div className="max-w-3xl mx-auto mt-12">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {SUPPORTED_UNIVERSITIES.map((uni) => (
+              <div
+                key={uni.name}
+                className="p-4 rounded-lg flex flex-col items-center text-center gap-3 transition-all duration-300"
+              >
+                <div className="w-10 h-10 rounded-md overflow-hidden flex items-center justify-center">
                   <img
                     src={uni.logo}
                     alt={`${uni.name} logo`}
-                    className="university-logo"
+                    className="w-full h-full object-contain"
                     loading="lazy"
                   />
                 </div>
-                <h3 className="university-name">{uni.name}</h3>
+                <p className="text-xs md:text-sm font-medium text-white/90 line-clamp-2">
+                  {uni.name}
+                </p>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
         <p className="universities-footer">

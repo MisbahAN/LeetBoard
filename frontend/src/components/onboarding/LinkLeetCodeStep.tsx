@@ -42,7 +42,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
 
   const handleGenerateCode = async () => {
     if (!username.trim()) {
-      setError("Please enter your LeetCode username");
+      setError("Enter your LeetCode username");
       return;
     }
 
@@ -59,16 +59,16 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
       setVerificationCode(result.data.verificationCode);
 
       toast({
-        title: "Verification code generated",
-        description: "Add this code to your LeetCode profile summary",
+        title: "Code generated",
+        description: "Paste this in your LeetCode bio",
       });
     } catch (err: unknown) {
       console.error("Error generating code:", err);
 
       if (isCallableError(err) && err.code === "functions/resource-exhausted") {
-        setError("Too many code generation requests. Please try again in 24 hours.");
+        setError("Too many attempts. Try again in 24 hours.");
       } else if (isCallableError(err) && err.code === "functions/invalid-argument") {
-        setError(err.message || "Invalid LeetCode username format.");
+        setError(err.message || "That doesn't look like a LeetCode username");
       } else {
         setError((err instanceof Error && err.message) || "Failed to generate verification code");
       }
@@ -79,7 +79,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
 
   const handleVerify = async () => {
     if (!username.trim() || !verificationCode) {
-      setError("Missing username or verification code");
+      setError("Missing username or code");
       return;
     }
 
@@ -97,8 +97,8 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
       if (result.data.verified) {
         setVerified(true);
         toast({
-          title: "LeetCode profile verified!",
-          description: "Completing onboarding...",
+          title: "Verified ✓",
+          description: "Setting up...",
         });
 
         // Complete onboarding after verification
@@ -125,15 +125,15 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
         err.code === "functions/not-found" &&
         err.message?.includes("verification code found")
       ) {
-        setError("No pending verification code found. Please generate a new code.");
+        setError("No code found. Generate a new one.");
       } else if (
         isCallableError(err) &&
         err.code === "functions/not-found" &&
         err.message?.includes("not found in your LeetCode profile")
       ) {
-        setError("Verification code not found in your LeetCode profile. Please add the code to your Summary/About section and try again.");
+        setError("Code not found in your bio. Add it and try again.");
       } else if (isCallableError(err) && err.code === "functions/resource-exhausted") {
-        setError("Too many verification attempts. Please try again later.");
+        setError("Too many attempts. Try again later.");
       } else {
         setError((err instanceof Error && err.message) || "Failed to verify profile");
       }
@@ -146,8 +146,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
     if (verificationCode) {
       navigator.clipboard.writeText(verificationCode);
       toast({
-        title: "Copied!",
-        description: "Verification code copied to clipboard",
+        title: "Copied ✓",
       });
     }
   };
@@ -163,14 +162,11 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
           <CheckCircle2 className="h-16 w-16 text-green-500" />
         </div>
         <div>
-          <h1 className="text-2xl font-bold mb-2">Successfully Verified!</h1>
+          <h1 className="text-2xl font-bold mb-2">You're in.</h1>
           <p className="text-muted-foreground">
-            Your LeetCode profile has been verified and linked to your account.
+            Setting up your dashboard...
           </p>
         </div>
-        <p className="text-sm text-muted-foreground">
-          Completing onboarding...
-        </p>
       </div>
     );
   }
@@ -178,9 +174,9 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold mb-1">Verify LeetCode Profile</h1>
+        <h1 className="text-2xl font-bold mb-1">link your LeetCode</h1>
         <p className="text-muted-foreground text-sm">
-          Link your LeetCode account to track your progress on LeetBoard
+          We need to verify you actually have one.
         </p>
       </div>
 

@@ -72,13 +72,13 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
     }
 
     if (!domainIsSupported) {
-      setError("Please select your university");
+      setError("Pick a university");
       return;
     }
 
     const user = auth.currentUser;
     if (!user) {
-      setError("You must be signed in to verify your email");
+      setError("Sign in first");
       return;
     }
 
@@ -95,9 +95,9 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
       const error = err instanceof FirebaseError ? err : undefined;
 
       if (error?.code === "functions/resource-exhausted") {
-        setError("Too many verification emails sent. Please try again in a few minutes.");
+        setError("Too many attempts. Wait a few minutes.");
       } else if (error?.code === "functions/permission-denied") {
-        setError("This email is already registered to another account.");
+        setError("Email already taken");
       } else {
         setError(error?.message || "Failed to send verification email. Please try again.");
       }
@@ -152,7 +152,7 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
           <div className="w-16 h-16 rounded-full bg-easy/20 flex items-center justify-center mx-auto mb-4">
             <CheckCircle2 className="w-8 h-8 text-easy" />
           </div>
-          <h1 className="text-2xl font-bold mb-2">university email verified</h1>
+          <h1 className="text-2xl font-bold mb-2">you're verified ✓</h1>
         </div>
 
         <div className="bg-card rounded-xl border border-border p-4">
@@ -161,14 +161,13 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
               <Lock className="w-5 h-5 text-primary" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm text-muted-foreground">Verified email</p>
               <p className="font-medium truncate">{verifiedEmail}</p>
             </div>
           </div>
         </div>
 
         <p className="text-sm text-muted-foreground text-center">
-          This email cannot be changed later.
+          Locked forever. No switching schools.
         </p>
 
         <Button onClick={handleContinue} className="w-full" size="lg" disabled={disabled}>
@@ -186,19 +185,11 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
           <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
             <Inbox className="w-8 h-8 text-primary" />
           </div>
-          <h1 className="text-2xl font-bold mb-2">check your email</h1>
+          <h1 className="text-2xl font-bold mb-2">check your inbox</h1>
           <p className="text-muted-foreground">
-            We sent a verification link to
+            Verification link sent to <span className="font-medium">{fullEmail}</span>. This page updates automatically when you click it.
           </p>
-          <p className="font-medium mt-1">{fullEmail}</p>
         </div>
-
-        <Alert>
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            Click the link in your email to verify your university account. This page will automatically update when verified.
-          </AlertDescription>
-        </Alert>
 
         <div className="space-y-3">
           <Button

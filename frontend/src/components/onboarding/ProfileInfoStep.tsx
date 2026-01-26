@@ -51,7 +51,7 @@ const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps)
 
   const handleSubmit = async () => {
     if (!isValid) {
-      setError("Please fill in all fields");
+      setError("Fill in everything");
       return;
     }
 
@@ -75,11 +75,11 @@ const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps)
       const error = err instanceof FirebaseError ? err : undefined;
 
       if (error?.code === "functions/failed-precondition") {
-        setError("You must verify your university email first.");
+        setError("Verify your email first");
       } else if (error?.code === "functions/invalid-argument") {
-        setError(error.message || "Invalid profile information. Please check your inputs.");
+        setError(error.message || "Invalid info. Check your inputs.");
       } else {
-        setError(error?.message || "Failed to save profile. Please try again.");
+        setError(error?.message || "Couldn't save. Try again.");
       }
 
       setIsSubmitting(false);
@@ -89,9 +89,9 @@ const ProfileInfoStep = ({ onComplete, disabled = false }: ProfileInfoStepProps)
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold mb-1">tell us about you</h1>
+        <h1 className="text-2xl font-bold mb-1">set up your profile</h1>
         <p className="text-muted-foreground text-sm">
-          This information will be visible on leaderboards.
+          This shows up on the leaderboard.
         </p>
       </div>
 

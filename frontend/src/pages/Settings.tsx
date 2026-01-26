@@ -123,8 +123,7 @@ const Settings = () => {
       });
 
       toast({
-        title: "Profile saved",
-        description: "Your profile has been updated.",
+        title: "Saved ✓",
       });
     } catch (err: unknown) {
       console.error("Error saving profile:", err);
@@ -175,7 +174,6 @@ const Settings = () => {
       // Show success message
       toast({
         title: "Account deleted",
-        description: "Your account and all data have been permanently deleted.",
       });
 
       // Sign out and redirect to landing page
@@ -207,10 +205,7 @@ const Settings = () => {
     >
       {/* Header */}
       <div className="max-w-2xl mx-auto px-4 pt-12 pb-8">
-        <h1 className="text-4xl font-bold text-white/90 mb-3">Settings</h1>
-        <p className="text-sm text-white/60">
-          Manage your account and preferences
-        </p>
+        <h1 className="text-4xl font-bold text-white/90 mb-3">settings</h1>
       </div>
 
       {/* Main Content */}
@@ -334,7 +329,7 @@ const Settings = () => {
         {/* Privacy Settings Section */}
         <section className={sectionCardClasses}>
           <div className={sectionHeaderClasses}>
-            <h2 className="text-lg font-semibold text-white">Privacy Settings</h2>
+            <h2 className="text-lg font-semibold text-white">privacy</h2>
           </div>
 
           <div className="space-y-4">
@@ -350,7 +345,7 @@ const Settings = () => {
                     <Lock className="w-4 h-4 text-white/50" />
                   )}
                   <Label htmlFor="leetcodePublicToggle" className="text-sm font-medium cursor-pointer text-white">
-                    LeetCode visibility
+                    Show my LeetCode username
                   </Label>
                 </div>
                 <p className="text-xs text-white/60">
@@ -360,11 +355,11 @@ const Settings = () => {
                     </>
                   ) : leetcodeProfilePublic ? (
                     <>
-                      <span className="text-amber-300 font-medium">Public:</span> Your LeetCode profile is visible to others
+                      <span className="text-amber-300 font-medium">ON:</span> visible to everyone
                     </>
                   ) : (
                     <>
-                      <span className="font-medium">Private:</span> Your LeetCode profile is hidden from others
+                      <span className="font-medium">OFF:</span> shows as "Private profile"
                     </>
                   )}
                 </p>
@@ -446,7 +441,7 @@ const Settings = () => {
               <AlertDialogHeader>
                 <AlertDialogTitle className="text-white">Delete your account?</AlertDialogTitle>
                 <AlertDialogDescription className="text-white/60">
-                  This permanently deletes your LeetBoard profile, rooms membership, and cached stats.
+                  This nukes everything: profile, stats, room memberships. Gone forever.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

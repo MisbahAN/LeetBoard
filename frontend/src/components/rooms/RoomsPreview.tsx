@@ -86,7 +86,7 @@ const RoomsPreview = () => {
         {canGoBack && (
           <button
             onClick={handlePrevious}
-            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-16 z-50 w-12 h-12 rounded-full bg-card/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-card transition-colors"
+            className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-16 z-50 w-12 h-12 rounded-full bg-card/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-card transition-colors hidden sm:flex"
             aria-label="Previous room"
           >
             <ChevronLeft className="w-6 h-6 text-foreground" />
@@ -95,7 +95,7 @@ const RoomsPreview = () => {
         {canGoForward && (
           <button
             onClick={handleNext}
-            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-16 z-50 w-12 h-12 rounded-full bg-card/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-card transition-colors"
+            className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-16 z-50 w-12 h-12 rounded-full bg-card/80 backdrop-blur-sm border border-border flex items-center justify-center hover:bg-card transition-colors hidden sm:flex"
             aria-label="Next room"
           >
             <ChevronRight className="w-6 h-6 text-foreground" />
@@ -111,21 +111,18 @@ const RoomsPreview = () => {
             {/* Full detailed card for current room */}
             <div className="bg-card/80 backdrop-blur-sm rounded-2xl border border-border/60 p-8 shadow-xl shadow-black/10 hover:shadow-2xl hover:shadow-black/20 transition-shadow">
               {/* Header */}
-              <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-4 mb-6">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center ring-1 ring-primary/20">
                     <Users className="w-6 h-6 text-primary" />
                   </div>
                   <div>
-                    <h3 className="font-semibold text-lg flex items-center gap-2">
-                      {currentRoom.name}
-                      <Crown className="w-5 h-5 text-primary" />
-                    </h3>
+                    <h3 className="font-semibold text-lg">{currentRoom.name}</h3>
                     <span className="text-sm text-muted-foreground">{currentRoom.members} members</span>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 px-4 py-2 bg-background/60 rounded-full text-sm text-muted-foreground border border-border/40">
-                  <Lock className="w-4 h-4" />
+                <div className="inline-flex items-center gap-0.5 px-1 py-0.5 bg-background/60 rounded-lg text-xs sm:text-sm text-muted-foreground border border-border/40 whitespace-nowrap w-fit ml-auto">
+                  <Lock className="w-3 h-3" />
                   {currentRoom.code}
                 </div>
               </div>
@@ -136,9 +133,10 @@ const RoomsPreview = () => {
                   {currentRoom.avatars.map((avatar, i) => (
                     <div
                       key={i}
-                      className="w-10 h-10 rounded-full bg-muted border-2 border-card flex items-center justify-center text-sm font-medium"
+                      className={`w-10 h-10 rounded-full bg-muted border-2 border-card flex items-center justify-center text-sm font-medium ${i === 0 ? 'relative' : ''}`}
                     >
                       {avatar}
+                      {i === 0 && <Crown className="w-4 h-4 text-primary absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2" />}
                     </div>
                   ))}
                 </div>
