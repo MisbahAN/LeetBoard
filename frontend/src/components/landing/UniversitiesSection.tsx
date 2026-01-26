@@ -7,9 +7,7 @@ const UniversitiesSection = () => {
       <div className="universities-container">
         <div className="universities-header">
           <h2 className="universities-title">verified students only</h2>
-          <p className="universities-subtitle">
-            Your university email gets you in. Everyone else stays out.
-          </p>
+          <p className="universities-subtitle">Your university email gets you in.</p>
         </div>
 
         <div className="max-w-3xl mx-auto mt-12">

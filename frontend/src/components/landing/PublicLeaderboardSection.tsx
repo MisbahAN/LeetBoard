@@ -100,7 +100,7 @@ const PublicLeaderboardSection = () => {
             public leaderboard
           </h2>
           <p className="text-muted-foreground">
-            Only students who enabled LeetCode visibility appear here.
+            top 10 students with most Aura
           </p>
         </div>
 
