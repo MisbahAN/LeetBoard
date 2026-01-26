@@ -238,9 +238,9 @@ const UniversityStandings = () => {
               <>
                 {/* Podium for Top 3 */}
                 {filteredData.length >= 3 && (
-                  <div className="mb-16">
-                    <h3 className="text-xl font-semibold text-center mb-8">Top 3 Universities</h3>
-                    <div className="podium-container flex items-end justify-center gap-4 md:gap-8">
+                  <div className="podium-section">
+                    <h3 className="podium-title">Top 3 Universities</h3>
+                    <div className="podium-container">
                       {filteredData.slice(0, 3).map((university) => {
                         const propertyName = SORT_TO_PROPERTY_MAP[sortBy];
                         const primaryMetric = {
@@ -258,7 +258,7 @@ const UniversityStandings = () => {
                         const getTrophyColor = (rank: number) => {
                           if (rank === 1) return "text-primary";
                           if (rank === 2) return "text-muted-foreground";
-                          if (rank === 3) return "text-amber-700";
+                          if (rank === 3) return "text-yellow-600";
                           return "text-muted-foreground";
                         };
 
@@ -267,29 +267,27 @@ const UniversityStandings = () => {
                         return (
                           <div
                             key={university.universityName}
-                            className="podium-item flex flex-col items-center"
+                            className="podium-item"
                             style={{ order }}
                             data-rank={university.rank}
                           >
-                            <Trophy className={`podium-trophy w-8 h-8 mb-2 ${getTrophyColor(university.rank)}`} />
+                            <Trophy className={`podium-trophy ${getTrophyColor(university.rank)}`} />
 
-                            <div className={`podium-card ${height} rounded-lg border border-border p-4 flex flex-col items-center justify-center w-32 md:w-40`}>
+                            <div className={`podium-card ${height}`}>
                               <img
                                 src={university.universityLogo}
                                 alt={university.universityName}
-                                className="podium-logo w-12 h-12 object-contain mb-2"
+                                className="podium-logo"
                               />
-                              <p className="podium-name text-sm font-medium text-center line-clamp-2 mb-2">
-                                {university.universityName}
-                              </p>
-                              <p className="podium-value text-2xl font-bold text-primary">
+                              <p className="podium-name">{university.universityName}</p>
+                              <p className="podium-value">
                                 {primaryMetric.value.toLocaleString()}
                               </p>
-                              <p className="podium-label text-xs text-muted-foreground">{primaryMetric.label}</p>
+                              <p className="podium-label">{primaryMetric.label}</p>
                             </div>
 
-                            <div className="podium-rank bg-card border border-border rounded-lg px-4 py-2 w-32 md:w-40 text-center mt-2">
-                              <span className="text-lg font-bold">#{university.rank}</span>
+                            <div className="podium-rank">
+                              <span>#{university.rank}</span>
                             </div>
                           </div>
                         );
