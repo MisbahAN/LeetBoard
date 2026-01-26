@@ -209,10 +209,9 @@ const HowItWorks = () => {
       <div className="px-4 py-12">
         {/* Header */}
         <div className="max-w-3xl mx-auto text-center space-y-3 mb-16">
-          <p className="text-xs uppercase tracking-[0.25em] text-muted-foreground/80">inside look</p>
           <h1 className="text-3xl md:text-4xl font-bold">how it works</h1>
           <p className="text-muted-foreground leading-relaxed">
-            Get started with LeetBoard and unlock competitive features.
+            four steps. three minutes. then you're ranked.
           </p>
         </div>
 
@@ -372,8 +371,8 @@ const HowItWorks = () => {
         {/* Supported Universities */}
         <div className="max-w-3xl mx-auto mt-20">
           <div className="mb-8">
-            <h2 className="text-2xl font-bold">Supported universities</h2>
-            <p className="text-muted-foreground mt-2">More schools are being added regularly.</p>
+            <h2 className="text-2xl font-bold">supported schools</h2>
+            <p className="text-muted-foreground mt-2">Want your university added? Let us know.</p>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {SUPPORTED_UNIVERSITIES.map((university) => (
@@ -404,14 +403,14 @@ const HowItWorks = () => {
         {!isLoggedIn && (
           <div className="max-w-4xl mx-auto text-center pt-20 pb-4 space-y-4">
             <p className="text-sm text-muted-foreground/80 max-w-md mx-auto">
-              Join verified students competing across universities.
+              Ready to see where you stand?
             </p>
             <Button
               size="lg"
               onClick={handleGetStarted}
               className="shadow-lg shadow-primary/20 hover:shadow-xl hover:shadow-primary/30 transition-shadow"
             >
-              Get started
+              Join the leaderboard
             </Button>
           </div>
         )}

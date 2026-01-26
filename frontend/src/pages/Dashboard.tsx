@@ -336,13 +336,13 @@ const Dashboard = () => {
       const message = isFunctionsError(error) ? error.message : undefined;
 
       if (code === "functions/resource-exhausted") {
-        setRefreshError(message || "Rate limit reached. Try again later.");
+        setRefreshError(message || "Rate limit hit. Try again later.");
       } else if (code === "functions/unauthenticated") {
-        setRefreshError("Authentication required. Please sign in again.");
+        setRefreshError("Sign in again");
       } else if (code === "functions/permission-denied") {
-        setRefreshError("Permission denied. Please verify your account.");
+        setRefreshError("Verify your account first");
       } else {
-        setRefreshError("Failed to refresh. Please try again later.");
+        setRefreshError("Couldn't refresh. Try again.");
       }
     } finally {
       setIsRefreshing(false);
@@ -410,7 +410,7 @@ const Dashboard = () => {
         <div className="min-h-screen flex items-center justify-center">
           <div className="text-center">
             <div className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-muted-foreground">Loading dashboard...</p>
+            <p className="text-muted-foreground">Loading your stats...</p>
           </div>
         </div>
       </AppLayout>
