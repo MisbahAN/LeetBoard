@@ -124,7 +124,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const LogoButton = () => (
     <button
       onClick={handleHomeNavigation}
-      className="mr-0.5 md:mr-2 flex items-center rounded-full p-0.5 md:p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition flex-shrink-0"
+      className="mr-1 md:mr-2 flex items-center rounded-full p-1 md:p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
       aria-label="Go to home"
     >
       <img src="/leetboard_logo.png" alt="LeetBoard" className="h-7 md:h-8 w-auto" />
@@ -134,18 +134,18 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   if (!isLoggedIn) {
     // Logged out navbar
     return (
-      <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-2">
-        <div className="glass-nav rounded-full px-1.5 py-1.5 md:px-3 md:py-2 flex items-center gap-0.5 md:gap-2 relative overflow-hidden navbar-glow">
+      <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
+        <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1 md:gap-2 relative overflow-hidden navbar-glow">
           <LogoButton />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="nav"
                 size="sm"
-                className={`rounded-full px-1 md:px-4 text-xs md:text-sm flex items-center gap-0.5 md:gap-1 ${isFeaturesActive ? "bg-muted" : ""}`}
+                className={`rounded-full px-2 md:px-4 text-xs md:text-sm flex items-center gap-1 ${isFeaturesActive ? "bg-muted" : ""}`}
               >
                 Features
-                <ChevronDown className="w-2.5 h-2.5 md:w-3 md:h-3" />
+                <ChevronDown className="w-3 h-3" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-56 bg-popover border-border">
@@ -176,7 +176,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/university-standings")}
-            className={`rounded-full px-1 md:px-4 text-xs md:text-sm ${isActive("/university-standings") ? "bg-muted" : ""}`}
+            className="rounded-full px-2 md:px-4 text-xs md:text-sm"
           >
             Universities
           </Button>
@@ -184,14 +184,14 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/how-it-works")}
-            className={`rounded-full px-1 md:px-4 text-xs md:text-sm ${isActive("/how-it-works") ? "bg-muted" : ""}`}
+            className="rounded-full px-2 md:px-4 text-xs md:text-sm"
           >
             How it works
           </Button>
           <Button
             variant="cta"
             size="sm"
-            className="rounded-full px-2.5 md:px-6 text-xs md:text-sm"
+            className="rounded-full px-3 md:px-6 text-xs md:text-sm"
             onClick={handleSignIn}
           >
             Sign in
