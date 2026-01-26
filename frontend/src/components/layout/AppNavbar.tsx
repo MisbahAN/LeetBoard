@@ -101,6 +101,8 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
 
   if (!isLoggedIn) {
     // Logged out navbar
+    const isOnLandingPage = location.pathname === "/";
+
     return (
       <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
         <div className="glass-nav rounded-full px-1.5 py-1.5 md:px-2 md:py-2 flex items-center gap-0.5 md:gap-2 relative overflow-hidden navbar-glow">
@@ -110,7 +112,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
               <Button
                 variant="nav"
                 size="sm"
-                className="rounded-full px-1.5 md:px-4 text-xs md:text-sm flex items-center gap-1"
+                className={`rounded-full px-1.5 md:px-4 text-xs md:text-sm flex items-center gap-1 ${isOnLandingPage ? "bg-muted" : ""}`}
               >
                 Features
                 <ChevronDown className="w-3 h-3" />
@@ -144,7 +146,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/university-standings")}
-            className="rounded-full px-1.5 md:px-4 text-xs md:text-sm"
+            className={`rounded-full px-1.5 md:px-4 text-xs md:text-sm ${isActive("/university-standings") ? "bg-muted" : ""}`}
           >
             Universities
           </Button>
@@ -152,7 +154,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/how-it-works")}
-            className="rounded-full px-1.5 md:px-4 text-xs md:text-sm"
+            className={`rounded-full px-1.5 md:px-4 text-xs md:text-sm ${isActive("/how-it-works") ? "bg-muted" : ""}`}
           >
             How it works
           </Button>
