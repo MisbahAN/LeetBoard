@@ -124,10 +124,10 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const LogoButton = () => (
     <button
       onClick={handleHomeNavigation}
-      className="mr-1 md:mr-2 flex items-center rounded-full p-1 md:p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
+      className="mr-1 md:mr-2 flex items-center rounded-full p-1 md:p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition flex-shrink-0"
       aria-label="Go to home"
     >
-      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-7 md:h-8 w-auto" />
+      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-8 md:h-8 w-auto" />
     </button>
   );
 
