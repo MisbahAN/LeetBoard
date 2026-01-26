@@ -105,15 +105,16 @@ const OnboardingScrollStack = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative bg-background-secondary/30 border-y border-white/5 pb-16"
+      className="relative bg-background-secondary/30 border-y border-white/5"
       style={{
         // More scroll space = slower transitions
         minHeight: `${steps.length * 85}vh`,
+        paddingBottom: "10vh",
       }}
     >
       {/* Sticky Container */}
       <div className="relative" style={{ minHeight: `${(steps.length - 1) * 110}vh` }}>
-        <div className="sticky top-24">
+        <div className="sticky top-0 pt-24">
           {/* Header */}
           <div className="text-center pt-8 pb-8 px-4">
             <h2 className="text-3xl md:text-4xl font-bold mb-4">

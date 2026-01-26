@@ -139,9 +139,9 @@ const UniversityStandings = () => {
       {/* Header */}
       <div className="standings-header">
         <div className="standings-container">
-          <h1 className="standings-title">University Standings</h1>
+          <h1 className="standings-title">university standings</h1>
           <p className="standings-description">
-            Compare universities across the platform
+            See where your school ranks.
           </p>
         </div>
       </div>
@@ -258,7 +258,7 @@ const UniversityStandings = () => {
                         const getTrophyColor = (rank: number) => {
                           if (rank === 1) return "text-primary";
                           if (rank === 2) return "text-muted-foreground";
-                          if (rank === 3) return "text-yellow-600";
+                          if (rank === 3) return "text-amber-700";
                           return "text-muted-foreground";
                         };
 
