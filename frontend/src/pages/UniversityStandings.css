@@ -479,12 +479,12 @@
   }
 
   .podium-card {
-    width: 6.5rem;
-    padding: 1rem 0.75rem;
+    width: 9rem;
+    padding: 0.75rem 0.5rem;
   }
 
   .podium-rank {
-    width: 6.5rem;
+    width: 9rem;
   }
 
   .podium-logo {
