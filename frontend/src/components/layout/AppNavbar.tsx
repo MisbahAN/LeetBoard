@@ -134,8 +134,8 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   if (!isLoggedIn) {
     // Logged out navbar
     return (
-      <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50 px-2">
-        <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1 md:gap-2 relative navbar-glow">
+      <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[95vw] md:w-auto px-2">
+        <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1 md:gap-2 relative navbar-glow overflow-visible">
           <LogoButton />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
