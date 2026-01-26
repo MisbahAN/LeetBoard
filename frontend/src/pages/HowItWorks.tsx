@@ -379,7 +379,7 @@ const HowItWorks = () => {
             {SUPPORTED_UNIVERSITIES.map((university) => (
               <div
                 key={university.name}
-                className="rounded-lg border border-border/50 bg-card/40 backdrop-blur-sm p-4 flex flex-col items-center text-center gap-3 hover:bg-card/60 hover:border-primary/30 transition-all duration-300"
+                className="p-4 rounded-lg flex flex-col items-center text-center gap-3 transition-all duration-300"
               >
                 {/* Logo */}
                 <div className="w-10 h-10 rounded-md overflow-hidden flex items-center justify-center">
