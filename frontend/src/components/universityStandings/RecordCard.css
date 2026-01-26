@@ -259,8 +259,9 @@
 }
 
 /* Expanded section button styling */
-.expanded-section .block {
-  width: 100%;
+.expanded-section a {
+  display: flex;
+  justify-content: center;
 }
 
 /* Responsive */

@@ -142,9 +142,8 @@ const RecordCard = ({
                 href={`https://leetcode.com/${recordHolder.leetcodeUsername}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block"
               >
-                <Button variant="outline" size="sm" className="w-full text-xs gap-2">
+                <Button variant="outline" size="sm" className="text-xs gap-2">
                   View LeetCode Profile <ExternalLink className="w-3 h-3" />
                 </Button>
               </a>
