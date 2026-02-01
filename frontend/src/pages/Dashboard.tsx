@@ -127,10 +127,10 @@ const isFunctionsError = (
 };
 
 // Timeout helper to protect against hanging API calls
-const withTimeout = (promise: Promise<any>, timeoutMs: number): Promise<any> => {
+const withTimeout = <T,>(promise: Promise<T>, timeoutMs: number): Promise<T> => {
   return Promise.race([
     promise,
-    new Promise((_, reject) =>
+    new Promise<T>((_, reject) =>
       setTimeout(() => reject(new Error("Request timeout")), timeoutMs)
     )
   ]);
