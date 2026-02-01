@@ -65,7 +65,11 @@ firebase-functions/functions/.env.local
 # dataconnect generated files
 .dataconnect
 
-.DS_Store  
+# Build output
+dist/
+build/
+
+.DS_Store
 .claude/
 
 .vscode/
