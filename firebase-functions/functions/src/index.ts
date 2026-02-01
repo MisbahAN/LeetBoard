@@ -838,10 +838,8 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
     // Update verification document and user document atomically
     const batch = db.batch();
 
-    batch.update(verificationDoc.ref, {
-      verified: true,
-      verifiedAt: FieldValue.serverTimestamp(),
-    });
+    // Delete verification document to enforce single-use token
+    batch.delete(verificationDoc.ref);
 
     batch.update(db.collection("users").doc(uid), {
       universityEmail: email,
@@ -1084,6 +1082,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       leetcodeUsername,
       code: verificationCode!,
       createdAt: FieldValue.serverTimestamp(),
+      expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48-hour expiration
       verified: false,
     };
 
@@ -1099,7 +1098,6 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
     logger.info("LeetCode verification code generated", {
       uid: authUid,
       username: leetcodeUsername,
-      code: verificationCode!,
     });
 
     return {
@@ -1197,6 +1195,17 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     const verificationData = verificationDoc.data();
     const verificationCode = verificationData.code;
 
+    // Check if verification code has expired
+    if (verificationData.expiresAt) {
+      const expiresAtTime = verificationData.expiresAt.toMillis?.() || verificationData.expiresAt.getTime?.() || 0;
+      if (Date.now() > expiresAtTime) {
+        throw new HttpsError(
+          "deadline-exceeded",
+          "Your verification code has expired. Please generate a new code."
+        );
+      }
+    }
+
     // Ensure API config is set
     assertApiConfig();
 
@@ -1204,7 +1213,6 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     logger.info("Fetching LeetCode profile for verification", {
       uid: authUid,
       username: leetcodeUsername,
-      code: verificationCode,
     });
 
     let summary: RenderProfileSummary;
