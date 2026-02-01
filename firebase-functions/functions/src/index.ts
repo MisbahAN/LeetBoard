@@ -1034,6 +1034,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       .where("uid", "==", authUid)
       .where("leetcodeUsername", "==", leetcodeUsername)
       .where("verified", "==", false)
+      .limit(10)
       .get();
 
     const deletePromises = existingUnverifiedCodes.docs.map((doc) => doc.ref.delete());
