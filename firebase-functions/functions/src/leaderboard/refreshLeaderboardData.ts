@@ -195,7 +195,8 @@ async function refreshUserData(user: User, retryCount: number = 0) {
 
       // Prepare documents
       // Priority for avatar: LeetCode avatar (current) → LeetCode avatar (cached) → Google photo → null
-      const avatar = profileData.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
+      // Use defensive chaining to handle undefined profileData
+      const avatar = profileData?.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
 
       const leaderboardDoc = {
         uid,
@@ -249,7 +250,11 @@ function parseSubmissionCalendar(raw: string | SubmissionCalendarMap | null): Su
   if (typeof raw === "string") {
     try {
       return JSON.parse(raw) as SubmissionCalendarMap;
-    } catch {
+    } catch (error) {
+      logger.warn("Failed to parse submission calendar", {
+        error: error instanceof Error ? error.message : String(error),
+        raw: raw.substring(0, 100), // Log first 100 chars for debugging
+      });
       return {};
     }
   }
@@ -333,7 +338,8 @@ async function rebuildCache(): Promise<void> {
       const userData = userDoc.data();
 
       // Priority for avatar: LeetCode avatar (leaderboard) → LeetCode avatar (user) → Google photo → null
-      const avatar = data.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
+      // Use defensive chaining to handle undefined data
+      const avatar = data?.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
 
       return {
         uid: data.uid, // Use uid from document data, not document ID

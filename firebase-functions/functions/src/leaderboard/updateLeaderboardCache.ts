@@ -53,7 +53,8 @@ export async function updateLeaderboardCacheForUser(
   const userData = userDoc.data();
 
   // Priority for avatar: LeetCode avatar (leaderboard) → LeetCode avatar (user) → Google photo → null
-  const avatar = (leaderboardData.avatar as string | null) ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
+  // Use defensive chaining to handle undefined leaderboardData
+  const avatar = (leaderboardData?.avatar as string | null) ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
 
   // Process all 8 cache documents (4 metrics × 2 visibility levels)
   for (const metric of SORT_METRICS) {

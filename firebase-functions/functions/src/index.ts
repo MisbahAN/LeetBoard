@@ -664,6 +664,11 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
       throw new HttpsError("invalid-argument", "Email is required.");
     }
 
+    // Validate email length (RFC 5321: max 320 characters)
+    if (email.length > 320) {
+      throw new HttpsError("invalid-argument", "Email address too long (max 320 characters).");
+    }
+
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
@@ -803,20 +808,49 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
       throw new HttpsError("internal", "Could not determine university from email domain.");
     }
 
-    // Update verification document and user document atomically
-    const batch = db.batch();
+    // Use a transaction to ensure atomicity - token deletion and user update happen together
+    try {
+      await db.runTransaction(async (transaction) => {
+        // Re-verify token exists within transaction to prevent race conditions
+        const verificationDocInTx = await transaction.get(verificationDoc.ref);
 
-    // Delete verification document to enforce single-use token
-    batch.delete(verificationDoc.ref);
+        if (!verificationDocInTx.exists) {
+          throw new HttpsError("not-found", "Verification token not found or already used.");
+        }
 
-    batch.update(db.collection("users").doc(uid), {
-      universityEmail: email,
-      university: university.name,
-      emailVerified: true,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+        const tokenDataInTx = verificationDocInTx.data();
 
-    await batch.commit();
+        if (!tokenDataInTx) {
+          throw new HttpsError("not-found", "Verification token data not found.");
+        }
+
+        // Check expiry again within transaction
+        if (tokenDataInTx.expiresAt) {
+          const expiresAtTime = tokenDataInTx.expiresAt.toDate ? tokenDataInTx.expiresAt.toDate() : new Date(tokenDataInTx.expiresAt);
+          if (expiresAtTime.getTime() < new Date().getTime()) {
+            throw new HttpsError("deadline-exceeded", "Verification token has expired.");
+          }
+        }
+
+        // Update user document within transaction
+        transaction.update(db.collection("users").doc(uid), {
+          universityEmail: email,
+          university: university.name,
+          emailVerified: true,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        // Delete verification token in same transaction - atomically with updates
+        transaction.delete(verificationDoc.ref);
+      });
+    } catch (error) {
+      // If it's already an HttpsError, re-throw it
+      if (error instanceof HttpsError) {
+        throw error;
+      }
+      logger.error("Transaction failed during email verification", { error });
+      throw new HttpsError("internal", "Failed to verify email. Please try again.");
+    }
 
     logger.info("Email verified", { uid, email });
 
@@ -1401,7 +1435,22 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     // Delete the verification code document (cleanup)
     batch.delete(verificationDoc.ref);
 
-    await batch.commit();
+    // Commit batch with comprehensive error handling
+    try {
+      await batch.commit();
+    } catch (error) {
+      if (error instanceof Error) {
+        if (error.message.includes("RESOURCE_EXHAUSTED")) {
+          throw new HttpsError("resource-exhausted", "Database quota exceeded. Please try again later.");
+        } else if (error.message.includes("PERMISSION_DENIED")) {
+          throw new HttpsError("permission-denied", "Unable to verify profile at this time.");
+        } else if (error.message.includes("ABORTED")) {
+          throw new HttpsError("aborted", "Verification process interrupted. Please try again.");
+        }
+      }
+      logger.error("Batch commit failed during profile verification", { error });
+      throw new HttpsError("internal", "Failed to complete verification. Please try again.");
+    }
 
     logger.info("LeetCode profile verified and data synced", {
       uid: authUid,
