@@ -102,7 +102,7 @@ export const refreshLeaderboardData = onSchedule(
 );
 
 async function processBatch(users: User[]) {
-  const promises = users.map(user => refreshUserData(user));
+  const promises = users.map(user => refreshUserData(user, 0));
 
   // Process batch in parallel (50 concurrent API calls)
   const results = await Promise.allSettled(promises);
@@ -115,8 +115,9 @@ async function processBatch(users: User[]) {
   });
 }
 
-async function refreshUserData(user: User) {
+async function refreshUserData(user: User, retryCount: number = 0) {
   const {uid, leetcodeUsername} = user;
+  const MAX_RETRIES = 3;
 
   try {
     if (!API_BASE_URL || !API_KEY) {
@@ -133,96 +134,111 @@ async function refreshUserData(user: User) {
       "x-api-key": API_KEY,
     };
 
-    // Call Render API using fetch
-    const [profileRes, calendarRes, badgesRes] = await Promise.all([
-      fetchFn(`${API_BASE_URL}/${leetcodeUsername}/profile`, {
-        headers,
-        method: "GET",
-      }),
-      fetchFn(
-        `${API_BASE_URL}/${leetcodeUsername}/calendar?year=${new Date().getFullYear()}`,
-        {headers, method: "GET"}
-      ),
-      fetchFn(`${API_BASE_URL}/${leetcodeUsername}/badges`, {
-        headers,
-        method: "GET",
-      }),
-    ]);
+    // Create abort controller for 30-second timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-    if (!profileRes.ok || !calendarRes.ok || !badgesRes.ok) {
-      const failedRequests = [
-        !profileRes.ok && "profile",
-        !calendarRes.ok && "calendar",
-        !badgesRes.ok && "badges",
-      ].filter(Boolean);
-      throw new Error(`Failed API requests: ${failedRequests.join(", ")}`);
+    try {
+      // Call Render API using fetch with timeout
+      const [profileRes, calendarRes, badgesRes] = await Promise.all([
+        fetchFn(`${API_BASE_URL}/${leetcodeUsername}/profile`, {
+          headers,
+          method: "GET",
+          signal: controller.signal,
+        }),
+        fetchFn(
+          `${API_BASE_URL}/${leetcodeUsername}/calendar?year=${new Date().getFullYear()}`,
+          {headers, method: "GET", signal: controller.signal}
+        ),
+        fetchFn(`${API_BASE_URL}/${leetcodeUsername}/badges`, {
+          headers,
+          method: "GET",
+          signal: controller.signal,
+        }),
+      ]);
+
+      clearTimeout(timeoutId);
+
+      if (!profileRes.ok || !calendarRes.ok || !badgesRes.ok) {
+        const failedRequests = [
+          !profileRes.ok && "profile",
+          !calendarRes.ok && "calendar",
+          !badgesRes.ok && "badges",
+        ].filter(Boolean);
+        throw new Error(`Failed API requests: ${failedRequests.join(", ")}`);
+      }
+
+      const profileData = (await profileRes.json()) as RenderProfileStats;
+      const calendarData = (await calendarRes.json()) as RenderCalendarResponse;
+
+      const now = new Date();
+      const parsedCalendar = parseSubmissionCalendar(calendarData.submissionCalendar ?? null);
+
+      // Compute aggregates - always compute from calendar data, don't trust API streak value
+      const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month, not rolling 30 days
+      const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
+      // Compute all-time longest streak across all active years
+      const activeYears = calendarData.activeYears || [new Date().getFullYear()];
+      const longestStreak = await computeLongestStreakAllTime(leetcodeUsername, activeYears);
+
+      // Get user data for graduation year and program
+      const userDoc = await db.collection("users").doc(uid).get();
+      const userData = userDoc.data();
+
+      // Update user document with LeetCode avatar
+      // Always update to ensure consistency, even if avatar hasn't changed
+      if (profileData.avatar) {
+        await db.collection("users").doc(uid).update({
+          leetcodeAvatar: profileData.avatar,
+        });
+      }
+
+      // Prepare documents
+      // Priority for avatar: LeetCode avatar (current) → LeetCode avatar (cached) → Google photo → null
+      const avatar = profileData.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
+
+      const leaderboardDoc = {
+        uid,
+        username: leetcodeUsername,
+        displayName: userData?.fullName ?? profileData.name ?? leetcodeUsername, // Use users.fullName first
+        avatar,
+        university: userData?.university ?? null,
+        degreeLevel: userData?.degreeLevel ?? null,
+        totalSolved: profileData.totalSolved ?? 0,
+        solvedLast30,
+        currentStreak: computedCurrentStreak,
+        longestStreak,
+        graduationYear: userData?.graduationYear ?? null,
+        program: userData?.program ?? null,
+        publicProfile: userData?.publicProfile ?? false,
+        leetcodeProfilePublic: userData?.leetcodeProfilePublic ?? false,
+        lastUpdatedAt: now,
+      };
+
+      // Write to Firestore (leaderboards collection only for now)
+      await db
+        .collection("leaderboards")
+        .doc(leetcodeUsername)
+        .set(leaderboardDoc, {merge: true});
+
+      logger.info(`Refreshed user ${uid} (${leetcodeUsername})`);
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    const profileData = (await profileRes.json()) as RenderProfileStats;
-    const calendarData = (await calendarRes.json()) as RenderCalendarResponse;
-
-    const now = new Date();
-    const parsedCalendar = parseSubmissionCalendar(calendarData.submissionCalendar ?? null);
-
-    // Compute aggregates - always compute from calendar data, don't trust API streak value
-    const solvedLast30 = computeSolvedCurrentMonth(parsedCalendar); // Current calendar month, not rolling 30 days
-    const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
-    // Compute all-time longest streak across all active years
-    const activeYears = calendarData.activeYears || [new Date().getFullYear()];
-    const longestStreak = await computeLongestStreakAllTime(leetcodeUsername, activeYears);
-
-    // Get user data for graduation year and program
-    const userDoc = await db.collection("users").doc(uid).get();
-    const userData = userDoc.data();
-
-    // Update user document with LeetCode avatar
-    // Always update to ensure consistency, even if avatar hasn't changed
-    if (profileData.avatar) {
-      await db.collection("users").doc(uid).update({
-        leetcodeAvatar: profileData.avatar,
-      });
-    }
-
-    // Prepare documents
-    // Priority for avatar: LeetCode avatar (current) → LeetCode avatar (cached) → Google photo → null
-    const avatar = profileData.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
-
-    const leaderboardDoc = {
-      uid,
-      username: leetcodeUsername,
-      displayName: userData?.fullName ?? profileData.name ?? leetcodeUsername, // Use users.fullName first
-      avatar,
-      university: userData?.university ?? null,
-      degreeLevel: userData?.degreeLevel ?? null,
-      totalSolved: profileData.totalSolved ?? 0,
-      solvedLast30,
-      currentStreak: computedCurrentStreak,
-      longestStreak,
-      graduationYear: userData?.graduationYear ?? null,
-      program: userData?.program ?? null,
-      publicProfile: userData?.publicProfile ?? false,
-      leetcodeProfilePublic: userData?.leetcodeProfilePublic ?? false,
-      lastUpdatedAt: now,
-    };
-
-    // Write to Firestore (leaderboards collection only for now)
-    await db
-      .collection("leaderboards")
-      .doc(leetcodeUsername)
-      .set(leaderboardDoc, {merge: true});
-
-    logger.info(`Refreshed user ${uid} (${leetcodeUsername})`);
   } catch (error) {
-    // Retry logic for rate limiting
+    // Retry logic for rate limiting with max attempts
     if (
+      retryCount < MAX_RETRIES &&
       error &&
       typeof error === "object" &&
       "status" in error &&
       error.status === 429
     ) {
-      logger.warn(`Rate limited for ${leetcodeUsername}, waiting 5 seconds`);
+      logger.warn(
+        `Rate limited for ${leetcodeUsername}, retry ${retryCount + 1}/${MAX_RETRIES} after 5 seconds`
+      );
       await sleep(5000);
-      return refreshUserData(user); // Retry once
+      return refreshUserData(user, retryCount + 1);
     }
     throw error;
   }

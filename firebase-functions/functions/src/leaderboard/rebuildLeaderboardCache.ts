@@ -23,35 +23,52 @@ export async function rebuildLeaderboardCacheInternal(): Promise<{
       // 1. Read ALL users from leaderboards collection
       const leaderboardsSnapshot = await db.collection("leaderboards").get();
 
-      // Also get user data for avatar fallback
-      const allUsers: RawLeaderboardUser[] = await Promise.all(
-        leaderboardsSnapshot.docs.map(async (doc) => {
-          const data = doc.data();
-          // Fetch user document for Google photo fallback
-          const userDoc = await db.collection("users").doc(data.uid).get();
-          const userData = userDoc.data();
+      // 2. Batch fetch all user documents (avoid N+1 queries)
+      const leaderboardDocs = leaderboardsSnapshot.docs.map(doc => ({
+        ref: doc.ref,
+        data: doc.data(),
+      }));
 
-          // Priority for avatar: LeetCode avatar (leaderboard) → LeetCode avatar (user) → Google photo → null
-          const avatar = data.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
-
-          return {
-            uid: data.uid, // Use uid from document data, not document ID
-            displayName: data.displayName,
-            avatar,
-            university: data.university ?? null,
-            totalSolved: data.totalSolved ?? 0,
-            solvedLast30: data.solvedLast30 ?? 0,
-            currentStreak: data.currentStreak ?? 0,
-            longestStreak: data.longestStreak ?? 0,
-            leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
-            username: data.username,
-            publicProfile: data.publicProfile ?? false,
-            degreeLevel: data.degreeLevel ?? null,
-            program: data.program ?? null,
-            graduationYear: data.graduationYear ?? null,
-          };
-        })
+      const userRefs = leaderboardDocs.map(doc =>
+        db.collection("users").doc(doc.data.uid)
       );
+
+      // Batch fetch all user documents at once
+      const userDocs = userRefs.length > 0
+        ? await db.getAll(...userRefs)
+        : [];
+
+      // Create a map of uid -> user data for quick lookup
+      const userDataMap: Record<string, FirebaseFirestore.DocumentData | undefined> = {};
+      userDocs.forEach(doc => {
+        userDataMap[doc.id] = doc.data();
+      });
+
+      // Process leaderboard documents with pre-fetched user data
+      const allUsers: RawLeaderboardUser[] = leaderboardDocs.map(doc => {
+        const data = doc.data;
+        const userData = userDataMap[data.uid];
+
+        // Priority for avatar: LeetCode avatar (leaderboard) → LeetCode avatar (user) → Google photo → null
+        const avatar = data.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
+
+        return {
+          uid: data.uid, // Use uid from document data, not document ID
+          displayName: data.displayName,
+          avatar,
+          university: data.university ?? null,
+          totalSolved: data.totalSolved ?? 0,
+          solvedLast30: data.solvedLast30 ?? 0,
+          currentStreak: data.currentStreak ?? 0,
+          longestStreak: data.longestStreak ?? 0,
+          leetcodeProfilePublic: data.leetcodeProfilePublic ?? false,
+          username: data.username,
+          publicProfile: data.publicProfile ?? false,
+          degreeLevel: data.degreeLevel ?? null,
+          program: data.program ?? null,
+          graduationYear: data.graduationYear ?? null,
+        };
+      });
 
       logger.info(`Found ${allUsers.length} users in leaderboards collection`);
 

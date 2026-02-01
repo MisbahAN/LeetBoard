@@ -71,8 +71,10 @@ export async function updateLeaderboardCacheForUser(
       const cacheData = cacheDoc.data();
       let users = (cacheData?.users as LeaderboardUser[]) || [];
 
-      // Remove existing entry for this user
-      users = users.filter(u => u.leetcodeUsername !== username);
+      // Remove existing entry for this user (case-insensitive comparison)
+      users = users.filter(
+        u => u.leetcodeUsername?.toLowerCase() !== username.toLowerCase()
+      );
 
       // Check username visibility (publicProfile no longer used for filtering)
       const showUsername = leaderboardData.leetcodeProfilePublic === true;

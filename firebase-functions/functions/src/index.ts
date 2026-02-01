@@ -238,29 +238,11 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
 
     // Process recent submissions to deduplicate and filter for accepted only
-    logger.info("DEBUG ingestLeetCode: About to process submissions", {
-      username: linkedUsername,
-      hasStats: !!stats,
-      hasRecentSubmissions: !!stats.recentSubmissions,
-      submissionsType: typeof stats.recentSubmissions,
-      submissionsCount: Array.isArray(stats.recentSubmissions) ? stats.recentSubmissions.length : 'not-array'
-    });
-
     const processedSubmissions = getUniqueAcceptedSubmissions(
       stats.recentSubmissions ?? []
     );
 
-    logger.info("DEBUG ingestLeetCode: Processed submissions", {
-      username: linkedUsername,
-      processedCount: processedSubmissions.length
-    });
-
     const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
-
-    logger.info("DEBUG ingestLeetCode: Computed solvedLast30", {
-      username: linkedUsername,
-      solvedLast30
-    });
 
     // Always compute from calendar data - API's streak field returns longest streak, not current
     const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
@@ -481,26 +463,12 @@ function parseSubmissionCalendar(
   if (typeof raw === "string") {
     try {
       const parsed = JSON.parse(raw) as SubmissionCalendarMap;
-      logger.info("DEBUG parseSubmissionCalendar: Parsed from string", {
-        sampleEntries: Object.entries(parsed).slice(0, 3).map(([ts, count]) => ({
-          timestamp: ts,
-          date: new Date(parseInt(ts) * 1000).toISOString(),
-          count
-        }))
-      });
       return sanitizeCalendarMap(parsed);
     } catch (error) {
       logger.warn("Unable to parse submission calendar string", {error});
       return {};
     }
   }
-  logger.info("DEBUG parseSubmissionCalendar: Using raw object", {
-    sampleEntries: Object.entries(raw).slice(0, 3).map(([ts, count]) => ({
-      timestamp: ts,
-      date: new Date(parseInt(ts) * 1000).toISOString(),
-      count
-    }))
-  });
   return sanitizeCalendarMap(raw);
 }
 
@@ -1864,6 +1832,7 @@ export const updateProfileInfo = onCall<UpdateProfileInfoRequest>(
 /**
  * Helper: Delete all Firestore documents for a user
  * SECURITY: Only deletes documents that belong to the specified uid
+ * Uses transactions to ensure atomic user document deletion with verification
  */
 async function deleteUserFirestoreData(
   uid: string,
@@ -1872,10 +1841,11 @@ async function deleteUserFirestoreData(
   const batches: FirebaseFirestore.WriteBatch[] = [];
   let currentBatch = db.batch();
   let operationCount = 0;
+  const MAX_BATCH_OPS = 500;
 
   // Helper to manage batch operations (Firestore limit: 500 ops/batch)
   const addToBatch = (operation: () => void) => {
-    if (operationCount >= 500) {
+    if (operationCount >= MAX_BATCH_OPS) {
       batches.push(currentBatch);
       currentBatch = db.batch();
       operationCount = 0;
@@ -1884,7 +1854,23 @@ async function deleteUserFirestoreData(
     operationCount++;
   };
 
-  // 1. Delete main user document
+  // 1. Use transaction to atomically mark user as deleted before removing documents
+  // This prevents concurrent operations from interfering with deletion
+  await db.runTransaction(async (transaction) => {
+    const userDocRef = db.collection("users").doc(uid);
+    const userSnap = await transaction.get(userDocRef);
+    if (userSnap.exists) {
+      // Mark as deleted to prevent concurrent operations
+      transaction.update(userDocRef, {
+        deletionInProgress: true,
+        deletionStartedAt: new Date(),
+      });
+    }
+  });
+
+  logger.info("Marked user for deletion", {uid});
+
+  // 2. Delete main user document
   addToBatch(() => currentBatch.delete(db.collection("users").doc(uid)));
   logger.info("Queued deletion: users document", {uid});
 
