@@ -95,8 +95,20 @@
   - `ed35e3f` - fix: Task 7 critical issues - retry limits, HTTP timeouts, batch safeguards, case-sensitive fixes, race condition prevention
 - Result: All critical and high-severity issues resolved. Cloud Functions now safe for production.
 
-**⏳ REMAINING: 7 Tasks**
-- Task 8-9: Privacy & Deployment (Data Privacy, Config & Deployment)
+**✅ Task 8: Data Privacy & Protection Audit**
+- Status: WARN → PASS (Fixed)
+- Issues Found: 4 Critical + 3 High + 3 Medium
+- Fixes Applied:
+  - ✅ Added cache rebuild to deleteAccount (immediately removes deleted users from leaderboards/standings)
+  - ✅ Removed unused Firebase Analytics code (eliminated unsolicited tracking)
+  - ✅ Created Privacy Policy (frontend/public/privacy-policy.html) - GDPR/PIPEDA compliance, data handling, user rights
+  - ✅ Created Terms of Service (frontend/public/terms-of-service.html) - usage terms, limitations, governing law
+- Git Commit:
+  - `29e1bee` - fix: Task 8 critical privacy issues
+- Result: All critical compliance gaps resolved. Service now legally defensible for publication.
+
+**⏳ REMAINING: 6 Tasks**
+- Task 9: Configuration & Deployment Readiness
 - Task 10-15: Error Handling, Frontend Components, Dependencies, Documentation, Testing, Go-Live Checklist
 
 ---
