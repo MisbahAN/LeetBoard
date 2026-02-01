@@ -105,90 +105,86 @@ const OnboardingScrollStack = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative bg-background-secondary/30 border-y border-white/5"
+      className="relative w-screen bg-background-secondary/30 border-y border-white/5 -mx-[calc((100vw-100%)/2)]"
       style={{
-        // More scroll space = slower transitions
-        minHeight: `${steps.length * 85}vh`,
-        paddingBottom: "10vh",
+        minHeight: "350vh",
       }}
     >
       {/* Sticky Container */}
-      <div className="relative" style={{ minHeight: `${(steps.length - 1) * 110}vh` }}>
-        <div className="sticky top-0 pt-24">
-          {/* Header */}
-          <div className="text-center pt-8 pb-8 px-4">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Onboarding steps
-            </h2>
-            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-              5 simple steps away from competing with your classmates.
-              <br />
-              Get verified and start tracking your grind.
-            </p>
+      <div className="sticky top-0 h-screen flex flex-col justify-center overflow-hidden">
+        {/* Header */}
+        <div className="text-center pt-8 pb-8 px-4">
+          <h2 className="text-3xl md:text-4xl font-bold mb-4">
+            Onboarding steps
+          </h2>
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+            5 simple steps away from competing with your classmates.
+            <br />
+            Get verified and start tracking your grind.
+          </p>
+        </div>
+
+        {/* Cards */}
+        <div className="max-w-5xl mx-auto px-4 flex-1 flex flex-col justify-center">
+          {/* Only show active card */}
+          <div className="relative w-full">
+            {steps.map((step, index) => {
+              const isActive = index === activeIndex;
+              if (!isActive) return null;
+
+              return (
+                <div
+                  key={step.step}
+                  className="w-full animate-in fade-in slide-in-from-bottom-4 duration-500"
+                >
+                  {/* Step Badge */}
+                  <div className="flex justify-end mb-3">
+                    <span className="px-3 py-1.5 text-sm font-medium bg-primary/20 text-primary rounded-full">
+                      Step {step.step}
+                    </span>
+                  </div>
+
+                  {/* Text Content - ABOVE image */}
+                  <div className="mb-4 text-center">
+                    <h3 className="text-xl md:text-2xl font-semibold mb-2">
+                      {step.title}
+                    </h3>
+                    <p className="text-sm md:text-base text-muted-foreground max-w-xl mx-auto">
+                      {step.description}
+                    </p>
+                  </div>
+
+                  {/* Image - BELOW text */}
+                  <div className="rounded-2xl overflow-hidden shadow-2xl">
+                    <img
+                      src={step.image}
+                      alt={`${step.title}`}
+                      className="w-full h-auto"
+                      loading={index === 0 ? "eager" : "lazy"}
+                    />
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
-          {/* Cards */}
-          <div className="max-w-5xl mx-auto px-4">
-            {/* Only show active card */}
-            <div className="relative w-full">
-              {steps.map((step, index) => {
-                const isActive = index === activeIndex;
-                if (!isActive) return null;
-
-                return (
-                  <div
-                    key={step.step}
-                    className="w-full animate-in fade-in slide-in-from-bottom-4 duration-500"
-                  >
-                    {/* Step Badge */}
-                    <div className="flex justify-end mb-3">
-                      <span className="px-3 py-1.5 text-sm font-medium bg-primary/20 text-primary rounded-full">
-                        Step {step.step}
-                      </span>
-                    </div>
-
-                    {/* Text Content - ABOVE image */}
-                    <div className="mb-4 text-center">
-                      <h3 className="text-xl md:text-2xl font-semibold mb-2">
-                        {step.title}
-                      </h3>
-                      <p className="text-sm md:text-base text-muted-foreground max-w-xl mx-auto">
-                        {step.description}
-                      </p>
-                    </div>
-
-                    {/* Image - BELOW text */}
-                    <div className="bg-background-secondary/30 rounded-2xl overflow-hidden shadow-2xl">
-                      <img
-                        src={step.image}
-                        alt={`${step.title}`}
-                        className="w-full h-auto"
-                        loading={index === 0 ? "eager" : "lazy"}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Progress Indicator */}
-            <div className="flex justify-center gap-2 mt-8">
-              {steps.map((_, index) => (
-                <div
-                  key={index}
-                  className="h-2 rounded-full transition-all duration-300"
-                  style={{
-                    width: index === activeIndex ? "32px" : "8px",
-                    backgroundColor:
-                      index === activeIndex
-                        ? "hsl(var(--primary))"
-                        : index < activeIndex
-                          ? "hsl(var(--primary) / 0.5)"
-                          : "hsl(var(--muted))",
-                  }}
-                />
-              ))}
-            </div>
+          {/* Progress Indicator */}
+          <div className="flex justify-center gap-2 mt-8">
+            {steps.map((_, index) => (
+              <div
+                key={index}
+                className="h-2 rounded-full transition-all duration-300"
+                style={{
+                  width: index === activeIndex ? "32px" : "8px",
+                  backgroundColor:
+                    index === activeIndex
+                      ? "hsl(var(--primary))"
+                      : index < activeIndex
+                        ? "hsl(var(--primary) / 0.5)"
+                        : "hsl(var(--muted))",
+                }}
+              />
+            ))}
           </div>
         </div>
       </div>
