@@ -3,7 +3,6 @@ import { initializeApp } from "firebase/app";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
-import { getAnalytics } from "firebase/analytics";
 
 // Firebase configuration from environment variables
 const firebaseConfig = {
@@ -24,12 +23,6 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const functions = getFunctions(app);
 
-// Initialize Analytics (only in production)
-let analytics;
-if (typeof window !== "undefined" && import.meta.env.PROD) {
-  analytics = getAnalytics(app);
-}
-export { analytics };
 
 // Connect to emulators in development mode
 if (import.meta.env.DEV) {

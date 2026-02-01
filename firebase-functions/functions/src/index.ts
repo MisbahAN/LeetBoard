@@ -1953,6 +1953,23 @@ async function deleteUserFirestoreData(
   }
 
   logger.info("All Firestore data deleted", {uid, batchCount: batches.length});
+
+  // Rebuild leaderboard caches to remove deleted user's data
+  logger.info("Rebuilding leaderboard caches to remove deleted user", {uid});
+  try {
+    const { rebuildLeaderboardCacheInternal } =
+      await import("./leaderboard/rebuildLeaderboardCache.js");
+    await rebuildLeaderboardCacheInternal();
+
+    const { rebuildUniversityStandingsCacheInternal } =
+      await import("./universityStandings/rebuildUniversityStandingsCache.js");
+    await rebuildUniversityStandingsCacheInternal();
+
+    logger.info("Caches rebuilt after account deletion", {uid});
+  } catch (error) {
+    logger.error("Failed to rebuild caches after deletion", {uid, error});
+    // Don't throw - deletion succeeded, cache rebuild is best-effort
+  }
 }
 
 /**
