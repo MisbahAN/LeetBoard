@@ -139,7 +139,7 @@ const Dashboard = () => {
   const [selectedHeatmapYear, setSelectedHeatmapYear] = useState<number>(new Date().getFullYear());
   const [availableYears, setAvailableYears] = useState<number[]>([new Date().getFullYear()]);
   const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null);
-  const [, setTick] = useState(0); // Force re-render for countdown
+  const [countdownDisplay, setCountdownDisplay] = useState<number>(0); // Countdown timer display
   const [showAllBadges, setShowAllBadges] = useState(false); // Toggle for badges view
 
   const currentYear = new Date().getFullYear();
@@ -214,21 +214,27 @@ const Dashboard = () => {
       const cooldownEnd = parseInt(savedCooldown);
       if (Date.now() < cooldownEnd) {
         setCooldownEndTime(cooldownEnd);
+        const remainingSeconds = Math.ceil((cooldownEnd - Date.now()) / 1000);
+        setCountdownDisplay(remainingSeconds);
       } else {
         localStorage.removeItem('dashboardCooldown');
       }
     }
 
-    // Update countdown every second
+    // Update countdown display every second
     const interval = setInterval(() => {
       const savedCooldown = localStorage.getItem('dashboardCooldown');
       if (savedCooldown) {
         const cooldownEnd = parseInt(savedCooldown);
-        if (Date.now() >= cooldownEnd) {
+        const now = Date.now();
+        if (now >= cooldownEnd) {
           setCooldownEndTime(null);
+          setCountdownDisplay(0);
           localStorage.removeItem('dashboardCooldown');
         } else {
-          setTick(prev => prev + 1); // Force re-render to update countdown
+          // Update only the countdown display without re-rendering the whole component
+          const remainingSeconds = Math.ceil((cooldownEnd - now) / 1000);
+          setCountdownDisplay(remainingSeconds);
         }
       }
     }, 1000);
@@ -467,9 +473,9 @@ const Dashboard = () => {
                   className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
               </Button>
-              {cooldownEndTime && Date.now() < cooldownEndTime ? (
+              {cooldownEndTime && countdownDisplay > 0 ? (
                 <p className="text-xs text-muted-foreground mt-1">
-                  Refresh in {Math.ceil((cooldownEndTime - Date.now()) / 1000)}s
+                  Refresh in {countdownDisplay}s
                 </p>
               ) : lastSyncedSeconds !== null ? (
                 <p className="text-xs text-muted-foreground mt-1">
