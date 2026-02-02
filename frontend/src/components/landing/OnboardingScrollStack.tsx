@@ -105,11 +105,14 @@ const OnboardingScrollStack = () => {
   return (
     <section
       ref={sectionRef}
-      className="relative w-screen bg-background-secondary/30 border-y border-white/5 -mx-[calc((100vw-100%)/2)]"
+      className="relative w-full"
       style={{
         minHeight: "350vh",
       }}
     >
+      {/* Fixed Background - stays same color even when scrolling left/right */}
+      <div className="fixed top-0 left-0 right-0 bottom-0 bg-background-secondary/30 border-y border-white/5 pointer-events-none" style={{ zIndex: -1 }} />
+
       {/* Sticky Container */}
       <div className="sticky top-0 h-screen flex flex-col justify-center overflow-hidden">
         {/* Header */}
