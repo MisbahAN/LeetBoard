@@ -126,6 +126,16 @@ const isFunctionsError = (
   return "code" in error || "message" in error;
 };
 
+// Timeout helper to protect against hanging API calls
+const withTimeout = <T,>(promise: Promise<T>, timeoutMs: number): Promise<T> => {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error("Request timeout")), timeoutMs)
+    )
+  ]);
+};
+
 const Dashboard = () => {
   const navigate = useNavigate();
   const { user, userProfile } = useAuth();
@@ -139,7 +149,7 @@ const Dashboard = () => {
   const [selectedHeatmapYear, setSelectedHeatmapYear] = useState<number>(new Date().getFullYear());
   const [availableYears, setAvailableYears] = useState<number[]>([new Date().getFullYear()]);
   const [cooldownEndTime, setCooldownEndTime] = useState<number | null>(null);
-  const [, setTick] = useState(0); // Force re-render for countdown
+  const [countdownDisplay, setCountdownDisplay] = useState<number>(0); // Countdown timer display
   const [showAllBadges, setShowAllBadges] = useState(false); // Toggle for badges view
 
   const currentYear = new Date().getFullYear();
@@ -214,21 +224,27 @@ const Dashboard = () => {
       const cooldownEnd = parseInt(savedCooldown);
       if (Date.now() < cooldownEnd) {
         setCooldownEndTime(cooldownEnd);
+        const remainingSeconds = Math.ceil((cooldownEnd - Date.now()) / 1000);
+        setCountdownDisplay(remainingSeconds);
       } else {
         localStorage.removeItem('dashboardCooldown');
       }
     }
 
-    // Update countdown every second
+    // Update countdown display every second
     const interval = setInterval(() => {
       const savedCooldown = localStorage.getItem('dashboardCooldown');
       if (savedCooldown) {
         const cooldownEnd = parseInt(savedCooldown);
-        if (Date.now() >= cooldownEnd) {
+        const now = Date.now();
+        if (now >= cooldownEnd) {
           setCooldownEndTime(null);
+          setCountdownDisplay(0);
           localStorage.removeItem('dashboardCooldown');
         } else {
-          setTick(prev => prev + 1); // Force re-render to update countdown
+          // Update only the countdown display without re-rendering the whole component
+          const remainingSeconds = Math.ceil((cooldownEnd - now) / 1000);
+          setCountdownDisplay(remainingSeconds);
         }
       }
     }, 1000);
@@ -248,7 +264,8 @@ const Dashboard = () => {
         setLoading(true);
 
         const getDashboard = httpsCallable(functions, "getDashboardData");
-        const result = await getDashboard({ year: currentYear });
+        // Add 15 second timeout to prevent dashboard from hanging
+        const result = await withTimeout(getDashboard({ year: currentYear }), 15000);
         const data = result.data as {
           profile: UserProfile | null;
           calendar: UserCalendar | null;
@@ -285,6 +302,11 @@ const Dashboard = () => {
         }
       } catch (error) {
         console.error("Error fetching dashboard data:", error);
+        // Handle timeout specifically
+        if (error instanceof Error && error.message === "Request timeout") {
+          // Silently fail for now - user will see loading state
+          // In production, could show a toast notification
+        }
       } finally {
         setLoading(false);
       }
@@ -317,7 +339,8 @@ const Dashboard = () => {
 
       // Re-fetch data after successful sync via Cloud Function
       const getDashboard = httpsCallable(functions, "getDashboardData");
-      const result = await getDashboard({ year: currentYear });
+      // Add 15 second timeout to prevent hanging
+      const result = await withTimeout(getDashboard({ year: currentYear }), 15000);
       const data = result.data as {
         profile: UserProfile | null;
         calendar: UserCalendar | null;
@@ -332,17 +355,22 @@ const Dashboard = () => {
     } catch (error: unknown) {
       console.error("Error refreshing data:", error);
 
-      const code = isFunctionsError(error) ? error.code : undefined;
-      const message = isFunctionsError(error) ? error.message : undefined;
-
-      if (code === "functions/resource-exhausted") {
-        setRefreshError(message || "Rate limit hit. Try again later.");
-      } else if (code === "functions/unauthenticated") {
-        setRefreshError("Sign in again");
-      } else if (code === "functions/permission-denied") {
-        setRefreshError("Verify your account first");
+      // Handle timeout specifically
+      if (error instanceof Error && error.message === "Request timeout") {
+        setRefreshError("Dashboard took too long to load. Please refresh the page.");
       } else {
-        setRefreshError("Couldn't refresh. Try again.");
+        const code = isFunctionsError(error) ? error.code : undefined;
+        const message = isFunctionsError(error) ? error.message : undefined;
+
+        if (code === "functions/resource-exhausted") {
+          setRefreshError(message || "Rate limit hit. Try again later.");
+        } else if (code === "functions/unauthenticated") {
+          setRefreshError("Sign in again");
+        } else if (code === "functions/permission-denied") {
+          setRefreshError("Verify your account first");
+        } else {
+          setRefreshError("Couldn't refresh. Try again.");
+        }
       }
     } finally {
       setIsRefreshing(false);
@@ -355,7 +383,8 @@ const Dashboard = () => {
 
     try {
       const getDashboard = httpsCallable(functions, "getDashboardData");
-      const result = await getDashboard({ year });
+      // Add 15 second timeout to prevent hanging
+      const result = await withTimeout(getDashboard({ year }), 15000);
       const data = result.data as {
         profile: UserProfile | null;
         calendar: UserCalendar | null;
@@ -369,6 +398,9 @@ const Dashboard = () => {
       }
     } catch (error) {
       console.error("Error fetching calendar for year:", error);
+      if (error instanceof Error && error.message === "Request timeout") {
+        // Timeout occurred - user will see a loading state
+      }
     }
   };
 
@@ -467,9 +499,9 @@ const Dashboard = () => {
                   className={`w-5 h-5 ${isRefreshing ? "animate-spin" : ""}`}
                 />
               </Button>
-              {cooldownEndTime && Date.now() < cooldownEndTime ? (
+              {cooldownEndTime && countdownDisplay > 0 ? (
                 <p className="text-xs text-muted-foreground mt-1">
-                  Refresh in {Math.ceil((cooldownEndTime - Date.now()) / 1000)}s
+                  Refresh in {countdownDisplay}s
                 </p>
               ) : lastSyncedSeconds !== null ? (
                 <p className="text-xs text-muted-foreground mt-1">

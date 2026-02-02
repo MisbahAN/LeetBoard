@@ -53,7 +53,8 @@ export async function updateLeaderboardCacheForUser(
   const userData = userDoc.data();
 
   // Priority for avatar: LeetCode avatar (leaderboard) → LeetCode avatar (user) → Google photo → null
-  const avatar = (leaderboardData.avatar as string | null) ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
+  // Use defensive chaining to handle undefined leaderboardData
+  const avatar = (leaderboardData?.avatar as string | null) ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
 
   // Process all 8 cache documents (4 metrics × 2 visibility levels)
   for (const metric of SORT_METRICS) {
@@ -71,8 +72,10 @@ export async function updateLeaderboardCacheForUser(
       const cacheData = cacheDoc.data();
       let users = (cacheData?.users as LeaderboardUser[]) || [];
 
-      // Remove existing entry for this user
-      users = users.filter(u => u.leetcodeUsername !== username);
+      // Remove existing entry for this user (case-insensitive comparison)
+      users = users.filter(
+        u => u.leetcodeUsername?.toLowerCase() !== username.toLowerCase()
+      );
 
       // Check username visibility (publicProfile no longer used for filtering)
       const showUsername = leaderboardData.leetcodeProfilePublic === true;

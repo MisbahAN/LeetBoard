@@ -238,29 +238,11 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     const parsedCalendar = parseSubmissionCalendar(calendar.submissionCalendar);
 
     // Process recent submissions to deduplicate and filter for accepted only
-    logger.info("DEBUG ingestLeetCode: About to process submissions", {
-      username: linkedUsername,
-      hasStats: !!stats,
-      hasRecentSubmissions: !!stats.recentSubmissions,
-      submissionsType: typeof stats.recentSubmissions,
-      submissionsCount: Array.isArray(stats.recentSubmissions) ? stats.recentSubmissions.length : 'not-array'
-    });
-
     const processedSubmissions = getUniqueAcceptedSubmissions(
       stats.recentSubmissions ?? []
     );
 
-    logger.info("DEBUG ingestLeetCode: Processed submissions", {
-      username: linkedUsername,
-      processedCount: processedSubmissions.length
-    });
-
     const solvedLast30 = computeSolvedCurrentMonth(processedSubmissions);
-
-    logger.info("DEBUG ingestLeetCode: Computed solvedLast30", {
-      username: linkedUsername,
-      solvedLast30
-    });
 
     // Always compute from calendar data - API's streak field returns longest streak, not current
     const computedCurrentStreak = computeCurrentStreak(parsedCalendar);
@@ -380,6 +362,16 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     // Update leaderboard cache incrementally for instant visibility
     await updateLeaderboardCacheForUser(linkedUsername, leaderboardDoc);
 
+    // Rebuild university standings cache to include updated user
+    try {
+      const { rebuildUniversityStandingsCacheInternal } =
+        await import("./universityStandings/rebuildUniversityStandingsCache.js");
+      await rebuildUniversityStandingsCacheInternal();
+    } catch (error) {
+      logger.error("Failed to rebuild university standings cache", { error });
+      // Don't throw - user registration succeeded, cache rebuild is best-effort
+    }
+
     return {
       username: linkedUsername,
       year: targetYear,
@@ -481,26 +473,12 @@ function parseSubmissionCalendar(
   if (typeof raw === "string") {
     try {
       const parsed = JSON.parse(raw) as SubmissionCalendarMap;
-      logger.info("DEBUG parseSubmissionCalendar: Parsed from string", {
-        sampleEntries: Object.entries(parsed).slice(0, 3).map(([ts, count]) => ({
-          timestamp: ts,
-          date: new Date(parseInt(ts) * 1000).toISOString(),
-          count
-        }))
-      });
       return sanitizeCalendarMap(parsed);
     } catch (error) {
       logger.warn("Unable to parse submission calendar string", {error});
       return {};
     }
   }
-  logger.info("DEBUG parseSubmissionCalendar: Using raw object", {
-    sampleEntries: Object.entries(raw).slice(0, 3).map(([ts, count]) => ({
-      timestamp: ts,
-      date: new Date(parseInt(ts) * 1000).toISOString(),
-      count
-    }))
-  });
   return sanitizeCalendarMap(raw);
 }
 
@@ -696,6 +674,11 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
       throw new HttpsError("invalid-argument", "Email is required.");
     }
 
+    // Validate email length (RFC 5321: max 320 characters)
+    if (email.length > 320) {
+      throw new HttpsError("invalid-argument", "Email address too long (max 320 characters).");
+    }
+
     // Validate email format
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
@@ -835,22 +818,49 @@ export const verifyEmailToken = onCall<VerifyTokenRequest>(
       throw new HttpsError("internal", "Could not determine university from email domain.");
     }
 
-    // Update verification document and user document atomically
-    const batch = db.batch();
+    // Use a transaction to ensure atomicity - token deletion and user update happen together
+    try {
+      await db.runTransaction(async (transaction) => {
+        // Re-verify token exists within transaction to prevent race conditions
+        const verificationDocInTx = await transaction.get(verificationDoc.ref);
 
-    batch.update(verificationDoc.ref, {
-      verified: true,
-      verifiedAt: FieldValue.serverTimestamp(),
-    });
+        if (!verificationDocInTx.exists) {
+          throw new HttpsError("not-found", "Verification token not found or already used.");
+        }
 
-    batch.update(db.collection("users").doc(uid), {
-      universityEmail: email,
-      university: university.name,
-      emailVerified: true,
-      updatedAt: FieldValue.serverTimestamp(),
-    });
+        const tokenDataInTx = verificationDocInTx.data();
 
-    await batch.commit();
+        if (!tokenDataInTx) {
+          throw new HttpsError("not-found", "Verification token data not found.");
+        }
+
+        // Check expiry again within transaction
+        if (tokenDataInTx.expiresAt) {
+          const expiresAtTime = tokenDataInTx.expiresAt.toDate ? tokenDataInTx.expiresAt.toDate() : new Date(tokenDataInTx.expiresAt);
+          if (expiresAtTime.getTime() < new Date().getTime()) {
+            throw new HttpsError("deadline-exceeded", "Verification token has expired.");
+          }
+        }
+
+        // Update user document within transaction
+        transaction.update(db.collection("users").doc(uid), {
+          universityEmail: email,
+          university: university.name,
+          emailVerified: true,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+
+        // Delete verification token in same transaction - atomically with updates
+        transaction.delete(verificationDoc.ref);
+      });
+    } catch (error) {
+      // If it's already an HttpsError, re-throw it
+      if (error instanceof HttpsError) {
+        throw error;
+      }
+      logger.error("Transaction failed during email verification", { error });
+      throw new HttpsError("internal", "Failed to verify email. Please try again.");
+    }
 
     logger.info("Email verified", { uid, email });
 
@@ -1036,6 +1046,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       .where("uid", "==", authUid)
       .where("leetcodeUsername", "==", leetcodeUsername)
       .where("verified", "==", false)
+      .limit(10)
       .get();
 
     const deletePromises = existingUnverifiedCodes.docs.map((doc) => doc.ref.delete());
@@ -1084,6 +1095,7 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
       leetcodeUsername,
       code: verificationCode!,
       createdAt: FieldValue.serverTimestamp(),
+      expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48-hour expiration
       verified: false,
     };
 
@@ -1099,7 +1111,6 @@ export const generateLeetCodeVerificationCode = onCall<GenerateCodeRequest>(
     logger.info("LeetCode verification code generated", {
       uid: authUid,
       username: leetcodeUsername,
-      code: verificationCode!,
     });
 
     return {
@@ -1197,6 +1208,17 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     const verificationData = verificationDoc.data();
     const verificationCode = verificationData.code;
 
+    // Check if verification code has expired
+    if (verificationData.expiresAt) {
+      const expiresAtTime = verificationData.expiresAt.toMillis?.() || verificationData.expiresAt.getTime?.() || 0;
+      if (Date.now() > expiresAtTime) {
+        throw new HttpsError(
+          "deadline-exceeded",
+          "Your verification code has expired. Please generate a new code."
+        );
+      }
+    }
+
     // Ensure API config is set
     assertApiConfig();
 
@@ -1204,7 +1226,6 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     logger.info("Fetching LeetCode profile for verification", {
       uid: authUid,
       username: leetcodeUsername,
-      code: verificationCode,
     });
 
     let summary: RenderProfileSummary;
@@ -1424,7 +1445,22 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
     // Delete the verification code document (cleanup)
     batch.delete(verificationDoc.ref);
 
-    await batch.commit();
+    // Commit batch with comprehensive error handling
+    try {
+      await batch.commit();
+    } catch (error) {
+      if (error instanceof Error) {
+        if (error.message.includes("RESOURCE_EXHAUSTED")) {
+          throw new HttpsError("resource-exhausted", "Database quota exceeded. Please try again later.");
+        } else if (error.message.includes("PERMISSION_DENIED")) {
+          throw new HttpsError("permission-denied", "Unable to verify profile at this time.");
+        } else if (error.message.includes("ABORTED")) {
+          throw new HttpsError("aborted", "Verification process interrupted. Please try again.");
+        }
+      }
+      logger.error("Batch commit failed during profile verification", { error });
+      throw new HttpsError("internal", "Failed to complete verification. Please try again.");
+    }
 
     logger.info("LeetCode profile verified and data synced", {
       uid: authUid,
@@ -1434,6 +1470,16 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
 
     // Update leaderboard cache incrementally for instant visibility
     await updateLeaderboardCacheForUser(leetcodeUsername, leaderboardDoc);
+
+    // Rebuild university standings cache to include newly verified user
+    try {
+      const { rebuildUniversityStandingsCacheInternal } =
+        await import("./universityStandings/rebuildUniversityStandingsCache.js");
+      await rebuildUniversityStandingsCacheInternal();
+    } catch (error) {
+      logger.error("Failed to rebuild university standings cache", { error });
+      // Don't throw - user registration succeeded, cache rebuild is best-effort
+    }
 
     return {
       verified: true,
@@ -1855,6 +1901,7 @@ export const updateProfileInfo = onCall<UpdateProfileInfoRequest>(
 /**
  * Helper: Delete all Firestore documents for a user
  * SECURITY: Only deletes documents that belong to the specified uid
+ * Uses transactions to ensure atomic user document deletion with verification
  */
 async function deleteUserFirestoreData(
   uid: string,
@@ -1863,10 +1910,11 @@ async function deleteUserFirestoreData(
   const batches: FirebaseFirestore.WriteBatch[] = [];
   let currentBatch = db.batch();
   let operationCount = 0;
+  const MAX_BATCH_OPS = 500;
 
   // Helper to manage batch operations (Firestore limit: 500 ops/batch)
   const addToBatch = (operation: () => void) => {
-    if (operationCount >= 500) {
+    if (operationCount >= MAX_BATCH_OPS) {
       batches.push(currentBatch);
       currentBatch = db.batch();
       operationCount = 0;
@@ -1875,7 +1923,23 @@ async function deleteUserFirestoreData(
     operationCount++;
   };
 
-  // 1. Delete main user document
+  // 1. Use transaction to atomically mark user as deleted before removing documents
+  // This prevents concurrent operations from interfering with deletion
+  await db.runTransaction(async (transaction) => {
+    const userDocRef = db.collection("users").doc(uid);
+    const userSnap = await transaction.get(userDocRef);
+    if (userSnap.exists) {
+      // Mark as deleted to prevent concurrent operations
+      transaction.update(userDocRef, {
+        deletionInProgress: true,
+        deletionStartedAt: new Date(),
+      });
+    }
+  });
+
+  logger.info("Marked user for deletion", {uid});
+
+  // 2. Delete main user document
   addToBatch(() => currentBatch.delete(db.collection("users").doc(uid)));
   logger.info("Queued deletion: users document", {uid});
 
@@ -1958,6 +2022,23 @@ async function deleteUserFirestoreData(
   }
 
   logger.info("All Firestore data deleted", {uid, batchCount: batches.length});
+
+  // Rebuild leaderboard caches to remove deleted user's data
+  logger.info("Rebuilding leaderboard caches to remove deleted user", {uid});
+  try {
+    const { rebuildLeaderboardCacheInternal } =
+      await import("./leaderboard/rebuildLeaderboardCache.js");
+    await rebuildLeaderboardCacheInternal();
+
+    const { rebuildUniversityStandingsCacheInternal } =
+      await import("./universityStandings/rebuildUniversityStandingsCache.js");
+    await rebuildUniversityStandingsCacheInternal();
+
+    logger.info("Caches rebuilt after account deletion", {uid});
+  } catch (error) {
+    logger.error("Failed to rebuild caches after deletion", {uid, error});
+    // Don't throw - deletion succeeded, cache rebuild is best-effort
+  }
 }
 
 /**

@@ -27,7 +27,28 @@ export async function rebuildUniversityStandingsCacheInternal(): Promise<{
     logger.warn("No users found - creating empty cache documents");
   }
 
-  // 2. Group users by university and calculate aggregates
+  // 2. Batch fetch all user documents (avoid N+1 queries)
+  const leaderboardDocs = leaderboardsSnapshot.docs.map(doc => ({
+    ref: doc.ref,
+    data: doc.data(),
+  }));
+
+  const userRefs = leaderboardDocs.map(doc =>
+    db.collection("users").doc(doc.data.uid)
+  );
+
+  // Batch fetch all user documents at once
+  const userDocs = userRefs.length > 0
+    ? await db.getAll(...userRefs)
+    : [];
+
+  // Create a map of uid -> user data for quick lookup
+  const userDataMap: Record<string, FirebaseFirestore.DocumentData | undefined> = {};
+  userDocs.forEach(doc => {
+    userDataMap[doc.id] = doc.data();
+  });
+
+  // 3. Group users by university and calculate aggregates
   const universityMap = new Map<string, {
     users: Array<{
       uid: string;
@@ -42,8 +63,8 @@ export async function rebuildUniversityStandingsCacheInternal(): Promise<{
     }>;
   }>();
 
-  for (const doc of leaderboardsSnapshot.docs) {
-    const data = doc.data();
+  for (const doc of leaderboardDocs) {
+    const data = doc.data;
     const university = data.university;
 
     if (!university) continue; // Skip users without university
@@ -52,9 +73,8 @@ export async function rebuildUniversityStandingsCacheInternal(): Promise<{
       universityMap.set(university, {users: []});
     }
 
-    // Fetch user document for avatar fallback
-    const userDoc = await db.collection("users").doc(data.uid).get();
-    const userData = userDoc.data();
+    // Use pre-fetched user document data for avatar fallback
+    const userData = userDataMap[data.uid];
     const avatar = data.avatar ?? userData?.leetcodeAvatar ?? userData?.photoURL ?? null;
 
     universityMap.get(university)!.users.push({
@@ -72,7 +92,7 @@ export async function rebuildUniversityStandingsCacheInternal(): Promise<{
 
   logger.info(`Found ${universityMap.size} universities`);
 
-  // 3. Calculate aggregates for each university
+  // 4. Calculate aggregates for each university
   const universityStandings: UniversityStanding[] = [];
 
   for (const [universityName, {users}] of universityMap.entries()) {
@@ -126,7 +146,7 @@ export async function rebuildUniversityStandingsCacheInternal(): Promise<{
     });
   }
 
-  // 4. Build cache documents for each sort metric
+  // 5. Build cache documents for each sort metric
   const sortMetrics: SortMetric[] = [
     "totalSolved",
     "totalSolvedLast30",
@@ -148,7 +168,7 @@ export async function rebuildUniversityStandingsCacheInternal(): Promise<{
     );
   }
 
-  // 5. Write all cache documents
+  // 6. Write all cache documents
   const results = await Promise.allSettled(cacheWrites);
 
   const failures = results.filter(r => r.status === "rejected");
