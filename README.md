@@ -138,7 +138,7 @@ Create invite-only study groups to compete with friends. Room owners manage memb
 - **Linting:** ESLint + Prettier
 - **Testing:** Vitest (unit tests)
 - **Version Control:** Git + GitHub
-- **Environment:** Node.js 24+
+- **Environment:** Node.js 20 LTS (pinned in `.nvmrc`)
 
 ---
 
@@ -171,10 +171,18 @@ How everything connects:
 
 ### Prerequisites
 
-- Node.js 24+
+- Node.js 20+ (managed by `.nvmrc`)
 - npm or yarn
 - Firebase CLI (for backend development)
 - A Google account
+
+### Documentation
+
+- **[Production Summary](docs/PRODUCTION-SUMMARY.md)** - Deployment readiness, scaling strategy, cost analysis, and performance metrics
+- **[Deployment Guide](docs/DEPLOYMENT.md)** - Step-by-step production deployment instructions
+- **[Firestore Schema](firestore-schema.md)** - Database collections and validation rules
+- **[Privacy Policy](frontend/public/privacy-policy.html)** - User data protection and compliance
+- **[Terms of Service](frontend/public/terms-of-service.html)** - Usage terms and limitations
 
 ### Frontend Setup
 
