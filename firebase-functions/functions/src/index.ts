@@ -746,6 +746,11 @@ export const sendUniversityEmailVerification = onCall<SendVerificationRequest>(
         subject: "Claim your LeetBoard leaderboard spot",
         html: emailContent.html,
         text: emailContent.text,
+        headers: {
+          "List-Unsubscribe": "<https://leetboard.dev>",
+          "X-Priority": "1",
+          "Importance": "high",
+        },
       },
     };
 
