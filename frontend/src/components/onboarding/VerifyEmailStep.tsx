@@ -189,6 +189,9 @@ const VerifyEmailStep = ({ onVerified, disabled = false }: VerifyEmailStepProps)
           <p className="text-muted-foreground">
             Verification link sent to <span className="font-medium">{fullEmail}</span>. This page updates automatically when you click it.
           </p>
+          <p className="text-sm text-muted-foreground mt-2">
+            Can't find it? Check your <span className="font-medium">trash or spam folder</span>.
+          </p>
         </div>
 
         <div className="space-y-3">
