@@ -362,6 +362,16 @@ export const ingestLeetCodeProfile = onCall<IngestRequest>(
     // Update leaderboard cache incrementally for instant visibility
     await updateLeaderboardCacheForUser(linkedUsername, leaderboardDoc);
 
+    // Rebuild university standings cache to include updated user
+    try {
+      const { rebuildUniversityStandingsCacheInternal } =
+        await import("./universityStandings/rebuildUniversityStandingsCache.js");
+      await rebuildUniversityStandingsCacheInternal();
+    } catch (error) {
+      logger.error("Failed to rebuild university standings cache", { error });
+      // Don't throw - user registration succeeded, cache rebuild is best-effort
+    }
+
     return {
       username: linkedUsername,
       year: targetYear,
@@ -1460,6 +1470,16 @@ export const verifyLeetCodeProfile = onCall<VerifyProfileRequest>(
 
     // Update leaderboard cache incrementally for instant visibility
     await updateLeaderboardCacheForUser(leetcodeUsername, leaderboardDoc);
+
+    // Rebuild university standings cache to include newly verified user
+    try {
+      const { rebuildUniversityStandingsCacheInternal } =
+        await import("./universityStandings/rebuildUniversityStandingsCache.js");
+      await rebuildUniversityStandingsCacheInternal();
+    } catch (error) {
+      logger.error("Failed to rebuild university standings cache", { error });
+      // Don't throw - user registration succeeded, cache rebuild is best-effort
+    }
 
     return {
       verified: true,
