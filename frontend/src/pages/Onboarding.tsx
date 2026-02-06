@@ -62,7 +62,7 @@ const Onboarding = () => {
 
 
   return (
-    <div className="min-h-screen bg-background flex flex-col">
+    <div className="min-h-screen bg-background flex flex-col onboarding-page">
       <AppNavbar
         isLoggedIn={true}
         user={userProfile ? {
@@ -75,7 +75,7 @@ const Onboarding = () => {
       />
 
       {/* Map container */}
-      <main className="flex-1 pt-24">
+      <main className="flex-1 pt-24 onboarding-main">
         <OnboardingMap currentStep={currentStep} completedSteps={completedSteps}>
           {currentStep === 1 && (
             <VerifyEmailStep onVerified={handleEmailVerified} disabled={isAnimating} />
