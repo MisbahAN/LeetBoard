@@ -159,7 +159,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
     return (
       <div className="space-y-6 text-center">
         <div className="flex justify-center">
-          <CheckCircle2 className="h-16 w-16 text-green-500" />
+          <CheckCircle2 className="h-16 w-16 text-primary" />
         </div>
         <div>
           <h1 className="text-2xl font-bold mb-2">You're in.</h1>
