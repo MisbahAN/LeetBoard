@@ -18,12 +18,12 @@ const GlassyNavbar = () => {
 
   return (
     <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
-      <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1">
+      <div className="glass-nav rounded-full px-1 py-1 sm:px-2 sm:py-2 flex items-center gap-0.5 sm:gap-1">
         <Button
           variant="nav"
           size="sm"
           onClick={() => scrollToSection("public-leaderboard")}
-          className="rounded-full px-4"
+          className="rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs"
         >
           Public leaderboard
         </Button>
@@ -31,19 +31,19 @@ const GlassyNavbar = () => {
           variant="nav"
           size="sm"
           onClick={() => navigate("/how-it-works")}
-          className="rounded-full px-4"
+          className="rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs"
         >
           How it works
         </Button>
         <Button
           variant="cta"
           size="sm"
-          className="rounded-full px-6"
+          className="rounded-full px-3 sm:px-6 h-7 sm:h-8 text-[10px] sm:text-xs"
           onClick={handleContinue}
         >
           Continue
         </Button>
-        <span className="text-primary text-xs font-medium px-3 hidden sm:inline">
+        <span className="text-primary text-[10px] sm:text-xs font-medium px-2 sm:px-3 hidden sm:inline">
           University-only
         </span>
       </div>

@@ -373,7 +373,7 @@ const Leaderboard = () => {
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Sort by:</span>
               <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                <SelectTrigger className="w-[180px] bg-card">
+                <SelectTrigger className="w-fit sm:w-[180px] bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-popover border-border z-50">
@@ -390,7 +390,7 @@ const Leaderboard = () => {
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground">Filter:</span>
               <Select value={universityFilter} onValueChange={setUniversityFilter}>
-                <SelectTrigger className="w-[220px] bg-card">
+                <SelectTrigger className="w-fit sm:w-[220px] bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-popover border-border z-50">
@@ -471,66 +471,70 @@ const Leaderboard = () => {
       {!loading && !error && (
         <div className="max-w-5xl mx-auto px-4 pb-8">
           <div className="bg-card rounded-xl border border-border overflow-hidden">
-            {/* Table Header */}
-            <div
-              className={`grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground ${
-                isFiltered
-                  ? "grid-cols-[60px_minmax(200px,2fr)_minmax(120px,1fr)_minmax(120px,1fr)_110px_130px]"
-                  : "grid-cols-[60px_minmax(200px,2fr)_minmax(180px,1.5fr)_minmax(150px,1fr)_110px_130px]"
-              }`}
-            >
-              <div>#</div>
-              <div>User</div>
-              {isFiltered ? (
-                <>
-                  <div className="hidden md:block">Degree</div>
-                  <div className="hidden md:block">Program</div>
-                </>
-              ) : (
-                <>
-                  <div className="hidden md:block">University</div>
-                  <div className="hidden md:block">Program</div>
-                </>
-              )}
-              <div className="text-right hidden md:block">Grad Year</div>
-              <div className="text-right">
-                {SORT_OPTIONS.find(opt => opt.value === sortBy)?.shortLabel || "Metric"}
-                {sortBy === "currentStreak" && <Flame className="w-4 h-4 inline ml-1" />}
-              </div>
-            </div>
-
-            {/* Table Body */}
-            {filteredData.length === 0 ? (
-              <div className="px-4 py-12 text-center text-muted-foreground">
-                {universityFilter === "all"
-                  ? "No verified users found."
-                  : "No verified users at this school yet."}
-              </div>
-            ) : (
-              <>
-                {paginatedData.map((userData) =>
-                  renderRow(userData, userData.uid === user?.uid)
-                )}
-
-                {/* Current user pinned row (only on page 1 if outside top N) */}
-                {currentPage === 1 &&
-                  currentUserData &&
-                  !isCurrentUserInTopN &&
-                  !isCurrentUserOnCurrentPage && (
+            <div className="overflow-x-auto">
+              <div className="min-w-[820px]">
+                {/* Table Header */}
+                <div
+                  className={`grid gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground ${
+                    isFiltered
+                      ? "grid-cols-[60px_minmax(200px,2fr)_minmax(120px,1fr)_minmax(120px,1fr)_110px_130px]"
+                      : "grid-cols-[60px_minmax(200px,2fr)_minmax(180px,1.5fr)_minmax(150px,1fr)_110px_130px]"
+                  }`}
+                >
+                  <div>#</div>
+                  <div>User</div>
+                  {isFiltered ? (
                     <>
-                      {/* Separator */}
-                      <div className="px-4 py-2 bg-background-secondary border-b border-border">
-                        <p className="text-xs text-muted-foreground text-center">
-                          {currentUserData.rank - USERS_PER_PAGE - 1} users between ranks
-                        </p>
-                      </div>
-
-                      {/* Current user row */}
-                      {renderRow(currentUserData, true)}
+                      <div className="hidden md:block">Degree</div>
+                      <div className="hidden md:block">Program</div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="hidden md:block">University</div>
+                      <div className="hidden md:block">Program</div>
                     </>
                   )}
-              </>
-            )}
+                  <div className="text-right hidden md:block">Grad Year</div>
+                  <div className="text-right">
+                    {SORT_OPTIONS.find(opt => opt.value === sortBy)?.shortLabel || "Metric"}
+                    {sortBy === "currentStreak" && <Flame className="w-4 h-4 inline ml-1" />}
+                  </div>
+                </div>
+
+                {/* Table Body */}
+                {filteredData.length === 0 ? (
+                  <div className="px-4 py-12 text-center text-muted-foreground">
+                    {universityFilter === "all"
+                      ? "No verified users found."
+                      : "No verified users at this school yet."}
+                  </div>
+                ) : (
+                  <>
+                    {paginatedData.map((userData) =>
+                      renderRow(userData, userData.uid === user?.uid)
+                    )}
+
+                    {/* Current user pinned row (only on page 1 if outside top N) */}
+                    {currentPage === 1 &&
+                      currentUserData &&
+                      !isCurrentUserInTopN &&
+                      !isCurrentUserOnCurrentPage && (
+                        <>
+                          {/* Separator */}
+                          <div className="px-4 py-2 bg-background-secondary border-b border-border">
+                            <p className="text-xs text-muted-foreground text-center">
+                              {currentUserData.rank - USERS_PER_PAGE - 1} users between ranks
+                            </p>
+                          </div>
+
+                          {/* Current user row */}
+                          {renderRow(currentUserData, true)}
+                        </>
+                      )}
+                  </>
+                )}
+              </div>
+            </div>
           </div>
 
           {/* Pagination */}

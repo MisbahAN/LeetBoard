@@ -132,10 +132,10 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   const LogoButton = () => (
     <button
       onClick={handleHomeNavigation}
-      className="mr-2 flex items-center rounded-full p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
+      className="mr-1 sm:mr-2 flex items-center rounded-full p-0.5 sm:p-1 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition"
       aria-label="Go to home"
     >
-      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-8 w-auto" />
+      <img src="/leetboard_logo.png" alt="LeetBoard" className="h-6 sm:h-8 w-auto" />
     </button>
   );
 
@@ -143,14 +143,14 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
     // Logged out navbar
     return (
       <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
-        <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1 relative overflow-hidden navbar-glow">
+        <div className="glass-nav rounded-full px-1 py-1 sm:px-2 sm:py-2 flex items-center gap-0.5 sm:gap-1 relative overflow-hidden navbar-glow">
           <LogoButton />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="nav"
                 size="sm"
-                className={`rounded-full px-4 flex items-center gap-1 ${isFeaturesActive ? "bg-muted" : ""}`}
+                className={`rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs flex items-center gap-1 ${isFeaturesActive ? "bg-muted" : ""}`}
               >
                 Features
                 <ChevronDown className="w-3 h-3" />
@@ -184,7 +184,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/university-standings")}
-            className={`rounded-full px-4 ${isActive("/university-standings") ? "bg-muted" : ""}`}
+            className={`rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs ${isActive("/university-standings") ? "bg-muted" : ""}`}
           >
             Universities
           </Button>
@@ -192,14 +192,14 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
             variant="nav"
             size="sm"
             onClick={() => navigate("/how-it-works")}
-            className={`rounded-full px-4 ${isActive("/how-it-works") ? "bg-muted" : ""}`}
+            className={`rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs ${isActive("/how-it-works") ? "bg-muted" : ""}`}
           >
             How it works
           </Button>
           <Button
             variant="cta"
             size="sm"
-            className="rounded-full px-6"
+            className="rounded-full px-3 sm:px-6 h-7 sm:h-8 text-[10px] sm:text-xs"
             onClick={handleSignIn}
           >
             Sign in
@@ -212,13 +212,13 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
   // Logged in navbar
   return (
     <nav className="fixed top-6 left-1/2 -translate-x-1/2 z-50">
-      <div className="glass-nav rounded-full px-2 py-2 flex items-center gap-1">
+      <div className="glass-nav rounded-full px-1 py-1 sm:px-2 sm:py-2 flex items-center gap-0.5 sm:gap-1">
         <LogoButton />
         <Button
           variant="nav"
           size="sm"
           onClick={() => navigate("/dashboard")}
-          className={`rounded-full px-4 ${isActive("/dashboard") ? "bg-muted" : ""}`}
+          className={`rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs ${isActive("/dashboard") ? "bg-muted" : ""}`}
         >
           Dashboard
         </Button>
@@ -226,7 +226,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
           variant="nav"
           size="sm"
           onClick={() => navigate("/leaderboard")}
-          className={`rounded-full px-4 font-medium hover:text-primary hover:underline hover:decoration-primary/40 hover:decoration-2 hover:underline-offset-4 transition-all ${isActive("/leaderboard") ? "bg-muted" : ""}`}
+          className={`rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs font-medium hover:text-primary hover:underline hover:decoration-primary/40 hover:decoration-2 hover:underline-offset-4 transition-all ${isActive("/leaderboard") ? "bg-muted" : ""}`}
         >
           Leaderboard
         </Button>
@@ -234,7 +234,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
           variant="nav"
           size="sm"
           onClick={() => navigate("/university-standings")}
-          className={`rounded-full px-4 ${isActive("/university-standings") ? "bg-muted" : ""}`}
+          className={`rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs ${isActive("/university-standings") ? "bg-muted" : ""}`}
         >
           Universities
         </Button>
@@ -242,7 +242,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
           variant="nav"
           size="sm"
           onClick={() => navigate("/rooms")}
-          className={`rounded-full px-4 ${isActive("/rooms") || location.pathname.startsWith("/rooms/") ? "bg-muted" : ""}`}
+          className={`rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs ${isActive("/rooms") || location.pathname.startsWith("/rooms/") ? "bg-muted" : ""}`}
         >
           Rooms
         </Button>
@@ -250,7 +250,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
           variant="nav"
           size="sm"
           onClick={() => navigate("/how-it-works")}
-          className={`rounded-full px-4 ${isActive("/how-it-works") ? "bg-muted" : ""}`}
+          className={`rounded-full px-2 sm:px-4 h-7 sm:h-8 text-[10px] sm:text-xs ${isActive("/how-it-works") ? "bg-muted" : ""}`}
         >
           How it works
         </Button>
@@ -258,7 +258,7 @@ const AppNavbar = ({ isLoggedIn = false, user }: AppNavbarProps) => {
         {/* Avatar dropdown */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="ml-2 w-8 h-8 rounded-full bg-secondary flex items-center justify-center text-sm font-semibold text-primary hover:ring-2 hover:ring-primary/50 transition-all overflow-hidden">
+            <button className="ml-1 sm:ml-2 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-secondary flex items-center justify-center text-[10px] sm:text-sm font-semibold text-primary hover:ring-2 hover:ring-primary/50 transition-all overflow-hidden">
               {avatarUrl ? (
                 <img
                   src={avatarUrl}

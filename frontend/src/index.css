@@ -170,3 +170,26 @@
     }
   }
 }
+
+@media (max-width: 640px) {
+  .onboarding-page {
+    height: 100svh;
+    overflow: hidden;
+  }
+
+  .onboarding-page .onboarding-main {
+    height: calc(100svh - 6rem);
+    overflow: hidden;
+  }
+
+  .onboarding-map,
+  .onboarding-map__camera,
+  .onboarding-map__canvas {
+    min-height: 0;
+    height: 100%;
+  }
+
+  .onboarding-map {
+    overflow: hidden;
+  }
+}

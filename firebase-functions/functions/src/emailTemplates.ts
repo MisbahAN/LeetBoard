@@ -106,7 +106,8 @@ export function buildVerificationEmail(verificationLink: string) {
           font-size: 26px;
         }
         .cta {
-          width: 100%;
+          display: inline-block;
+          width: auto;
         }
       }
     </style>
