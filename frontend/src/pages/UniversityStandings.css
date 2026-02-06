@@ -496,6 +496,11 @@
 
   .podium-value {
     font-size: 1.25rem;
+    text-align: center;
+  }
+
+  .podium-label {
+    text-align: center;
   }
 
   .podium-title {
