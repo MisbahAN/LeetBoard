@@ -23,7 +23,7 @@ interface LeaderboardUser {
 const SORT_TABS = [
   { value: "currentStreak" as SortOption, label: "Current Streak", icon: Flame },
   { value: "totalSolved" as SortOption, label: "Total Solved", icon: Trophy },
-  { value: "solvedLast30" as SortOption, label: "This Month", icon: TrendingUp },
+  { value: "solvedLast30" as SortOption, label: "Solved this Month", icon: TrendingUp },
   { value: "longestStreak" as SortOption, label: "Longest Streak", icon: Award },
 ];
 
@@ -78,11 +78,11 @@ const PublicLeaderboardSection = () => {
       case "currentStreak":
         return "Streak";
       case "totalSolved":
-        return "Solved";
+        return "Total Solved";
       case "solvedLast30":
-        return "This Month";
+        return "Solved this Month";
       case "longestStreak":
-        return "Longest";
+        return "Longest Streak";
     }
   };
 
@@ -121,11 +121,11 @@ const PublicLeaderboardSection = () => {
             <TabsContent key={tab.value} value={tab.value}>
               <div className="bg-card rounded-xl border border-border overflow-hidden">
                 {/* Header */}
-                <div className="grid grid-cols-12 gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground">
-                  <div className="col-span-1">#</div>
-                  <div className="col-span-4">User</div>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-12 gap-4 px-4 py-3 bg-background-secondary border-b border-border text-sm font-medium text-muted-foreground">
+                  <div className="hidden sm:block col-span-1">#</div>
+                  <div className="col-span-1 sm:col-span-4">User</div>
                   <div className="col-span-3 hidden md:block">University</div>
-                  <div className="col-span-4 md:col-span-2 text-right">{getMetricLabel()}</div>
+                  <div className="col-span-1 sm:col-span-4 md:col-span-2 text-right">{getMetricLabel()}</div>
                 </div>
 
                 {/* Loading state */}
@@ -150,12 +150,12 @@ const PublicLeaderboardSection = () => {
                     <div
                       key={user.uid}
                       onClick={() => handleRowClick(user.leetcodeUsername)}
-                      className={`grid grid-cols-12 gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors ${
+                      className={`grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-12 gap-4 px-4 py-4 border-b border-border last:border-0 transition-colors ${
                         isClickable ? "cursor-pointer hover:bg-card-hover group" : ""
                       }`}
                     >
                       {/* Rank */}
-                      <div className="col-span-1 flex items-center">
+                      <div className="hidden sm:flex col-span-1 items-center">
                         {user.rank <= 3 ? (
                           <Trophy
                             className={`w-5 h-5 ${
@@ -172,7 +172,7 @@ const PublicLeaderboardSection = () => {
                       </div>
 
                       {/* User */}
-                      <div className="col-span-4 flex items-center gap-3 min-w-0">
+                      <div className="col-span-1 sm:col-span-4 flex items-center gap-3 min-w-0">
                         {user.avatar ? (
                           <img
                             src={user.avatar}
@@ -209,7 +209,7 @@ const PublicLeaderboardSection = () => {
                       </div>
 
                       {/* Metric */}
-                      <div className={`col-span-4 md:col-span-2 flex items-center justify-end font-medium ${
+                      <div className={`col-span-1 sm:col-span-4 md:col-span-2 flex items-center justify-end font-medium ${
                         sortBy === "currentStreak" || sortBy === "longestStreak" ? "text-primary" : ""
                       }`}>
                         {sortBy === "currentStreak" && <Flame className="w-4 h-4 mr-1" />}

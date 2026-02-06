@@ -154,7 +154,7 @@ const UniversityStandings = () => {
             <div className="sort-control">
               <span className="sort-label">Sort by:</span>
               <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                <SelectTrigger className="w-[220px] bg-card">
+                <SelectTrigger className="w-fit sm:w-[220px] bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent className="bg-popover border-border z-50">

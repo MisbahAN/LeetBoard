@@ -248,8 +248,8 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
   return (
     <div className="bg-card rounded-xl border border-border p-5 transition-all duration-200 hover:shadow-lg hover:shadow-primary/10 hover:border-primary/30">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4 mb-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4 min-w-0">
           <h3 className="text-sm text-muted-foreground">activity</h3>
           <span className="text-xs text-muted-foreground">
             {totalSubmissions} submissions in {displayYear}
@@ -262,10 +262,10 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
           )}
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-4 self-end sm:self-auto">
           {/* Optional streak display - only show for current year */}
           {streak && displayYear === year && (
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-4">
               {/* Current Streak */}
               <div className="flex items-center gap-1.5">
                 <Flame
@@ -287,7 +287,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
 
           {/* Year selector - always show (GitHub/LeetCode convention) */}
           <Select value={displayYear.toString()} onValueChange={handleYearChange}>
-            <SelectTrigger className="w-[100px] h-8 text-xs">
+            <SelectTrigger className="w-[84px] sm:w-[100px] h-8 text-xs">
               <SelectValue placeholder={displayYear.toString()} />
             </SelectTrigger>
             <SelectContent>
@@ -383,10 +383,10 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
         </div>
 
         {/* Legend and Stats */}
-        <div className="flex items-center justify-between mt-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mt-4">
           {/* Stats - only show for current year */}
           {displayYear === year && (
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">This Week:</span>
                 <span className="text-sm font-semibold">{stats.thisWeek}</span>
@@ -399,7 +399,7 @@ const SubmissionHeatmap = ({ submissionCalendar, year, streak, availableYears, o
           )}
 
           {/* Legend */}
-          <div className="flex items-center gap-2 text-xs text-muted-foreground ml-auto">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground self-end sm:self-auto">
             <span>Less</span>
             <div className="flex gap-1">
               <div className="w-[12px] h-[12px] rounded-sm border border-border/30 bg-muted/50" />
