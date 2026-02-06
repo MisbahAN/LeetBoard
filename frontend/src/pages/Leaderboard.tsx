@@ -299,7 +299,7 @@ const Leaderboard = () => {
         {isFiltered ? (
           <>
             {/* Degree Level (filtered view only) */}
-            <div className="hidden md:flex items-center text-sm text-muted-foreground min-w-0">
+            <div className="flex items-center text-sm text-muted-foreground min-w-0">
               <span className="truncate">
                 {userData.degreeLevel
                   ? userData.degreeLevel.charAt(0).toUpperCase() + userData.degreeLevel.slice(1)
@@ -308,14 +308,14 @@ const Leaderboard = () => {
             </div>
 
             {/* Program (filtered view) */}
-            <div className="hidden md:flex items-center text-sm text-muted-foreground min-w-0">
+            <div className="flex items-center text-sm text-muted-foreground min-w-0">
               <span className="truncate" title={userData.program || undefined}>{userData.program || "—"}</span>
             </div>
           </>
         ) : (
           <>
             {/* University (all universities view) */}
-            <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground min-w-0">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground min-w-0">
               {userData.universityLogo && (
                 <img
                   src={userData.universityLogo}
@@ -327,14 +327,14 @@ const Leaderboard = () => {
             </div>
 
             {/* Program (all universities view) */}
-            <div className="hidden md:flex items-center text-sm text-muted-foreground min-w-0">
+            <div className="flex items-center text-sm text-muted-foreground min-w-0">
               <span className="truncate" title={userData.program || undefined}>{userData.program || "—"}</span>
             </div>
           </>
         )}
 
         {/* Graduation Year */}
-        <div className="hidden md:flex items-center justify-end text-sm text-muted-foreground">
+        <div className="flex items-center justify-end text-sm text-muted-foreground">
           {userData.graduationYear || "—"}
         </div>
 
@@ -485,16 +485,16 @@ const Leaderboard = () => {
                   <div>User</div>
                   {isFiltered ? (
                     <>
-                      <div className="hidden md:block">Degree</div>
-                      <div className="hidden md:block">Program</div>
+                      <div>Degree</div>
+                      <div>Program</div>
                     </>
                   ) : (
                     <>
-                      <div className="hidden md:block">University</div>
-                      <div className="hidden md:block">Program</div>
+                      <div>University</div>
+                      <div>Program</div>
                     </>
                   )}
-                  <div className="text-right hidden md:block">Grad Year</div>
+                  <div className="text-right">Grad Year</div>
                   <div className="text-right">
                     {SORT_OPTIONS.find(opt => opt.value === sortBy)?.shortLabel || "Metric"}
                     {sortBy === "currentStreak" && <Flame className="w-4 h-4 inline ml-1" />}
