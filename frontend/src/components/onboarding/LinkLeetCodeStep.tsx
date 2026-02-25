@@ -247,7 +247,7 @@ const LinkLeetCodeStep = ({ onComplete, disabled = false }: LinkLeetCodeStepProp
                 <p className="font-medium">Follow these steps:</p>
                 <ol className="list-decimal list-inside space-y-0.5 text-muted-foreground">
                   <li>Click button below to open your LeetCode profile settings</li>
-                  <li>Paste code <code className="font-mono font-bold text-primary text-xs">{verificationCode}</code> in your "Summary" section</li>
+                  <li>Paste code <code className="font-mono font-bold text-primary text-xs">{verificationCode}</code> in your "Read Me" section</li>
                   <li>Save changes, then click "Verify Profile" below</li>
                 </ol>
               </div>
