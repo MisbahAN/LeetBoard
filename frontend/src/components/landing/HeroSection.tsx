@@ -37,16 +37,16 @@ const teamMembers: TeamMember[] = [
     githubUsername: "MuhammadZain2005",
     linkedinUrl: "https://www.linkedin.com/in/mzainasad/",
     portfolioUrl: "https://www.muhzain.me/",
-    avatar: "https://github.com/MuhammadZain2005.png",
+    avatar: "/team/muhammad-zain-asad.jpeg",
   },
   {
     rank: 3,
     name: "Raahim Khan",
-    role: "AI Researcher",
+    role: "SWE Intern",
     githubUsername: "Raahim24",
     linkedinUrl: "https://www.linkedin.com/in/raahimk24/",
     portfolioUrl: "https://www.raahimk.me/",
-    avatar: "https://github.com/Raahim24.png",
+    avatar: "/team/raahim-khan.jpeg",
   },
 ];
 
