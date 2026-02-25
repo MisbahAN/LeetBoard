@@ -431,13 +431,28 @@ async function fetchFromRender<T>(path: string): Promise<T> {
 
   if (!response.ok) {
     const body = await safeReadBody(response);
+    const normalizedBody = body.toLowerCase();
+    const isUsernameNotFound = response.status === 404 ||
+      (response.status === 400 &&
+        (
+          normalizedBody.includes("user does not exist") ||
+          normalizedBody.includes("leetcode username was not found") ||
+          normalizedBody.includes("could not find user")
+        ));
+
     logger.error("Render API returned an error", {
       url,
       status: response.status,
       body,
     });
-    if (response.status === 404) {
+    if (isUsernameNotFound) {
       throw new HttpsError("not-found", "LeetCode username was not found.");
+    }
+    if (response.status === 429) {
+      throw new HttpsError(
+        "resource-exhausted",
+        "The LeetCode data source is rate limited. Please try again shortly."
+      );
     }
     throw new HttpsError(
       "unavailable",
