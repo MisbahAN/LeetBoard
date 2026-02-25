@@ -45,7 +45,7 @@ const teamMembers: TeamMember[] = [
     role: "SWE Intern",
     githubUsername: "Raahim24",
     linkedinUrl: "https://www.linkedin.com/in/raahimk24/",
-    portfolioUrl: "https://www.raahimk.me/",
+    portfolioUrl: null,
     avatar: "/team/raahim-khan.jpeg",
   },
 ];
@@ -237,7 +237,9 @@ const HeroSection = ({ isLoggedIn = false }: HeroSectionProps) => {
                           <ExternalLink className="w-5 h-5 text-primary" />
                         </a>
                       ) : (
-                        <span className="text-muted-foreground text-sm">—</span>
+                        <span className="p-2 rounded-lg cursor-default">
+                          <ExternalLink className="w-5 h-5 text-muted-foreground/60" />
+                        </span>
                       )}
                     </div>
                   </div>
