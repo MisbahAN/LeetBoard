@@ -534,7 +534,7 @@ export const sendOTP = functions.https.onCall(async (data, context) => {
     "ualberta.ca",
     "ucalgary.ca",
     "uwaterloo.ca",
-    "utoronto.ca",
+    "mail.utoronto.ca",
     "ubc.ca",
   ];
 

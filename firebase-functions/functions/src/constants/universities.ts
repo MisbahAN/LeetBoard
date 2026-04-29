@@ -23,7 +23,7 @@ export const SUPPORTED_UNIVERSITIES: University[] = [
   {
     name: "University of Toronto",
     logo: "/university-logos/utoronto.png",
-    domain: "utoronto.ca",
+    domain: "mail.utoronto.ca",
   },
   {
     name: "University of British Columbia",

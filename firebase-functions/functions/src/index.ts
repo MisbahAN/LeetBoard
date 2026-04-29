@@ -34,7 +34,7 @@ const SUPPORTED_UNIVERSITIES = [
   { domain: "ualberta.ca", name: "University of Alberta" },
   { domain: "ucalgary.ca", name: "University of Calgary" },
   { domain: "uwaterloo.ca", name: "University of Waterloo" },
-  { domain: "utoronto.ca", name: "University of Toronto" },
+  { domain: "mail.utoronto.ca", name: "University of Toronto" },
   { domain: "ubc.ca", name: "University of British Columbia" },
   { domain: "yorku.ca", name: "York University" },
   { domain: "sfu.ca", name: "Simon Fraser University" },
